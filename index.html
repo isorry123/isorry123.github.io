@@ -60,6 +60,16 @@
       <section id="garden" aria-labelledby="garden-heading">
         <h2 id="garden-heading">Digital Garden</h2>
 
+        <div style="margin-bottom: 1rem;">
+          <input
+            type="search"
+            id="garden-search"
+            placeholder="Search notes, recipes, tags (e.g. #linocut, subnetting, cast-iron)..."
+            aria-label="Search digital garden"
+            style="width: 100%; padding: 0.65rem 0.9rem; font-family: var(--font-mono); font-size: 0.85rem; background: var(--bg-card); color: var(--text-ink); border: 1px solid var(--border-hairline); border-radius: var(--radius-md);"
+          />
+        </div>
+        
         <!-- Interactive Category Filter (Progressive Enhancement) -->
         <div class="filter-bar" role="group" aria-label="Filter notes by topic">
           <button class="filter-btn active" data-filter="all">All Notes</button>
@@ -208,26 +218,46 @@
   <!-- ========================================================================
        LIGHTWEIGHT TOPIC FILTER SCRIPT (Zero external libraries)
        ======================================================================== -->
-  <script>
-    const buttons = document.querySelectorAll('.filter-btn');
-    const cards = document.querySelectorAll('.note-card');
+<script>
+  const buttons = document.querySelectorAll('.filter-btn');
+  const cards = document.querySelectorAll('.note-card');
+  const searchInput = document.getElementById('garden-search');
+  let activeTopic = 'all';
 
-    buttons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        buttons.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
+  function filterGarden() {
+    const query = searchInput.value.trim().toLowerCase().replace(/^#/, '');
 
-        const filter = btn.dataset.filter;
-        cards.forEach(card => {
-          if (filter === 'all' || card.dataset.topic === filter) {
-            card.classList.remove('hidden');
-          } else {
-            card.classList.add('hidden');
-          }
-        });
-      });
+    cards.forEach(card => {
+      const topicMatch = activeTopic === 'all' || card.dataset.topic === activeTopic;
+      const textContent = card.textContent.toLowerCase();
+      const searchMatch = !query || textContent.includes(query);
+
+      card.classList.toggle('hidden', !(topicMatch && searchMatch));
     });
-  </script>
+  }
+
+  // Category button clicks
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      buttons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeTopic = btn.dataset.filter;
+      filterGarden();
+    });
+  });
+
+  // Live typing in search box
+  searchInput.addEventListener('input', filterGarden);
+
+  // Check if visitor arrived from a subpage tag link (e.g., /?tag=networking)
+  const params = new URLSearchParams(window.location.search);
+  const tagParam = params.get('tag');
+  if (tagParam) {
+    searchInput.value = '#' + tagParam;
+    filterGarden();
+    document.getElementById('garden').scrollIntoView({ behavior: 'smooth' });
+  }
+</script>
 
 </body>
 </html>
