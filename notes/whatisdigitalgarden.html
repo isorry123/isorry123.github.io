@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>What is a Digital Garden</title>
+  <meta name="description" content="One-sentence summary of what a digital garden is for search engines and AI indexers." />
+
+  <!-- Machine-readable article metadata -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "What is a Digital Garden",
+    "description": "One-sentence summary of what a digital garden is.",
+    "datePublished": "2027-12-01",
+    "dateModified": "2026-12-01",
+    "keywords": ["topic", "subtopic"]
+  }
+  </script>
+
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪗</text></svg>" />
+
+  <!-- Subpage-specific layout polish (uses your existing CSS variables) -->
+  <style>
+    .breadcrumb {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      margin-bottom: 1rem;
+      color: var(--text-muted);
+    }
+
+    .breadcrumb a {
+      text-decoration: none;
+    }
+
+    article.note-body {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-top: 4px solid var(--green-deep);
+      border-radius: var(--radius-md);
+      padding: clamp(1.5rem, 4vw, 2.5rem);
+      margin-bottom: 2.5rem;
+    }
+
+    .note-header {
+      border-bottom: 1px solid var(--border-hairline);
+      padding-bottom: 1.25rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .note-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .note-summary {
+      font-family: var(--font-serif);
+      font-size: 1.12rem;
+      color: var(--text-muted);
+      margin: 0.75rem 0 0;
+    }
+
+    .note-content h2 {
+      margin-top: 2rem;
+    }
+
+    .note-content ul,
+    .note-content ol {
+      padding-left: 1.35rem;
+    }
+
+    .note-content li {
+      margin-bottom: 0.45rem;
+    }
+
+    .note-content pre,
+    .note-content code {
+      font-family: var(--font-mono);
+      background: var(--bg-subtle);
+      border-radius: var(--radius-sm);
+    }
+
+    .note-content code {
+      padding: 0.15rem 0.35rem;
+      font-size: 0.88em;
+    }
+
+    .note-content pre {
+      padding: 1rem;
+      overflow-x: auto;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .note-content pre code {
+      padding: 0;
+      background: none;
+    }
+
+    .note-content blockquote {
+      margin: 1.5rem 0;
+      padding: 0.75rem 1.25rem;
+      border-left: 3px solid var(--green-mid);
+      background: var(--green-wash);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    }
+
+    .note-tags {
+      margin-top: 2.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px dashed var(--border-hairline);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+
+    .note-tags a {
+      background: var(--bg-subtle);
+      color: var(--green-deep);
+      text-decoration: none;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .note-tags a:hover {
+      background: var(--green-wash);
+      border-color: var(--green-sage);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Top Navigation Bar (Notice leading slashes on /#garden and /#workbench) -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">&larr; Home</a> &nbsp;/&nbsp;
+      <a href="/now/">/now</a> &nbsp;&middot;&nbsp;
+      <a href="/#garden">/garden</a> &nbsp;&middot;&nbsp;
+      <a href="/#workbench">/media</a>
+    </nav>
+
+    <main>
+      <article class="note-body">
+        <!-- ================================================================
+             1. TITLE & SUMMARY HEADER
+             ================================================================ -->
+        <header class="note-header">
+          <div class="note-meta">
+            <!-- Growth stage: Seedling | Budding | Evergreen -->
+            <span class="stage-badge">Seedling</span>
+            <span>Planted: <time datetime="2026-12-01">Dec 01, 2026</time></span>
+            <span>&middot;</span>
+            <span>Tended: <time datetime="2026-12-01">Dec 01, 2026</time></span>
+          </div>
+
+          <h1>What is a Digital Garden?</h1>
+
+          <p class="note-summary">
+            A Digital Garden is my stuff, a blog, but without all of the optimizations that make blogs feel tedious.
+          </p>
+        </header>
+
+        <!-- ================================================================
+             2. BODY CONTENT
+             ================================================================ -->
+        <div class="note-content">
+          <p>
+            Sometimes I want to spin up a business or monetize my hobbies and then I realize that that is a whole lot of effort for a payout that I don't necessarily need.
+            
+            It would be nice to spin up websites for free, without the expectation to earn money.
+            I would like to showcase what I'm doing or thinking, without a lot of overhead.
+            I don't want to deal with search engine optimization, alt tags, payment plans.
+
+            And so I've settled on hosting a static website through github pages.
+            It's free and highly customizable.
+            I use AI for most of the backend but I'm writing all this organically.
+
+            It is great.
+          </p>
+
+          <h2>Digital Gardens as creative showcase</h2>
+          <p>
+            The way this website is organized, I have a homepage that has three parts:
+          </p>
+          <ul>
+            <li><strong>Now</strong> A static page that summarizes 'what I am doing right now'</li>
+            <li><strong>Garden</strong> A collection of all of my notes, which are varied </li>
+            <li><strong>Media</strong> Any linked images or videos</li>
+          </ul>
+
+          <p>
+            The garden is non-chronological. It is designed so that I can pick up and drop hobbies easily. Or add to ideas as time progresses.
+            The garden is searchable with a cool lightweight tag system.
+            Every entry in the garden links to another static page that is self-contained and should have tags which go back to the garden, and filter by that tag.
+            It is pretty good.
+
+            I hope that this webpage becomes a living biography of my life, starting at 32.
+            I consider 32 to be a good age.
+
+            Too often I think back on the last ten years and wonder what I have done, and yet I know that I did something, thats the only way I could've gotten here, now.
+
+            And many times, where I am, or where I want to go, I have already been there.
+            And I will revisit things that I thought I was done with.
+
+            The point of this webpage then, is to do that. Because I am slow at writing, but fast at typing.
+          </p>
+
+          <blockquote>
+            maybe this garden will really grow into something cool
+          </blockquote>
+
+          <!-- Optional Embedded Image -->
+
+          <figure class="print-frame" style="margin: 1.5rem 0;">
+            <img src="/assets/images/whatisdigitalgarden.jpg" alt="Man standing with dog" />
+            <figcaption>Standing on a hill over looking the water with Reba.</figcaption>
+          </figure>
+
+
+          <!-- Optional YouTube Embed -->
+          <!--
+          <div class="video-embed" style="margin: 1.5rem 0;">
+            <iframe
+              src="https://www.youtube-nocookie.com/embed/VIDEO_ID"
+              title="YouTube video player"
+              loading="lazy"
+              allowfullscreen>
+            </iframe>
+          </div>
+          -->
+        </div>
+
+        <!-- ================================================================
+             3. CLICKABLE TAGS (Jump back to homepage filtered by tag)
+             ================================================================ -->
+        <footer class="note-tags" aria-label="Note tags">
+          <span>Tags:</span>
+          <a href="/?tag=tech">#writing</a>
+          <a href="/?tag=networking">#notes</a>
+        </footer>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <a href="/">&larr; Back to Digital Garden</a>
+      <span><a href="/now/">/now</a></span>
+    </footer>
+  </div>
+
+</body>
+</html>
