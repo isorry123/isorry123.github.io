@@ -824,9 +824,9 @@
         <div>
           <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-dim); margin-bottom:4px;">THREAT POSTURE / DIFFICULTY</div>
           <div style="display:flex; flex-wrap:wrap; gap:6px;">
-            <button class="btn active" id="diffEasy">EASY</button>
-            <button class="btn" id="diffMedium">MEDIUM</button>
-            <button class="btn" id="diffHard">HARD</button>
+            <button type="button" class="btn active" id="diffEasy" data-diff="EASY">EASY</button>
+            <button type="button" class="btn" id="diffMedium" data-diff="MEDIUM">MEDIUM</button>
+            <button type="button" class="btn" id="diffHard" data-diff="HARD">HARD</button>
           </div>
           <div id="difficultyDesc" style="font-family:var(--font-mono); font-size:10px; color:var(--teal); margin-top:5px; max-width:340px;">
             Starting SOSUS datum cue; hostile submarine does not fire back.
@@ -844,10 +844,10 @@
 
     <div class="modal-footer">
       <div style="display:flex; gap:8px;">
-        <button class="btn btn-amber" id="btnRandomForce">🎲 RANDOM WATCH ASSIGNMENT</button>
-        <button class="btn" id="btnClearForce">RESET</button>
+        <button type="button" class="btn btn-amber" id="btnRandomForce">🎲 RANDOM WATCH ASSIGNMENT</button>
+        <button type="button" class="btn" id="btnClearForce">RESET</button>
       </div>
-      <button class="btn btn-primary" id="btnLaunchWatch">COMMENCE WATCH OPS ▶</button>
+      <button type="button" class="btn btn-primary" id="btnLaunchWatch">COMMENCE WATCH OPS ▶</button>
     </div>
   </div>
 </div>
@@ -861,20 +861,12 @@
     <div class="modal-body" id="aarBody" style="font-family:var(--font-mono); font-size:12px; line-height:1.6;"></div>
     <div class="modal-footer">
       <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-dim);">COMSUBLANT EVALUATION</span>
-      <button class="btn btn-primary" id="btnRestartAAR">NEW WATCH ROTATION</button>
+      <button type="button" class="btn btn-primary" id="btnRestartAAR">NEW WATCH ROTATION</button>
     </div>
   </div>
 </div>
 
 <script>
-/**
- * ATLANTIC WATCH // ASW TACTICAL COMMAND
- * Single-file HTML5 Canvas & JS Watchfloor Simulation
- */
-
-// ============================================================================
-// 1. ASSET DEFINITIONS & GAME CONSTANTS
-// ============================================================================
 const MAX_BUDGET = 180;
 const MAX_UNITS = 12;
 const MAX_EMBARKED_HELO_PER_DDG = 2;
@@ -963,9 +955,6 @@ const BASES = [
   { id: 'HALIFAX', name: 'CFB HALIFAX', q: 22, r: 4, isObjective: false }
 ];
 
-// ============================================================================
-// 2. HEX GRID & COASTLINE GEOGRAPHY (AXIAL COORDINATES)
-// ============================================================================
 const GRID_COLS = 34;
 const GRID_ROWS = 24;
 
@@ -1008,15 +997,12 @@ function isNormalizedLand(nx, ny) {
   return false;
 }
 
-// ============================================================================
-// 3. GAME STATE
-// ============================================================================
 const state = {
   turn: 1,
   maxTurns: 36,
   score: 0,
   missionMode: 'NORFOLK',
-  difficulty: 'EASY', // 'EASY', 'MEDIUM', 'HARD'
+  difficulty: 'EASY',
   gameOver: false,
 
   hexes: [],
@@ -1055,9 +1041,6 @@ const state = {
   draftCounts: { DDG: 2, TAGOS: 2, SSN: 1, HELO: 2, P8: 1 }
 };
 
-// ============================================================================
-// 4. HEX MATH & GRID INITIALIZATION
-// ============================================================================
 function hexKey(q, r) {
   return `${q},${r}`;
 }
@@ -1123,9 +1106,6 @@ function buildHexGrid() {
   }
 }
 
-// ============================================================================
-// 5. WATCH LOG & NOTIFICATIONS
-// ============================================================================
 function addLog(msg, type = 'info') {
   const logEl = document.getElementById('intelLog');
   const div = document.createElement('div');
@@ -1144,9 +1124,6 @@ function showToast(text) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
 }
 
-// ============================================================================
-// 6. PRE-GAME SETUP & TASK FORCE GENERATION
-// ============================================================================
 function getDraftTotals(draft = state.draftCounts) {
   let totalCost = 0;
   let hullOrAirCount = 0;
@@ -1158,6 +1135,15 @@ function getDraftTotals(draft = state.draftCounts) {
   const ddgCount = draft.DDG || 0;
   const maxHelosAllowed = ddgCount * MAX_EMBARKED_HELO_PER_DDG;
   return { totalCost, hullOrAirCount, ddgCount, maxHelosAllowed };
+}
+
+function syncDifficultyButtons() {
+  for (const level of ['EASY', 'MEDIUM', 'HARD']) {
+    const btn = document.getElementById(`diff${level[0]}${level.slice(1).toLowerCase()}`);
+    if (btn) btn.classList.toggle('active', state.difficulty === level);
+  }
+  const descEl = document.getElementById('difficultyDesc');
+  if (descEl) descEl.textContent = DIFFICULTY_INFO[state.difficulty];
 }
 
 function renderSetupModal() {
@@ -1176,7 +1162,7 @@ function renderSetupModal() {
   budgetEl.textContent = `${MAX_BUDGET - totalCost} / ${MAX_BUDGET} PTS (${hullOrAirCount}/${MAX_UNITS} + ${heloCount} EMB HELO)`;
   budgetEl.style.color = totalCost > MAX_BUDGET ? 'var(--red)' : 'var(--emerald)';
 
-  document.getElementById('difficultyDesc').textContent = DIFFICULTY_INFO[state.difficulty];
+  syncDifficultyButtons();
 
   for (const key of Object.keys(ASSET_CATALOG)) {
     const item = ASSET_CATALOG[key];
@@ -1210,8 +1196,8 @@ function renderSetupModal() {
       <div class="qty-controls">
         <span>${key === 'HELO' ? 'EMBARKED' : 'ASSIGNED'}: <strong style="color:var(--cyan);">${count}</strong></span>
         <div style="display:flex; gap:6px;">
-          <button class="btn" data-act="dec" data-type="${key}" ${count <= 0 ? 'disabled' : ''}>-</button>
-          <button class="btn" data-act="inc" data-type="${key}" ${!canInc ? 'disabled' : ''}>+</button>
+          <button type="button" class="btn" data-act="dec" data-type="${key}" ${count <= 0 ? 'disabled' : ''}>-</button>
+          <button type="button" class="btn" data-act="inc" data-type="${key}" ${!canInc ? 'disabled' : ''}>+</button>
         </div>
       </div>
     `;
@@ -1431,12 +1417,9 @@ function startMission() {
   }
 
   updateUI();
-  renderCanvas();
+  resizeCanvas();
 }
 
-// ============================================================================
-// 7. UNIT ORDERS, EMBARKED HELOS & PLAYER INTERACTIONS
-// ============================================================================
 function getSelectedUnit() {
   return state.units.find(u => u.id === state.selectedUnitId) || null;
 }
@@ -1659,7 +1642,6 @@ function orderRTB(unit) {
       renderCanvas();
       return;
     }
-    // Fallback to shore base if parent DDG was sunk
   }
 
   let bestTarget = BASES[0];
@@ -1739,9 +1721,6 @@ function engageTarget(unit) {
   renderCanvas();
 }
 
-// ============================================================================
-// 8. SENSOR SWEEPS, PROBABILITY & DATUM CORRELATION
-// ============================================================================
 function runImmediateSensorCheck(srcQ, srcR, range, prob, sourceLabel, isActive = false) {
   const distToEnemy = hexDistance(srcQ, srcR, state.enemy.q, state.enemy.r);
   if (distToEnemy <= range) {
@@ -1851,11 +1830,6 @@ function correlateAllDatums() {
   }
 }
 
-// ============================================================================
-// 9. ENEMY SUBMARINE AI, HARD-MODE COUNTER-ATTACK & TURN RESOLUTION
-// ============================================================================
-// A surface/submerged unit is isolated if no other friendly surface/submerged unit is within 3 hexes.
-// Embarked helos and airborne aircraft do NOT provide mutual surface/subsurface protection.
 function isUnitIsolated(unit) {
   const SUPPORT_RADIUS = 3;
   return !state.units.some(other =>
@@ -1866,7 +1840,6 @@ function isUnitIsolated(unit) {
   );
 }
 
-// Submarine detects surface ships out to 7 hexes (9 if DDG active pinged), and SSNs out to 3 hexes (5 if flanking).
 function enemyDetectsUnit(unit) {
   if (unit.category === 'AIR' || unit.cooldownTurns > 0) return false;
   const dist = hexDistance(state.enemy.q, state.enemy.r, unit.q, unit.r);
@@ -1891,13 +1864,11 @@ function handleUnitSunk(unit) {
     state.selectedUnitId = state.units[0]?.id || null;
   }
   if (unit.type === 'DDG') {
-    // Embarked helos aboard a sunk DDG are lost
     const lostEmbarked = state.embarkedHelos.filter(h => h.hostDdgId === unit.id);
     if (lostEmbarked.length > 0) {
       state.embarkedHelos = state.embarkedHelos.filter(h => h.hostDdgId !== unit.id);
       addLog(`EMBARKED DETACHMENT LOST: ${lostEmbarked.map(h => h.callsign).join(', ')} went down with ${unit.callsign}.`, 'alert');
     }
-    // Airborne helos assigned to that DDG lose their host deck and must divert to shore base
     for (const u of state.units) {
       if (u.type === 'HELO' && u.hostDdgId === unit.id) {
         u.hostDdgId = null;
@@ -1911,7 +1882,6 @@ function resolveEnemyCounterAttack() {
   if (state.difficulty !== 'HARD' || state.gameOver) return;
 
   const ENEMY_TORPEDO_RANGE = 3;
-  // Candidate targets: only SURFACE or SUBSURFACE units within torpedo range, isolated, and detected by the sub
   const candidates = state.units.filter(u =>
     (u.category === 'SURFACE' || u.category === 'SUBSURFACE') &&
     u.cooldownTurns === 0 &&
@@ -1922,7 +1892,6 @@ function resolveEnemyCounterAttack() {
 
   if (candidates.length === 0) return;
 
-  // Prefer closest / softer surface targets first
   candidates.sort((a, b) => {
     const da = hexDistance(state.enemy.q, state.enemy.r, a.q, a.r);
     const db = hexDistance(state.enemy.q, state.enemy.r, b.q, b.r);
@@ -1933,7 +1902,6 @@ function resolveEnemyCounterAttack() {
   const target = candidates[0];
   const dist = hexDistance(state.enemy.q, state.enemy.r, target.q, target.r);
 
-  // Probability of taking a shot (lower if sub is sprinting/evading, higher at point-blank range)
   let probShot = state.enemy.evadingTurns > 0 ? 0.40 : 0.72;
   if (dist === 1) probShot += 0.15;
   if (target.type === 'TAGOS') probShot += 0.10;
@@ -1941,11 +1909,9 @@ function resolveEnemyCounterAttack() {
 
   if (Math.random() >= probShot) return;
 
-  // Firing reveals the hostile submarine's transient bearing/datum
   state.enemy.evadingTurns = Math.max(state.enemy.evadingTurns, 2);
   registerDetection(target.q, target.r, state.enemy.q, state.enemy.r, `TORPEDO TRANSIENT (${target.callsign})`, false, false);
 
-  // Probability of hit
   let probHit = target.type === 'TAGOS' ? 0.68 : (target.category === 'SURFACE' ? 0.52 : 0.44);
   if (dist === 1) probHit += 0.12;
   if (target.speedMode === 'FLANK') probHit -= 0.12;
@@ -2083,7 +2049,6 @@ function executeTurn() {
     return;
   }
 
-  // Hard difficulty: enemy submarine may shoot isolated detected surface/submerged units
   resolveEnemyCounterAttack();
   if (state.gameOver) return;
 
@@ -2207,9 +2172,6 @@ function endGame(victory, summaryText) {
   modal.style.display = 'flex';
 }
 
-// ============================================================================
-// 10. UI & INSPECTOR RENDERING
-// ============================================================================
 function updateUI() {
   document.getElementById('hudTurn').textContent = `${String(state.turn).padStart(2, '0')} / ${state.maxTurns}`;
   document.getElementById('hudScore').textContent = `${state.score} PTS`;
@@ -2350,35 +2312,35 @@ function updateUI() {
     <div>
       <div style="font-size:9px; color:var(--text-dim); margin-bottom:4px;">THROTTLE / ACOUSTIC POSTURE</div>
       <div class="speed-selector">
-        <button class="speed-btn ${unit.speedMode === 'CREEP' ? 'active' : ''}" data-speed="CREEP">CREEP (1)</button>
-        <button class="speed-btn ${unit.speedMode === 'CRUISE' ? 'active' : ''}" data-speed="CRUISE">CRUISE (${Math.max(1, effMaxSpd - 1)})</button>
-        <button class="speed-btn ${unit.speedMode === 'FLANK' ? 'active' : ''}" data-speed="FLANK">FLANK (${effMaxSpd})</button>
+        <button type="button" class="speed-btn ${unit.speedMode === 'CREEP' ? 'active' : ''}" data-speed="CREEP">CREEP (1)</button>
+        <button type="button" class="speed-btn ${unit.speedMode === 'CRUISE' ? 'active' : ''}" data-speed="CRUISE">CRUISE (${Math.max(1, effMaxSpd - 1)})</button>
+        <button type="button" class="speed-btn ${unit.speedMode === 'FLANK' ? 'active' : ''}" data-speed="FLANK">FLANK (${effMaxSpd})</button>
       </div>
     </div>
 
     <div class="action-grid">
       ${unit.type === 'DDG' && totalHeloCount > 0 ? `
-        <button class="btn btn-primary" id="actLaunchHelo" ${!canLaunchHelo ? 'disabled' : ''}>
+        <button type="button" class="btn btn-primary" id="actLaunchHelo" ${!canLaunchHelo ? 'disabled' : ''}>
           LAUNCH HELO (${readyHeloCount}/${totalHeloCount})
         </button>
       ` : ''}
       ${unit.maxSonobuoys > 0 ? `
-        <button class="btn" id="actBuoy" ${unit.sonobuoys <= 0 ? 'disabled' : ''}>
+        <button type="button" class="btn" id="actBuoy" ${unit.sonobuoys <= 0 ? 'disabled' : ''}>
           DROP BUOY (${unit.sonobuoys})
         </button>
       ` : ''}
       ${unit.type === 'DDG' ? `
-        <button class="btn btn-amber" id="actPing" ${unit.activePingedThisTurn ? 'disabled' : ''}>
+        <button type="button" class="btn btn-amber" id="actPing" ${unit.activePingedThisTurn ? 'disabled' : ''}>
           ${unit.activePingedThisTurn ? 'PINGED' : 'ACTIVE PING'}
         </button>
       ` : ''}
       ${unit.category === 'AIR' ? `
-        <button class="btn" id="actRTB" ${unit.movesLeft <= 0 ? 'disabled' : ''}>
+        <button type="button" class="btn" id="actRTB" ${unit.movesLeft <= 0 ? 'disabled' : ''}>
           ${unit.type === 'HELO' && state.units.some(u => u.id === unit.hostDdgId) ? 'RTB TO DDG' : 'RTB REFUEL'}
         </button>
       ` : ''}
       ${unit.torpedoes > 0 ? `
-        <button class="btn btn-danger" id="actEngage">
+        <button type="button" class="btn btn-danger" id="actEngage">
           ENGAGE (${unit.torpedoes})
         </button>
       ` : ''}
@@ -2407,9 +2369,6 @@ function updateUI() {
   document.getElementById('actEngage')?.addEventListener('click', () => engageTarget(unit));
 }
 
-// ============================================================================
-// 11. HTML5 CANVAS TACTICAL DISPLAY RENDERING
-// ============================================================================
 const canvas = document.getElementById('tacticalMap');
 const ctx = canvas.getContext('2d');
 let hexRadius = 18;
@@ -2728,9 +2687,6 @@ function renderCanvas() {
   }
 }
 
-// ============================================================================
-// 12. EVENT LISTENERS (MOUSE + TOUCH) & INITIALIZATION
-// ============================================================================
 let isPanning = false;
 let didDrag = false;
 let panStartX = 0;
@@ -2848,3 +2804,100 @@ function handleMapSelectAt(clientX, clientY) {
 }
 
 canvas.addEventListener('click', (e) => {
+  if (didDrag) {
+    didDrag = false;
+    return;
+  }
+  handleMapSelectAt(e.clientX, e.clientY);
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const hex = pixelToHex(e.clientX - rect.left, e.clientY - rect.top);
+  const label = document.getElementById('hoverCoords');
+  if (hex) {
+    label.textContent = `HEX: ${String(hex.q).padStart(2, '0')},${String(hex.r).padStart(2, '0')} | ${hex.depthZone}`;
+  } else {
+    label.textContent = 'HEX: --,-- | DEPTH: --';
+  }
+});
+
+document.getElementById('btnEndTurn').addEventListener('click', executeTurn);
+document.getElementById('btnCorrelate').addEventListener('click', correlateAllDatums);
+
+document.getElementById('toggleRings').addEventListener('click', (e) => {
+  state.showRings = !state.showRings;
+  e.target.textContent = `SENSOR RINGS: ${state.showRings ? 'ON' : 'OFF'}`;
+  e.target.classList.toggle('active', state.showRings);
+  renderCanvas();
+});
+
+document.getElementById('toggleMove').addEventListener('click', (e) => {
+  state.showMove = !state.showMove;
+  e.target.textContent = `MOVE GRID: ${state.showMove ? 'ON' : 'OFF'}`;
+  e.target.classList.toggle('active', state.showMove);
+  renderCanvas();
+});
+
+document.getElementById('toggleBathymetry').addEventListener('click', (e) => {
+  state.showBathymetry = !state.showBathymetry;
+  e.target.textContent = `BATHYMETRY: ${state.showBathymetry ? 'ON' : 'OFF'}`;
+  e.target.classList.toggle('active', state.showBathymetry);
+  renderCanvas();
+});
+
+document.getElementById('toggleDebug').addEventListener('click', (e) => {
+  state.debugReveal = !state.debugReveal;
+  e.target.textContent = `WATCH OFFICER REVEAL: ${state.debugReveal ? 'ON' : 'OFF'}`;
+  renderCanvas();
+});
+
+document.getElementById('btnNewMission').addEventListener('click', () => {
+  renderSetupModal();
+  document.getElementById('setupModal').style.display = 'flex';
+});
+
+document.getElementById('btnRestartAAR').addEventListener('click', () => {
+  document.getElementById('aarModal').style.display = 'none';
+  renderSetupModal();
+  document.getElementById('setupModal').style.display = 'flex';
+});
+
+document.getElementById('modeNorfolk').addEventListener('click', (e) => {
+  state.missionMode = 'NORFOLK';
+  e.target.classList.add('active');
+  document.getElementById('modePatrol').classList.remove('active');
+});
+
+document.getElementById('modePatrol').addEventListener('click', (e) => {
+  state.missionMode = 'PATROL';
+  e.target.classList.add('active');
+  document.getElementById('modeNorfolk').classList.remove('active');
+});
+
+function setDifficulty(level) {
+  state.difficulty = level;
+  syncDifficultyButtons();
+}
+
+document.getElementById('diffEasy').addEventListener('click', () => setDifficulty('EASY'));
+document.getElementById('diffMedium').addEventListener('click', () => setDifficulty('MEDIUM'));
+document.getElementById('diffHard').addEventListener('click', () => setDifficulty('HARD'));
+
+document.getElementById('btnRandomForce').addEventListener('click', randomizeTaskForce);
+document.getElementById('btnClearForce').addEventListener('click', () => {
+  state.draftCounts = { DDG: 0, TAGOS: 0, SSN: 0, HELO: 0, P8: 0 };
+  renderSetupModal();
+});
+document.getElementById('btnLaunchWatch').addEventListener('click', startMission);
+
+window.addEventListener('resize', resizeCanvas);
+
+window.addEventListener('DOMContentLoaded', () => {
+  buildHexGrid();
+  renderSetupModal();
+  resizeCanvas();
+});
+</script>
+</body>
+</html>
