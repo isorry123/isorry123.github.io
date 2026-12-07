@@ -43,28 +43,28 @@
   }
 
   .btn-home {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: #7f9bb3;
-  background: rgba(11, 22, 34, 0.85);
-  border: 1px solid #1b364d;
-  border-radius: 4px;
-  padding: 0.35rem 0.65rem;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
-}
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #7f9bb3;
+    background: rgba(11, 22, 34, 0.85);
+    border: 1px solid #1b364d;
+    border-radius: 4px;
+    padding: 0.35rem 0.65rem;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  }
 
-.btn-home:hover {
-  color: #2ee59d;
-  border-color: #2ee59d;
-  background: rgba(46, 229, 157, 0.12);
-}
+  .btn-home:hover {
+    color: #2ee59d;
+    border-color: #2ee59d;
+    background: rgba(46, 229, 157, 0.12);
+  }
 
   /* Scanline overlay effect */
   body::after {
@@ -761,11 +761,12 @@
   </div>
 
   <div class="header-controls">
-<a href="index.html" class="btn-home" onclick="return confirm('Return to Mission Briefing? Current tactical progress will be lost.');">
-  <span>&larr; BRIEFING</span>
-</a>
-    <button class="btn" id="btnNewMission" title="Configure New Watchfloor Scenario">NEW OPS</button>
-    <button class="btn btn-primary" id="btnEndTurn">EXECUTE TURN ▶</button>
+    <a href="index.html" class="btn-home" onclick="return confirm('Return to Mission Briefing? Current tactical progress will be lost.');">
+      <span>&larr; BRIEFING</span>
+    </a>
+    <button type="button" class="btn active" id="btnToggleSfx" title="Toggle Web Audio Sound Effects">SFX: ON</button>
+    <button type="button" class="btn" id="btnNewMission" title="Configure New Watchfloor Scenario">NEW OPS</button>
+    <button type="button" class="btn btn-primary" id="btnEndTurn">EXECUTE TURN ▶</button>
   </div>
 </header>
 
@@ -776,10 +777,10 @@
     <canvas id="tacticalMap"></canvas>
 
     <div class="map-overlay-top">
-      <button class="btn active" id="toggleRings">SENSOR RINGS: ON</button>
-      <button class="btn active" id="toggleMove">MOVE GRID: ON</button>
-      <button class="btn" id="toggleBathymetry">BATHYMETRY: OFF</button>
-      <button class="btn btn-amber" id="toggleDebug">WATCH OFFICER REVEAL: OFF</button>
+      <button type="button" class="btn active" id="toggleRings">SENSOR RINGS: ON</button>
+      <button type="button" class="btn active" id="toggleMove">MOVE GRID: ON</button>
+      <button type="button" class="btn" id="toggleBathymetry">BATHYMETRY: OFF</button>
+      <button type="button" class="btn btn-amber" id="toggleDebug">WATCH OFFICER REVEAL: OFF</button>
     </div>
 
     <div class="map-overlay-bottom" id="mapLegend">
@@ -820,7 +821,7 @@
     <div class="log-container">
       <div class="panel-header">
         <span>Acoustic &amp; Intel Watch Log</span>
-        <button class="btn" id="btnCorrelate" style="padding:2px 8px; font-size:10px;">CORRELATE DATUMS</button>
+        <button type="button" class="btn" id="btnCorrelate" style="padding:2px 8px; font-size:10px;">CORRELATE DATUMS</button>
       </div>
       <div class="intel-log" id="intelLog"></div>
     </div>
@@ -843,8 +844,8 @@
         <div>
           <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-dim); margin-bottom:4px;">SCENARIO OBJECTIVE</div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
-            <button class="btn active" id="modeNorfolk">INTERCEPT NORFOLK INCURSION</button>
-            <button class="btn" id="modePatrol">GIUK / DEEP BASIN BARRIER</button>
+            <button type="button" class="btn active" id="modeNorfolk">INTERCEPT NORFOLK INCURSION</button>
+            <button type="button" class="btn" id="modePatrol">GIUK / DEEP BASIN BARRIER</button>
           </div>
         </div>
 
@@ -894,6 +895,97 @@
 </div>
 
 <script>
+const SoundFX = (() => {
+  let ctx = null;
+  let muted = false;
+
+  function ensureContext() {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (ctx.state === 'suspended') {
+      ctx.resume();
+    }
+  }
+
+  function ping(freq = 920, echoDelay = 0.35) {
+    if (muted) return;
+    ensureContext();
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.96, now + 0.45);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.25, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.52);
+
+    if (echoDelay > 0) {
+      const echoOsc = ctx.createOscillator();
+      const echoGain = ctx.createGain();
+      echoOsc.type = 'sine';
+      echoOsc.frequency.setValueAtTime(freq * 0.98, now + echoDelay);
+
+      echoGain.gain.setValueAtTime(0.001, now + echoDelay);
+      echoGain.gain.linearRampToValueAtTime(0.07, now + echoDelay + 0.01);
+      echoGain.gain.exponentialRampToValueAtTime(0.0001, now + echoDelay + 0.4);
+
+      echoOsc.connect(echoGain);
+      echoGain.connect(ctx.destination);
+      echoOsc.start(now + echoDelay);
+      echoOsc.stop(now + echoDelay + 0.42);
+    }
+  }
+
+  function explosion() {
+    if (muted) return;
+    ensureContext();
+    const now = ctx.currentTime;
+    const duration = 1.2;
+    const bufferSize = Math.floor(ctx.sampleRate * duration);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(220, now);
+    filter.frequency.exponentialRampToValueAtTime(45, now + duration);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.35, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    noise.start(now);
+    noise.stop(now + duration);
+  }
+
+  function toggleMute() {
+    muted = !muted;
+    return muted;
+  }
+
+  return { ping, explosion, toggleMute };
+})();
+
 const MAX_BUDGET = 180;
 const MAX_UNITS = 12;
 const MAX_EMBARKED_HELO_PER_DDG = 2;
@@ -901,7 +993,7 @@ const MAX_EMBARKED_HELO_PER_DDG = 2;
 const DIFFICULTY_INFO = {
   EASY: 'Starting SOSUS datum cue; hostile submarine does not fire back.',
   MEDIUM: 'No starting datum (cold search); hostile submarine does not fire back.',
-  HARD: 'No starting datum; enemy fires torpedoes at isolated surface/submerged units if detected.'
+  HARD: 'No starting datum; enemy fires torpedoes at isolated surface/subsurface units if detected.'
 };
 
 const ASSET_CATALOG = {
@@ -1065,7 +1157,7 @@ const state = {
   showBathymetry: false,
   debugReveal: false,
 
-  draftCounts: { DDG: 2, TAGOS: 2, SSN: 1, HELO: 2, P8: 1 }
+  draftCounts: { DDG: 2, TAGOS: 1, SSN: 1, HELO: 1, P8: 1 }
 };
 
 function hexKey(q, r) {
@@ -1481,6 +1573,7 @@ function launchHeloFromDdg(ddg) {
   state.selectedUnitId = deployedHelo.id;
   addLog(`${deployedHelo.callsign} launched from flight deck of ${ddg.callsign} at HEX ${ddg.q},${ddg.r}.`, 'system');
   showToast(`${deployedHelo.callsign} AIRBORNE FROM ${ddg.callsign}`);
+  SoundFX.ping(760, 0);
   runImmediateSensorCheck(deployedHelo.q, deployedHelo.r, deployedHelo.sensorRange, deployedHelo.baseProb, deployedHelo.callsign, false);
   updateUI();
   renderCanvas();
@@ -1620,6 +1713,7 @@ function deploySonobuoy(unit) {
 
   unit.sonobuoys--;
   addLog(`${unit.callsign} deployed DIFAR/DICASS sonobuoy field at HEX ${unit.q},${unit.r} (4-turn battery).`, 'info');
+  SoundFX.ping(1020, 0);
   runImmediateSensorCheck(unit.q, unit.r, 2, 0.72, `${unit.callsign} SONOBUOY`);
   updateUI();
   renderCanvas();
@@ -1631,10 +1725,11 @@ function triggerActivePing(unit) {
   addLog(`${unit.callsign} transmitting high-power AN/SQS-53 ACTIVE SONAR PING at HEX ${unit.q},${unit.r}!`, 'system');
   showToast(`${unit.callsign}: ACTIVE SONAR PING TRANSMITTED`);
 
-  const stats = getEffectiveSensorStats(unit);
-  runImmediateSensorCheck(unit.q, unit.r, stats.range, stats.prob, `${unit.callsign} ACTIVE PING`, true);
-
   const distToSub = hexDistance(unit.q, unit.r, state.enemy.q, state.enemy.r);
+  const stats = getEffectiveSensorStats(unit);
+  const detected = runImmediateSensorCheck(unit.q, unit.r, stats.range, stats.prob, `${unit.callsign} ACTIVE PING`, true);
+  SoundFX.ping(920, detected ? Math.min(0.85, Math.max(0.18, distToSub * 0.08)) : 0);
+
   if (distToSub <= 11) {
     state.enemy.evadingTurns = 3;
     addLog(`INTEL ESTIMATE: Hostile submarine likely counter-detected active sonar transmission.`, 'datum');
@@ -1724,20 +1819,24 @@ function engageTarget(unit) {
 
   const weaponName = unit.type === 'SSN' ? 'Mk 48 ADCAP Heavyweight Torpedo' : 'Mk 54 Lightweight ASW Torpedo';
   addLog(`WEAPONS AWAY! ${unit.callsign} launched ${weaponName} on Track at HEX ${targetDatum.q},${targetDatum.r} (CONF ${targetDatum.confidence}%).`, 'alert');
+  SoundFX.ping(640, 0);
 
   const actualDist = hexDistance(targetDatum.q, targetDatum.r, state.enemy.q, state.enemy.r);
   if (targetDatum.isFalseContact || actualDist > targetDatum.radius) {
+    SoundFX.explosion();
     addLog(`TORPEDO RUN COLD: ${weaponName} detonated on biologic/false acoustic anomaly! No hostile hull struck.`, 'datum');
     showToast('TORPEDO RUN COLD — FALSE CONTACT!');
     state.datums = state.datums.filter(d => d.id !== targetDatum.id);
   } else {
     const hitChance = (targetDatum.confidence / 100) * (actualDist === 0 ? 0.92 : 0.65);
     if (Math.random() < hitChance) {
+      SoundFX.explosion();
       state.enemy.hp -= 100;
       state.score += 500;
       addLog(`DIRECT HIT! Acoustic breakup confirmed at HEX ${state.enemy.q},${state.enemy.r}! Hostile submarine neutralized!`, 'firm');
       endGame(true, `Hostile submarine localized and neutralized by ${unit.callsign} (${weaponName}).`);
     } else {
+      SoundFX.explosion();
       state.enemy.evadingTurns = 4;
       addLog(`NEAR MISS: Hostile submarine deployed acoustic countermeasures and evaded ${weaponName}!`, 'alert');
       showToast('HOSTILE EVADED TORPEDO WITH COUNTERMEASURES!');
@@ -1783,6 +1882,7 @@ function registerDetection(sensorQ, sensorR, trueQ, trueR, sourceLabel, isActive
   const baseConf = isActive ? 88 : (radius === 0 ? 78 : (radius === 1 ? 54 : 36));
   const nearbyDatum = state.datums.find(d => hexDistance(d.q, d.r, datumQ, datumR) <= 2 && d.isFalseContact === isFalseContact);
 
+  let isFirm = false;
   if (nearbyDatum) {
     nearbyDatum.q = Math.round((nearbyDatum.q + datumQ) / 2);
     nearbyDatum.r = Math.round((nearbyDatum.r + datumR) / 2);
@@ -1790,8 +1890,9 @@ function registerDetection(sensorQ, sensorR, trueQ, trueR, sourceLabel, isActive
     nearbyDatum.confidence = Math.min(99, nearbyDatum.confidence + (isActive ? 35 : 24));
     nearbyDatum.age = 0;
     nearbyDatum.source = sourceLabel;
+    isFirm = nearbyDatum.confidence >= 80 && !isFalseContact;
 
-    if (nearbyDatum.confidence >= 80 && !isFalseContact) {
+    if (isFirm) {
       addLog(`FIRM TRACK ESTABLISHED: ${sourceLabel} correlated datum at HEX ${nearbyDatum.q},${nearbyDatum.r} (CONF ${nearbyDatum.confidence}%).`, 'firm');
     } else {
       addLog(`CONTACT CORRELATED: ${sourceLabel} tightened datum near HEX ${nearbyDatum.q},${nearbyDatum.r} (CONF ${nearbyDatum.confidence}%).`, 'datum');
@@ -1815,11 +1916,16 @@ function registerDetection(sensorQ, sensorR, trueQ, trueR, sourceLabel, isActive
       confidence: baseConf
     });
 
-    if (baseConf >= 80 && !isFalseContact) {
+    isFirm = baseConf >= 80 && !isFalseContact;
+    if (isFirm) {
       addLog(`FIRM TRACK: ${sourceLabel} holds solid contact at HEX ${datumQ},${datumR} (CONF ${baseConf}%).`, 'firm');
     } else {
       addLog(`ACOUSTIC HIT: ${sourceLabel} reports transient near HEX ${datumQ},${datumR} (RAD ${radius}, CONF ${baseConf}%).`, 'datum');
     }
+  }
+
+  if (!isFalseContact) {
+    SoundFX.ping(isFirm ? 1240 : 1040, 0.22);
   }
 }
 
@@ -1850,6 +1956,7 @@ function correlateAllDatums() {
   if (mergedCount > 0) {
     addLog(`WATCHFLOOR FUSION: Correlated ${mergedCount} overlapping acoustic report(s) into tightened datum(s).`, 'system');
     showToast(`FUSED ${mergedCount} OVERLAPPING DATUM(S)`);
+    SoundFX.ping(1120, 0);
     updateUI();
     renderCanvas();
   } else {
@@ -1945,6 +2052,7 @@ function resolveEnemyCounterAttack() {
   probHit = Math.max(0.20, Math.min(0.88, probHit));
 
   if (Math.random() < probHit) {
+    SoundFX.explosion();
     state.score = Math.max(0, state.score - 150);
     if (target.type === 'TAGOS' || target.damaged) {
       addLog(`TORPEDO IMPACT! Isolated ${target.callsign} struck at HEX ${target.q},${target.r} and SUNK! (-150 PTS)`, 'alert');
@@ -1960,6 +2068,7 @@ function resolveEnemyCounterAttack() {
       showToast(`WARNING: ${target.callsign} DAMAGED BY ENEMY TORPEDO!`);
     }
   } else {
+    SoundFX.explosion();
     addLog(`TORPEDO EVADED! Hostile submarine fired on isolated ${target.callsign} at HEX ${target.q},${target.r}, but torpedo missed!`, 'datum');
     showToast(`${target.callsign} EVADED HOSTILE TORPEDO!`);
   }
@@ -2072,6 +2181,7 @@ function executeTurn() {
   stepEnemyAI();
 
   if (state.missionMode === 'NORFOLK' && hexDistance(state.enemy.q, state.enemy.r, 4, 19) <= 1) {
+    SoundFX.explosion();
     endGame(false, 'Hostile submarine penetrated Norfolk Harbor defensive perimeter undetected/unstopped.');
     return;
   }
@@ -2849,6 +2959,13 @@ canvas.addEventListener('mousemove', (e) => {
   }
 });
 
+document.getElementById('btnToggleSfx').addEventListener('click', (e) => {
+  const isMuted = SoundFX.toggleMute();
+  e.target.textContent = isMuted ? 'SFX: OFF' : 'SFX: ON';
+  e.target.classList.toggle('active', !isMuted);
+  if (!isMuted) SoundFX.ping(880, 0);
+});
+
 document.getElementById('btnEndTurn').addEventListener('click', executeTurn);
 document.getElementById('btnCorrelate').addEventListener('click', correlateAllDatums);
 
@@ -2925,99 +3042,6 @@ window.addEventListener('DOMContentLoaded', () => {
   renderSetupModal();
   resizeCanvas();
 });
-  const SoundFX = (() => {
-  let ctx = null;
-  let muted = false;
-
-  function ensureContext() {
-    if (!ctx) {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-    }
-    if (ctx.state === 'suspended') {
-      ctx.resume();
-    }
-  }
-
-  function ping(freq = 920, echoDelay = 0.35) {
-    if (muted) return;
-    ensureContext();
-    const now = ctx.currentTime;
-
-    // Primary sonar ping
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.exponentialRampToValueAtTime(freq * 0.96, now + 0.45);
-
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.25, now + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.52);
-
-    // Optional faint return echo on contact detection
-    if (echoDelay > 0) {
-      const echoOsc = ctx.createOscillator();
-      const echoGain = ctx.createGain();
-      echoOsc.type = 'sine';
-      echoOsc.frequency.setValueAtTime(freq * 0.98, now + echoDelay);
-
-      echoGain.gain.setValueAtTime(0.001, now + echoDelay);
-      echoGain.gain.linearRampToValueAtTime(0.07, now + echoDelay + 0.01);
-      echoGain.gain.exponentialRampToValueAtTime(0.0001, now + echoDelay + 0.4);
-
-      echoOsc.connect(echoGain);
-      echoGain.connect(ctx.destination);
-      echoOsc.start(now + echoDelay);
-      echoOsc.stop(now + echoDelay + 0.42);
-    }
-  }
-
-  function explosion() {
-    if (muted) return;
-    ensureContext();
-    const now = ctx.currentTime;
-    const duration = 1.2;
-    const bufferSize = ctx.sampleRate * duration;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = Math.random() * 2 - 1;
-    }
-
-    const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(220, now);
-    filter.frequency.exponentialRampToValueAtTime(45, now + duration);
-
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.35, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-
-    noise.start(now);
-    noise.stop(now + duration);
-  }
-
-  function toggleMute() {
-    muted = !muted;
-    return muted;
-  }
-
-  return { ping, explosion, toggleMute };
-})();
 </script>
 </body>
 </html>
-
