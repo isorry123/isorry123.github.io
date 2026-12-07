@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ATLANTIC WATCH // THEATER UNDERSEA WARFARE</title>
+<title>ATLANTIC WATCH 3D // THEATER UNDERSEA WARFARE</title>
 <style>
   :root {
     --bg-deep: #060b12;
@@ -66,15 +66,14 @@
     background: rgba(46, 229, 157, 0.12);
   }
 
-  /* Scanline overlay effect */
   body::after {
     content: "";
     position: fixed;
     inset: 0;
     background: repeating-linear-gradient(
       0deg,
-      rgba(0, 0, 0, 0.14) 0px,
-      rgba(0, 0, 0, 0.14) 1px,
+      rgba(0, 0, 0, 0.12) 0px,
+      rgba(0, 0, 0, 0.12) 1px,
       transparent 1px,
       transparent 3px
     );
@@ -82,7 +81,6 @@
     z-index: 9999;
   }
 
-  /* TOP COMMAND HEADER */
   header {
     min-height: 52px;
     background: linear-gradient(180deg, #0e1826 0%, #09101a 100%);
@@ -174,7 +172,6 @@
     flex-shrink: 0;
   }
 
-  /* BUTTONS */
   .btn {
     font-family: var(--font-mono);
     font-size: 11px;
@@ -246,7 +243,6 @@
     color: #fff;
   }
 
-  /* MAIN WORKSPACE LAYOUT */
   .workspace {
     display: flex;
     flex: 1;
@@ -254,24 +250,70 @@
     position: relative;
   }
 
-  /* MAP CONTAINER */
   .map-viewport {
     flex: 1;
     position: relative;
-    background: #050a10;
+    background: #040810;
     overflow: hidden;
     min-height: 180px;
   }
 
-  canvas#tacticalMap {
-    display: block;
+  #threeContainer {
     width: 100%;
     height: 100%;
     cursor: crosshair;
     touch-action: none;
   }
 
-  /* FLOATING MAP OVERLAYS */
+  #labelsOverlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 3;
+  }
+
+  .world-tag {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: rgba(6, 11, 18, 0.78);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    color: #e2e8f0;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px #000;
+  }
+
+  .world-tag.base {
+    color: #7dd3fc;
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+
+  .world-tag.obj {
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.65);
+  }
+
+  .world-tag.datum {
+    color: #fcd34d;
+    border-color: rgba(245, 158, 11, 0.65);
+  }
+
+  .world-tag.firm {
+    color: #fca5a5;
+    background: rgba(127, 29, 29, 0.85);
+    border-color: #ef4444;
+  }
+
+  .world-tag.dmg {
+    color: #fca5a5;
+    border-color: #ef4444;
+  }
+
   .map-overlay-top {
     position: absolute;
     top: 10px;
@@ -305,6 +347,7 @@
     backdrop-filter: blur(4px);
     pointer-events: none;
     max-width: calc(100% - 20px);
+    z-index: 5;
   }
 
   .legend-item {
@@ -320,7 +363,6 @@
     border-radius: 2px;
   }
 
-  /* RIGHT WATCHFLOOR CONSOLE */
   aside.watchfloor-console {
     width: 380px;
     max-width: 42vw;
@@ -353,7 +395,6 @@
     text-transform: uppercase;
   }
 
-  /* ASSET ROSTER */
   .roster-list {
     display: flex;
     flex-direction: column;
@@ -417,7 +458,6 @@
     border-color: rgba(168, 85, 247, 0.35);
   }
 
-  /* SELECTED UNIT INSPECTOR */
   .inspector-card {
     background: var(--bg-card);
     border: 1px solid var(--border-dim);
@@ -487,7 +527,6 @@
     gap: 6px;
   }
 
-  /* ACOUSTIC & INTEL LOG */
   .log-container {
     flex: 1;
     min-height: 130px;
@@ -524,7 +563,6 @@
   .log-entry.info { color: #94a3b8; }
   .log-entry.system { color: var(--cyan); }
 
-  /* MODALS */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -639,7 +677,6 @@
     border-top: 1px solid var(--border-dim);
   }
 
-  /* Custom Toast Banner */
   #toastBanner {
     position: fixed;
     top: 60px;
@@ -665,79 +702,41 @@
     opacity: 1;
   }
 
-  /* Scrollbar styling */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  ::-webkit-scrollbar-track {
-    background: #060b12;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: #1e334d;
-    border-radius: 3px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: #2f4f75;
-  }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #060b12; }
+  ::-webkit-scrollbar-thumb { background: #1e334d; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #2f4f75; }
 
   @media (max-width: 900px) {
-    header {
-      flex-wrap: wrap;
-      padding: 6px 10px;
-    }
-    .brand span {
-      display: none;
-    }
-    .hud-metrics {
-      order: 3;
-      width: 100%;
-      justify-content: space-between;
-      gap: 6px;
-      padding-top: 2px;
-    }
-    .metric-box {
-      align-items: flex-start;
-    }
-    .metric-val {
-      font-size: 12px;
-    }
-    .btn {
-      padding: 6px 9px;
-      font-size: 10px;
-    }
-    .map-overlay-top {
-      gap: 4px;
-    }
-    .map-overlay-bottom {
-      display: none;
-    }
-    .workspace {
-      flex-direction: column;
-    }
-    .map-viewport {
-      flex: 0 0 44%;
-    }
-    aside.watchfloor-console {
-      width: 100%;
-      max-width: 100%;
-      flex: 1;
-      border-left: none;
-      border-top: 1px solid var(--border-dim);
-    }
-    .roster-list {
-      max-height: 125px;
-    }
+    header { flex-wrap: wrap; padding: 6px 10px; }
+    .brand span { display: none; }
+    .hud-metrics { order: 3; width: 100%; justify-content: space-between; gap: 6px; padding-top: 2px; }
+    .metric-box { align-items: flex-start; }
+    .metric-val { font-size: 12px; }
+    .btn { padding: 6px 9px; font-size: 10px; }
+    .map-overlay-top { gap: 4px; }
+    .map-overlay-bottom { display: none; }
+    .workspace { flex-direction: column; }
+    .map-viewport { flex: 0 0 46%; }
+    aside.watchfloor-console { width: 100%; max-width: 100%; flex: 1; border-left: none; border-top: 1px solid var(--border-dim); }
+    .roster-list { max-height: 125px; }
   }
 </style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
 </head>
 <body>
 
-<!-- TOP COMMAND HUD -->
 <header>
   <div class="brand">
     <div class="brand-dot"></div>
-    <h1>ATLANTIC WATCH</h1>
+    <h1>ATLANTIC WATCH 3D</h1>
     <span>COMSUBLANT // MOC-2</span>
   </div>
 
@@ -770,31 +769,29 @@
   </div>
 </header>
 
-<!-- MAIN TACTICAL WORKSPACE -->
 <div class="workspace">
-  <!-- INTERACTIVE CANVAS MAP -->
   <div class="map-viewport" id="mapContainer">
-    <canvas id="tacticalMap"></canvas>
+    <div id="threeContainer"></div>
+    <div id="labelsOverlay"></div>
 
     <div class="map-overlay-top">
       <button type="button" class="btn active" id="toggleRings">SENSOR RINGS: ON</button>
       <button type="button" class="btn active" id="toggleMove">MOVE GRID: ON</button>
       <button type="button" class="btn" id="toggleBathymetry">BATHYMETRY: OFF</button>
+      <button type="button" class="btn" id="btnResetCam">RESET CAM</button>
       <button type="button" class="btn btn-amber" id="toggleDebug">WATCH OFFICER REVEAL: OFF</button>
     </div>
 
     <div class="map-overlay-bottom" id="mapLegend">
-      <div class="legend-item"><span class="legend-swatch" style="background:#10b981;"></span>Friendly Unit</div>
-      <div class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>Sonobuoy Field</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#10b981;"></span>Surface / Sub</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>Sonobuoy / Air</div>
       <div class="legend-item"><span class="legend-swatch" style="background:#f59e0b;"></span>Acoustic Datum / LOB</div>
-      <div class="legend-item"><span class="legend-swatch" style="background:#ef4444;"></span>Firm Track / Norfolk Obj</div>
-      <div class="legend-item" id="hoverCoords">HEX: --,-- | DEPTH: --</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#ef4444;"></span>Firm Track / Norfolk</div>
+      <div class="legend-item" id="hoverCoords">HEX: --,-- | DEPTH: -- | L-CLICK: SELECT/MOVE • R-DRAG: ORBIT</div>
     </div>
   </div>
 
-  <!-- RIGHT WATCHFLOOR CONSOLE -->
   <aside class="watchfloor-console">
-    <!-- ASSIGNED ASSETS ROSTER -->
     <div class="panel-section">
       <div class="panel-header">
         <span>Task Force Assets</span>
@@ -803,7 +800,6 @@
       <div class="roster-list" id="rosterList"></div>
     </div>
 
-    <!-- SELECTED ASSET INSPECTOR & ORDERS -->
     <div class="panel-section">
       <div class="panel-header">
         <span>Unit Tactical Orders</span>
@@ -812,12 +808,11 @@
 
       <div class="inspector-card" id="unitInspector">
         <div style="color:var(--text-dim); text-align:center; padding:12px 0;">
-          Select a friendly vessel, submarine, or launched helo on the map or roster to issue orders.
+          Select a friendly vessel, submarine, or launched helo on the 3D chart or roster to issue orders.
         </div>
       </div>
     </div>
 
-    <!-- ACOUSTIC & INTEL LOG -->
     <div class="log-container">
       <div class="panel-header">
         <span>Acoustic &amp; Intel Watch Log</span>
@@ -828,14 +823,13 @@
   </aside>
 </div>
 
-<!-- TOAST NOTIFICATION BANNER -->
 <div id="toastBanner"></div>
 
 <!-- PRE-GAME SETUP MODAL -->
 <div class="modal-backdrop" id="setupModal">
   <div class="modal-box">
     <div class="modal-header">
-      <h2>ATLANTIC WATCH // TASK FORCE ALLOCATION</h2>
+      <h2>ATLANTIC WATCH 3D // TASK FORCE ALLOCATION</h2>
       <span style="font-family:var(--font-mono); font-size:12px; color:var(--teal);">WESTERN NORTH ATLANTIC AO</span>
     </div>
 
@@ -894,26 +888,23 @@
   </div>
 </div>
 
-<script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
 const SoundFX = (() => {
   let ctx = null;
   let muted = false;
   let noiseBuffer = null;
 
   function ensureContext() {
-    if (!ctx) {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-    }
-    if (ctx.state === 'suspended') {
-      ctx.resume();
-    }
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
     if (!noiseBuffer && ctx) {
       const len = ctx.sampleRate * 2;
       noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
       const data = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < len; i++) {
-        data[i] = Math.random() * 2 - 1;
-      }
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     }
   }
 
@@ -921,17 +912,14 @@ const SoundFX = (() => {
     if (muted) return;
     ensureContext();
     const now = ctx.currentTime;
-
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(freq, now);
     osc.frequency.exponentialRampToValueAtTime(freq * 0.55, now + 0.035);
-
     gain.gain.setValueAtTime(0.001, now);
     gain.gain.linearRampToValueAtTime(0.11, now + 0.003);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
-
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
@@ -944,26 +932,21 @@ const SoundFX = (() => {
     const now = ctx.currentTime;
     const duration = 0.65;
     const scale = Math.max(0.5, Math.min(1.5, intensity));
-
     const src = ctx.createBufferSource();
     src.buffer = noiseBuffer;
-
     const bandpass = ctx.createBiquadFilter();
     bandpass.type = 'bandpass';
     bandpass.Q.setValueAtTime(1.1, now);
     bandpass.frequency.setValueAtTime(240, now);
     bandpass.frequency.exponentialRampToValueAtTime(520 * Math.min(1.2, scale), now + duration * 0.45);
     bandpass.frequency.exponentialRampToValueAtTime(180, now + duration);
-
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.001, now);
     gain.gain.linearRampToValueAtTime(0.14 * Math.min(1.3, scale), now + 0.14);
     gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
-
     src.connect(bandpass);
     bandpass.connect(gain);
     gain.connect(ctx.destination);
-
     src.start(now, Math.random() * 1.1, duration + 0.05);
   }
 
@@ -971,36 +954,29 @@ const SoundFX = (() => {
     if (muted) return;
     ensureContext();
     const now = ctx.currentTime;
-
     if (isHelo) {
       const duration = 0.6;
       const osc = ctx.createOscillator();
       const lfo = ctx.createOscillator();
       const lfoGain = ctx.createGain();
       const mainGain = ctx.createGain();
-
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(46, now);
       osc.frequency.linearRampToValueAtTime(52, now + duration);
-
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.setValueAtTime(145, now);
-
       lfo.type = 'sine';
       lfo.frequency.setValueAtTime(14, now);
       lfoGain.gain.setValueAtTime(0.08, now);
-
       mainGain.gain.setValueAtTime(0.001, now);
       mainGain.gain.linearRampToValueAtTime(0.11, now + 0.08);
       mainGain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
-
       lfo.connect(lfoGain);
       lfoGain.connect(mainGain.gain);
       osc.connect(filter);
       filter.connect(mainGain);
       mainGain.connect(ctx.destination);
-
       osc.start(now);
       lfo.start(now);
       osc.stop(now + duration + 0.02);
@@ -1013,32 +989,13 @@ const SoundFX = (() => {
       osc.frequency.setValueAtTime(115, now);
       osc.frequency.linearRampToValueAtTime(140, now + duration * 0.5);
       osc.frequency.linearRampToValueAtTime(105, now + duration);
-
       oscGain.gain.setValueAtTime(0.001, now);
       oscGain.gain.linearRampToValueAtTime(0.07, now + 0.12);
       oscGain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
-
       osc.connect(oscGain);
       oscGain.connect(ctx.destination);
       osc.start(now);
       osc.stop(now + duration + 0.02);
-
-      const noiseSrc = ctx.createBufferSource();
-      noiseSrc.buffer = noiseBuffer;
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.Q.setValueAtTime(0.8, now);
-      filter.frequency.setValueAtTime(650, now);
-
-      const nGain = ctx.createGain();
-      nGain.gain.setValueAtTime(0.001, now);
-      nGain.gain.linearRampToValueAtTime(0.06, now + 0.15);
-      nGain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
-
-      noiseSrc.connect(filter);
-      filter.connect(nGain);
-      nGain.connect(ctx.destination);
-      noiseSrc.start(now, Math.random() * 1.1, duration + 0.02);
     }
   }
 
@@ -1046,17 +1003,14 @@ const SoundFX = (() => {
     if (muted) return;
     ensureContext();
     const now = ctx.currentTime;
-
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
     osc.frequency.setValueAtTime(freq, now);
     osc.frequency.exponentialRampToValueAtTime(freq * 0.96, now + 0.45);
-
     gain.gain.setValueAtTime(0.001, now);
     gain.gain.linearRampToValueAtTime(0.25, now + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
-
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
@@ -1067,11 +1021,9 @@ const SoundFX = (() => {
       const echoGain = ctx.createGain();
       echoOsc.type = 'sine';
       echoOsc.frequency.setValueAtTime(freq * 0.98, now + echoDelay);
-
       echoGain.gain.setValueAtTime(0.001, now + echoDelay);
       echoGain.gain.linearRampToValueAtTime(0.07, now + echoDelay + 0.01);
       echoGain.gain.exponentialRampToValueAtTime(0.0001, now + echoDelay + 0.4);
-
       echoOsc.connect(echoGain);
       echoGain.connect(ctx.destination);
       echoOsc.start(now + echoDelay);
@@ -1087,27 +1039,19 @@ const SoundFX = (() => {
     const bufferSize = Math.floor(ctx.sampleRate * duration);
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
-
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = Math.random() * 2 - 1;
-    }
-
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
     const noise = ctx.createBufferSource();
     noise.buffer = buffer;
-
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(220, now);
     filter.frequency.exponentialRampToValueAtTime(45, now + duration);
-
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.35, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
     noise.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
-
     noise.start(now);
     noise.stop(now + duration);
   }
@@ -1282,10 +1226,6 @@ const state = {
     revealedTurns: 0
   },
 
-  zoom: 1.0,
-  panX: 0,
-  panY: 0,
-
   showRings: true,
   showMove: true,
   showBathymetry: false,
@@ -1294,21 +1234,19 @@ const state = {
   draftCounts: { DDG: 2, TAGOS: 1, SSN: 1, HELO: 1, P8: 1 }
 };
 
-function hexKey(q, r) {
-  return `${q},${r}`;
-}
-
-function hexDistance(q1, r1, q2, r2) {
-  const ac = offsetToCube(q1, r1);
-  const bc = offsetToCube(q2, r2);
-  return Math.max(Math.abs(ac.x - bc.x), Math.abs(ac.y - bc.y), Math.abs(ac.z - bc.z));
-}
+function hexKey(q, r) { return `${q},${r}`; }
 
 function offsetToCube(col, row) {
   const x = col - (row - (row & 1)) / 2;
   const z = row;
   const y = -x - z;
   return { x, y, z };
+}
+
+function hexDistance(q1, r1, q2, r2) {
+  const ac = offsetToCube(q1, r1);
+  const bc = offsetToCube(q2, r2);
+  return Math.max(Math.abs(ac.x - bc.x), Math.abs(ac.y - bc.y), Math.abs(ac.z - bc.z));
 }
 
 function getHexNeighbors(q, r) {
@@ -1359,6 +1297,700 @@ function buildHexGrid() {
   }
 }
 
+/* ================= THREE.JS 3D TACTICAL TABLE ================= */
+const HEX_3D_RADIUS = 1.0;
+const HEX_WIDTH_3D = Math.sqrt(3) * HEX_3D_RADIUS;
+const GRID_OFFSET_X = -(GRID_COLS * HEX_WIDTH_3D) / 2;
+const GRID_OFFSET_Z = -(GRID_ROWS * 1.5 * HEX_3D_RADIUS) / 2;
+
+function hexToWorld3D(q, r) {
+  const x = GRID_OFFSET_X + HEX_WIDTH_3D * (q + 0.5 * (r & 1));
+  const z = GRID_OFFSET_Z + 1.5 * HEX_3D_RADIUS * r;
+  return new THREE.Vector3(x, 0, z);
+}
+
+const threeContainer = document.getElementById('threeContainer');
+const labelsOverlay = document.getElementById('labelsOverlay');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x040912);
+scene.fog = new THREE.FogExp2(0x040912, 0.0085);
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 250);
+const DEFAULT_CAM_POS = new THREE.Vector3(0, 34, 28);
+const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 0, 1);
+camera.position.copy(DEFAULT_CAM_POS);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+threeContainer.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(DEFAULT_CAM_TARGET);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.minDistance = 12;
+controls.maxDistance = 68;
+controls.maxPolarAngle = Math.PI * 0.44;
+controls.minPolarAngle = 0.18;
+controls.mouseButtons = {
+  LEFT: null,
+  MIDDLE: THREE.MOUSE.PAN,
+  RIGHT: THREE.MOUSE.ROTATE
+};
+
+// Lighting
+const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x06101c, 1.35);
+scene.add(hemiLight);
+
+const dirLight = new THREE.DirectionalLight(0xe0f2fe, 1.8);
+dirLight.position.set(22, 42, 24);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(2048, 2048);
+dirLight.shadow.camera.near = 5;
+dirLight.shadow.camera.far = 110;
+const dCam = 36;
+dirLight.shadow.camera.left = -dCam;
+dirLight.shadow.camera.right = dCam;
+dirLight.shadow.camera.top = dCam;
+dirLight.shadow.camera.bottom = -dCam;
+scene.add(dirLight);
+
+const rimLight = new THREE.DirectionalLight(0x2dd4bf, 0.65);
+rimLight.position.set(-28, 18, -22);
+scene.add(rimLight);
+
+// Groups
+const boardGroup = new THREE.Group();
+const moveOverlayGroup = new THREE.Group();
+const sensorGroup = new THREE.Group();
+const datumGroup = new THREE.Group();
+const unitGroup = new THREE.Group();
+scene.add(boardGroup, moveOverlayGroup, sensorGroup, datumGroup, unitGroup);
+
+// Translucent Ocean Surface Plane
+const seaGeo = new THREE.PlaneGeometry(GRID_COLS * HEX_WIDTH_3D + 12, GRID_ROWS * 1.5 * HEX_3D_RADIUS + 12, 48, 36);
+seaGeo.rotateX(-Math.PI / 2);
+const seaMat = new THREE.MeshPhysicalMaterial({
+  color: 0x082a45,
+  emissive: 0x03111f,
+  roughness: 0.22,
+  metalness: 0.1,
+  transparent: true,
+  opacity: 0.56,
+  depthWrite: false
+});
+const seaMesh = new THREE.Mesh(seaGeo, seaMat);
+seaMesh.position.y = 0.02;
+scene.add(seaMesh);
+
+// Tactical table grid frame
+const tableFrame = new THREE.GridHelper(78, 39, 0x16324f, 0x0b1929);
+tableFrame.position.y = -1.65;
+scene.add(tableFrame);
+
+// Shared Geometries & Materials
+const hexCylinderGeo = new THREE.CylinderGeometry(HEX_3D_RADIUS * 0.96, HEX_3D_RADIUS * 0.96, 1, 6);
+const hexOutlineGeo = new THREE.EdgesGeometry(new THREE.CylinderGeometry(HEX_3D_RADIUS * 0.97, HEX_3D_RADIUS * 0.97, 0.02, 6));
+
+const matLand = new THREE.MeshStandardMaterial({ color: 0x162836, roughness: 0.85, metalness: 0.1 });
+const matBase = new THREE.MeshStandardMaterial({ color: 0x1e3a52, roughness: 0.7 });
+const matShelf = new THREE.MeshStandardMaterial({ color: 0x0d3654, roughness: 0.6 });
+const matBreak = new THREE.MeshStandardMaterial({ color: 0x09263d, roughness: 0.6 });
+const matDeep = new THREE.MeshStandardMaterial({ color: 0x051829, roughness: 0.6 });
+
+const matBathyShelf = new THREE.MeshStandardMaterial({ color: 0x145374, emissive: 0x062436, roughness: 0.5 });
+const matBathyBreak = new THREE.MeshStandardMaterial({ color: 0x0f766e, emissive: 0x042f2e, roughness: 0.5 });
+const matBathyDeep = new THREE.MeshStandardMaterial({ color: 0x082f49, emissive: 0x021424, roughness: 0.5 });
+
+const hexMeshes = [];
+const hexByMeshUuid = new Map();
+let hoveredHex = null;
+const labelEntries = [];
+
+function rebuild3DBoard() {
+  boardGroup.clear();
+  hexMeshes.length = 0;
+  hexByMeshUuid.clear();
+
+  for (const cell of state.hexes) {
+    const pos = hexToWorld3D(cell.q, cell.r);
+    let height = 0.4;
+    let yCenter = -0.5;
+    let mat = matDeep;
+
+    if (cell.isLand) {
+      const ridge = Math.sin(cell.q * 0.45) * Math.cos(cell.r * 0.4) * 0.18 + 0.42;
+      height = 0.55 + Math.max(0.1, ridge);
+      yCenter = height / 2 - 0.15;
+      mat = matLand;
+    } else if (cell.base) {
+      height = 0.42;
+      yCenter = 0.06;
+      mat = matBase;
+    } else if (cell.depthZone === 'SHELF') {
+      height = 0.35;
+      yCenter = -0.35;
+      mat = state.showBathymetry ? matBathyShelf : matShelf;
+    } else if (cell.depthZone === 'SHELF BREAK') {
+      height = 0.35;
+      yCenter = -0.78;
+      mat = state.showBathymetry ? matBathyBreak : matBreak;
+    } else {
+      height = 0.35;
+      yCenter = -1.25;
+      mat = state.showBathymetry ? matBathyDeep : matDeep;
+    }
+
+    const mesh = new THREE.Mesh(hexCylinderGeo, mat);
+    mesh.position.set(pos.x, yCenter, pos.z);
+    mesh.scale.set(1, height, 1);
+    mesh.receiveShadow = true;
+    mesh.castShadow = cell.isLand;
+    boardGroup.add(mesh);
+    hexMeshes.push(mesh);
+    hexByMeshUuid.set(mesh.uuid, cell);
+
+    // Subtle surface hex grid line at Y = 0.03
+    const lineMat = new THREE.LineBasicMaterial({
+      color: cell.isLand ? 0x2dd4bf : 0x38bdf8,
+      transparent: true,
+      opacity: cell.isLand ? 0.18 : 0.14
+    });
+    const outline = new THREE.LineSegments(hexOutlineGeo, lineMat);
+    outline.position.set(pos.x, cell.isLand ? yCenter + height / 2 + 0.01 : 0.03, pos.z);
+    boardGroup.add(outline);
+
+    // Base structures
+    if (cell.base) {
+      const tower = new THREE.Mesh(
+        new THREE.BoxGeometry(0.45, 0.38, 0.45),
+        new THREE.MeshStandardMaterial({
+          color: cell.base.isObjective ? 0xef4444 : 0x38bdf8,
+          emissive: cell.base.isObjective ? 0x7f1d1d : 0x0c4a6e,
+          roughness: 0.3
+        })
+      );
+      tower.position.set(pos.x, 0.38, pos.z);
+      tower.castShadow = true;
+      boardGroup.add(tower);
+
+      if (cell.base.isObjective) {
+        const perimGeo = new THREE.RingGeometry(HEX_WIDTH_3D * 1.35, HEX_WIDTH_3D * 1.44, 48);
+        perimGeo.rotateX(-Math.PI / 2);
+        const perimMat = new THREE.MeshBasicMaterial({
+          color: 0xef4444,
+          transparent: true,
+          opacity: 0.65,
+          side: THREE.DoubleSide
+        });
+        const perim = new THREE.Mesh(perimGeo, perimMat);
+        perim.position.set(pos.x, 0.06, pos.z);
+        boardGroup.add(perim);
+      }
+    }
+  }
+}
+
+// 3D Unit Mesh Builders
+function createDDGMesh(damaged) {
+  const g = new THREE.Group();
+  const hullMat = new THREE.MeshStandardMaterial({
+    color: damaged ? 0xf87171 : 0x10b981,
+    emissive: damaged ? 0x7f1d1d : 0x064e3b,
+    roughness: 0.35,
+    metalness: 0.4
+  });
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.2, 1.18), hullMat);
+  hull.position.y = 0.1;
+  hull.castShadow = true;
+  g.add(hull);
+
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.42, 4), hullMat);
+  bow.rotation.x = Math.PI / 2;
+  bow.rotation.y = Math.PI / 4;
+  bow.position.set(0, 0.1, 0.74);
+  g.add(bow);
+
+  const bridge = new THREE.Mesh(
+    new THREE.BoxGeometry(0.3, 0.24, 0.38),
+    new THREE.MeshStandardMaterial({ color: 0xd1fae5, roughness: 0.4 })
+  );
+  bridge.position.set(0, 0.28, 0.12);
+  g.add(bridge);
+
+  const mast = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.03, 0.06, 0.34, 6),
+    new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7 })
+  );
+  mast.position.set(0, 0.52, 0.08);
+  g.add(mast);
+
+  // Helideck marking
+  const deck = new THREE.Mesh(
+    new THREE.RingGeometry(0.11, 0.15, 16),
+    new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide })
+  );
+  deck.rotation.x = -Math.PI / 2;
+  deck.position.set(0, 0.21, -0.36);
+  g.add(deck);
+
+  return g;
+}
+
+function createTAGOSMesh(damaged) {
+  const g = new THREE.Group();
+  const hullMat = new THREE.MeshStandardMaterial({
+    color: damaged ? 0xf87171 : 0x2dd4bf,
+    emissive: damaged ? 0x7f1d1d : 0x115e59,
+    roughness: 0.4
+  });
+  // Twin SWATH hulls
+  for (const offset of [-0.18, 0.18]) {
+    const pontoon = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 1.05), hullMat);
+    pontoon.position.set(offset, 0.06, 0);
+    g.add(pontoon);
+  }
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.14, 0.82), hullMat);
+  deck.position.set(0, 0.18, 0.05);
+  deck.castShadow = true;
+  g.add(deck);
+
+  // Towed array cable trailing astern
+  const cablePts = [new THREE.Vector3(0, 0.05, -0.45), new THREE.Vector3(0, -0.35, -1.25)];
+  const cable = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(cablePts),
+    new THREE.LineBasicMaterial({ color: 0x2dd4bf })
+  );
+  g.add(cable);
+  return g;
+}
+
+function createSubMesh(isEnemy, damaged) {
+  const g = new THREE.Group();
+  const color = isEnemy ? 0xef4444 : (damaged ? 0xf87171 : 0xa855f7);
+  const emissive = isEnemy ? 0x7f1d1d : 0x4c1d95;
+  const mat = new THREE.MeshStandardMaterial({
+    color,
+    emissive,
+    roughness: 0.3,
+    metalness: 0.5
+  });
+
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.85, 6, 12), mat);
+  body.rotation.x = Math.PI / 2;
+  g.add(body);
+
+  const sail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 0.26), mat);
+  sail.position.set(0, 0.22, 0.12);
+  g.add(sail);
+
+  // Periscope mast reaching water surface
+  const scope = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.02, 0.02, 0.55, 6),
+    new THREE.MeshBasicMaterial({ color: isEnemy ? 0xfca5a5 : 0xd8b4fe })
+  );
+  scope.position.set(0, 0.32, 0.16);
+  g.add(scope);
+
+  g.position.y = -0.32;
+  return g;
+}
+
+function createHeloMesh() {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0369a1, roughness: 0.3 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, 0.56), mat);
+  g.add(body);
+
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.45), mat);
+  tail.position.set(0, 0.04, -0.45);
+  g.add(tail);
+
+  const rotor = new THREE.Mesh(
+    new THREE.BoxGeometry(1.05, 0.02, 0.07),
+    new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+  );
+  rotor.position.y = 0.16;
+  rotor.userData.isRotor = true;
+  g.add(rotor);
+
+  g.position.y = 1.15;
+  return g;
+}
+
+function createP8Mesh() {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0284c7, roughness: 0.25 });
+  const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.1, 10), mat);
+  fuselage.rotation.x = Math.PI / 2;
+  g.add(fuselage);
+
+  const wings = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.03, 0.26), mat);
+  wings.position.set(0, 0, 0.05);
+  g.add(wings);
+
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.03, 0.16), mat);
+  tail.position.set(0, 0.04, -0.46);
+  g.add(tail);
+
+  const vStab = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.24, 0.18), mat);
+  vStab.position.set(0, 0.14, -0.45);
+  g.add(vStab);
+
+  g.position.y = 1.65;
+  return g;
+}
+
+const animatedRotors = [];
+const animatedMeshes = [];
+
+function sync3DScene() {
+  moveOverlayGroup.clear();
+  sensorGroup.clear();
+  datumGroup.clear();
+  unitGroup.clear();
+  animatedRotors.length = 0;
+  animatedMeshes.length = 0;
+  labelEntries.length = 0;
+
+  // Base labels
+  for (const base of BASES) {
+    const pos = hexToWorld3D(base.q, base.r);
+    labelEntries.push({
+      worldPos: new THREE.Vector3(pos.x, 0.65, pos.z),
+      text: base.name,
+      cls: base.isObjective ? 'obj' : 'base'
+    });
+  }
+
+  const selectedUnit = getSelectedUnit();
+
+  // Movement Range Hex Highlights
+  if (state.showMove && selectedUnit && selectedUnit.cooldownTurns === 0 && selectedUnit.movesLeft > 0) {
+    const moveMat = new THREE.MeshBasicMaterial({
+      color: 0x10b981,
+      transparent: true,
+      opacity: 0.24,
+      side: THREE.DoubleSide
+    });
+    const moveGeo = new THREE.CircleGeometry(HEX_3D_RADIUS * 0.86, 6);
+    moveGeo.rotateX(-Math.PI / 2);
+    moveGeo.rotateY(Math.PI / 6);
+
+    for (const cell of state.hexes) {
+      if (cell.isLand && selectedUnit.category !== 'AIR') continue;
+      const d = hexDistance(selectedUnit.q, selectedUnit.r, cell.q, cell.r);
+      if (d > 0 && d <= selectedUnit.movesLeft) {
+        const p = hexToWorld3D(cell.q, cell.r);
+        const tile = new THREE.Mesh(moveGeo, moveMat);
+        tile.position.set(p.x, cell.isLand ? 0.55 : 0.05, p.z);
+        moveOverlayGroup.add(tile);
+      }
+    }
+  }
+
+  // Hover Hex Cursor
+  if (hoveredHex) {
+    const hp = hexToWorld3D(hoveredHex.q, hoveredHex.r);
+    const cursorGeo = new THREE.RingGeometry(HEX_3D_RADIUS * 0.72, HEX_3D_RADIUS * 0.9, 6);
+    cursorGeo.rotateX(-Math.PI / 2);
+    cursorGeo.rotateY(Math.PI / 6);
+    const cursorMesh = new THREE.Mesh(
+      cursorGeo,
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75, side: THREE.DoubleSide })
+    );
+    cursorMesh.position.set(hp.x, hoveredHex.isLand ? 0.58 : 0.06, hp.z);
+    moveOverlayGroup.add(cursorMesh);
+  }
+
+  // Sensor Rings
+  if (state.showRings) {
+    for (const u of state.units) {
+      if (u.cooldownTurns > 0) continue;
+      const p = hexToWorld3D(u.q, u.r);
+      const stats = getEffectiveSensorStats(u);
+      const isSel = selectedUnit && u.id === selectedUnit.id;
+      const rWorld = stats.range * HEX_WIDTH_3D;
+
+      const ringGeo = new THREE.RingGeometry(rWorld - 0.06, rWorld + 0.04, 64);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: isSel ? 0x38bdf8 : 0x2dd4bf,
+        transparent: true,
+        opacity: isSel ? 0.52 : 0.18,
+        side: THREE.DoubleSide
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.set(p.x, 0.05, p.z);
+      sensorGroup.add(ring);
+    }
+  }
+
+  // Sonobuoys
+  for (const buoy of state.sonobuoys) {
+    const p = hexToWorld3D(buoy.q, buoy.r);
+    const bMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.08, 0.35, 8),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7 })
+    );
+    bMesh.position.set(p.x, 0.12, p.z);
+    sensorGroup.add(bMesh);
+
+    const rWorld = 2 * HEX_WIDTH_3D;
+    const bRingGeo = new THREE.RingGeometry(rWorld - 0.04, rWorld + 0.03, 48);
+    bRingGeo.rotateX(-Math.PI / 2);
+    const bRing = new THREE.Mesh(
+      bRingGeo,
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+    );
+    bRing.position.set(p.x, 0.05, p.z);
+    sensorGroup.add(bRing);
+
+    labelEntries.push({
+      worldPos: new THREE.Vector3(p.x, 0.45, p.z),
+      text: `BUOY(${buoy.life}T)`,
+      cls: 'base'
+    });
+  }
+
+  // Lines of Bearing (LOB)
+  for (const lob of state.bearingLines) {
+    const p1 = hexToWorld3D(lob.q1, lob.r1);
+    const p2 = hexToWorld3D(lob.q2, lob.r2);
+    p1.y = 0.08;
+    p2.y = 0.08;
+    const line = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([p1, p2]),
+      new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.65 })
+    );
+    datumGroup.add(line);
+  }
+
+  // Acoustic Datums & Firm Tracks
+  for (const d of state.datums) {
+    const p = hexToWorld3D(d.q, d.r);
+    const isFirm = d.confidence >= 80;
+    const radWorld = (d.radius + 0.55) * HEX_WIDTH_3D * 0.85;
+
+    const domeGeo = new THREE.SphereGeometry(radWorld, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+    const domeMat = new THREE.MeshBasicMaterial({
+      color: isFirm ? 0xef4444 : 0xf59e0b,
+      transparent: true,
+      opacity: isFirm ? 0.22 : 0.14,
+      wireframe: false,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const dome = new THREE.Mesh(domeGeo, domeMat);
+    dome.position.set(p.x, 0.04, p.z);
+    datumGroup.add(dome);
+
+    const baseRingGeo = new THREE.RingGeometry(radWorld - 0.06, radWorld + 0.04, 48);
+    baseRingGeo.rotateX(-Math.PI / 2);
+    const baseRing = new THREE.Mesh(
+      baseRingGeo,
+      new THREE.MeshBasicMaterial({
+        color: isFirm ? 0xef4444 : 0xf59e0b,
+        transparent: true,
+        opacity: 0.8,
+        side: THREE.DoubleSide
+      })
+    );
+    baseRing.position.set(p.x, 0.06, p.z);
+    datumGroup.add(baseRing);
+
+    labelEntries.push({
+      worldPos: new THREE.Vector3(p.x, radWorld * 0.75 + 0.35, p.z),
+      text: `${isFirm ? 'FIRM TRACK' : 'DATUM'} ${d.confidence}%`,
+      cls: isFirm ? 'firm' : 'datum'
+    });
+  }
+
+  // Hostile Submarine (if revealed or gameOver)
+  if (state.debugReveal || state.gameOver) {
+    const ep = hexToWorld3D(state.enemy.q, state.enemy.r);
+    const enemyMesh = createSubMesh(true, false);
+    enemyMesh.position.set(ep.x, -0.32, ep.z);
+    const dx = state.enemy.q - state.enemy.prevQ;
+    const dz = state.enemy.r - state.enemy.prevR;
+    if (dx !== 0 || dz !== 0) enemyMesh.rotation.y = Math.atan2(dx, dz);
+    unitGroup.add(enemyMesh);
+
+    labelEntries.push({
+      worldPos: new THREE.Vector3(ep.x, 0.45, ep.z),
+      text: `HOSTILE SSN [${state.enemy.speedMode}]`,
+      cls: 'firm'
+    });
+  }
+
+  // Friendly Units
+  for (const u of state.units) {
+    if (u.cooldownTurns > 0) continue;
+    const p = hexToWorld3D(u.q, u.r);
+    const isSel = selectedUnit && u.id === selectedUnit.id;
+
+    let mesh;
+    if (u.type === 'DDG') mesh = createDDGMesh(u.damaged);
+    else if (u.type === 'TAGOS') mesh = createTAGOSMesh(u.damaged);
+    else if (u.type === 'SSN') mesh = createSubMesh(false, u.damaged);
+    else if (u.type === 'HELO') mesh = createHeloMesh();
+    else mesh = createP8Mesh();
+
+    mesh.position.x = p.x;
+    mesh.position.z = p.z;
+    unitGroup.add(mesh);
+
+    mesh.traverse(child => {
+      if (child.userData.isRotor) animatedRotors.push(child);
+    });
+    animatedMeshes.push({ mesh, baseY: mesh.position.y, phase: p.x + p.z, category: u.category });
+
+    if (isSel) {
+      const selRingGeo = new THREE.RingGeometry(0.68, 0.82, 32);
+      selRingGeo.rotateX(-Math.PI / 2);
+      const selRing = new THREE.Mesh(
+        selRingGeo,
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9, side: THREE.DoubleSide })
+      );
+      selRing.position.set(p.x, 0.08, p.z);
+      unitGroup.add(selRing);
+    }
+
+    const labelY = u.category === 'AIR' ? mesh.position.y + 0.45 : 0.68;
+    labelEntries.push({
+      worldPos: new THREE.Vector3(p.x, labelY, p.z),
+      text: u.callsign.split(' ').pop(),
+      cls: u.damaged ? 'dmg' : ''
+    });
+  }
+}
+
+function updateProjectedLabels() {
+  const w = threeContainer.clientWidth;
+  const h = threeContainer.clientHeight;
+  labelsOverlay.innerHTML = '';
+  const v = new THREE.Vector3();
+
+  for (const item of labelEntries) {
+    v.copy(item.worldPos).project(camera);
+    if (v.z > 1) continue;
+    const sx = (v.x * 0.5 + 0.5) * w;
+    const sy = (-v.y * 0.5 + 0.5) * h;
+    if (sx < -40 || sx > w + 40 || sy < -20 || sy > h + 20) continue;
+
+    const div = document.createElement('div');
+    div.className = `world-tag ${item.cls}`;
+    div.style.left = `${sx}px`;
+    div.style.top = `${sy}px`;
+    div.textContent = item.text;
+    labelsOverlay.appendChild(div);
+  }
+}
+
+function resizeThree() {
+  const w = threeContainer.clientWidth || 300;
+  const h = threeContainer.clientHeight || 300;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  for (const r of animatedRotors) {
+    r.rotation.y = t * 26;
+  }
+  for (const item of animatedMeshes) {
+    if (item.category === 'SURFACE') {
+      item.mesh.position.y = item.baseY + Math.sin(t * 2.2 + item.phase) * 0.025;
+      item.mesh.rotation.z = Math.sin(t * 1.7 + item.phase) * 0.03;
+    } else if (item.category === 'AIR') {
+      item.mesh.position.y = item.baseY + Math.sin(t * 3.0 + item.phase) * 0.06;
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  updateProjectedLabels();
+}
+
+// Raycasting for 3D Hex Selection & Movement
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+
+function getHexFromPointerEvent(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObjects(hexMeshes, false);
+  if (hits.length > 0) {
+    return hexByMeshUuid.get(hits[0].object.uuid) || null;
+  }
+  return null;
+}
+
+let pointerDownPos = { x: 0, y: 0 };
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  pointerDownPos = { x: e.clientX, y: e.clientY };
+});
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  const hex = getHexFromPointerEvent(e.clientX, e.clientY);
+  const label = document.getElementById('hoverCoords');
+  if (hex) {
+    label.textContent = `HEX: ${String(hex.q).padStart(2, '0')},${String(hex.r).padStart(2, '0')} | ${hex.depthZone} | L-CLICK: SELECT/MOVE • R-DRAG: ORBIT`;
+    if (hoveredHex !== hex) {
+      hoveredHex = hex;
+      sync3DScene();
+    }
+  } else {
+    label.textContent = 'HEX: --,-- | DEPTH: -- | L-CLICK: SELECT/MOVE • R-DRAG: ORBIT';
+    if (hoveredHex !== null) {
+      hoveredHex = null;
+      sync3DScene();
+    }
+  }
+});
+
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (e.button !== 0 && e.pointerType === 'mouse') return;
+  const distMoved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+  if (distMoved > 6) return;
+
+  const clickedHex = getHexFromPointerEvent(e.clientX, e.clientY);
+  if (!clickedHex) return;
+
+  const selected = getSelectedUnit();
+  if (selected && selected.type === 'HELO' && selected.cooldownTurns === 0) {
+    const parentDdgHere = state.units.find(u => u.id === selected.hostDdgId && u.q === clickedHex.q && u.r === clickedHex.r);
+    if (parentDdgHere && hexDistance(selected.q, selected.r, clickedHex.q, clickedHex.r) <= selected.movesLeft) {
+      moveUnitTo(selected, clickedHex);
+      return;
+    }
+  }
+
+  const unitOnHex = state.units.find(u => u.cooldownTurns === 0 && u.q === clickedHex.q && u.r === clickedHex.r);
+  if (unitOnHex) {
+    SoundFX.click(620);
+    state.selectedUnitId = unitOnHex.id;
+    updateUI();
+    sync3DScene();
+    return;
+  }
+
+  if (selected) {
+    moveUnitTo(selected, clickedHex);
+  }
+});
+
+/* ================= GAME LOGIC & UI ================= */
 function addLog(msg, type = 'info') {
   const logEl = document.getElementById('intelLog');
   const div = document.createElement('div');
@@ -1461,16 +2093,12 @@ function renderSetupModal() {
     btn.addEventListener('click', () => {
       SoundFX.click(btn.dataset.act === 'inc' ? 720 : 540);
       const t = btn.dataset.type;
-      if (btn.dataset.act === 'inc') {
-        state.draftCounts[t] = (state.draftCounts[t] || 0) + 1;
-      }
+      if (btn.dataset.act === 'inc') state.draftCounts[t] = (state.draftCounts[t] || 0) + 1;
       if (btn.dataset.act === 'dec' && (state.draftCounts[t] || 0) > 0) {
         state.draftCounts[t]--;
         if (t === 'DDG') {
           const newMaxHelos = state.draftCounts.DDG * MAX_EMBARKED_HELO_PER_DDG;
-          if (state.draftCounts.HELO > newMaxHelos) {
-            state.draftCounts.HELO = newMaxHelos;
-          }
+          if (state.draftCounts.HELO > newMaxHelos) state.draftCounts.HELO = newMaxHelos;
         }
       }
       renderSetupModal();
@@ -1488,8 +2116,7 @@ function randomizeTaskForce() {
     { DDG: 2, TAGOS: 2, SSN: 1, HELO: 1, P8: 1 },
     { DDG: 3, TAGOS: 2, SSN: 0, HELO: 2, P8: 1 }
   ];
-  const pick = presets[Math.floor(Math.random() * presets.length)];
-  state.draftCounts = { ...pick };
+  state.draftCounts = { ...presets[Math.floor(Math.random() * presets.length)] };
   renderSetupModal();
   showToast('RANDOM WATCH ASSIGNMENT GENERATED');
 }
@@ -1544,12 +2171,10 @@ function startMission() {
   state.sonobuoys = [];
   state.datums = [];
   state.bearingLines = [];
-  state.zoom = 1.0;
-  state.panX = 0;
-  state.panY = 0;
   document.getElementById('intelLog').innerHTML = '';
 
   buildHexGrid();
+  rebuild3DBoard();
 
   const callsigns = {
     DDG: ['USS ARLEIGH BURKE', 'USS MASON', 'USS NITZE', 'USS CARNEY', 'USS COLE'],
@@ -1673,16 +2298,12 @@ function startMission() {
   }
 
   updateUI();
-  resizeCanvas();
+  resizeThree();
+  sync3DScene();
 }
 
-function getSelectedUnit() {
-  return state.units.find(u => u.id === state.selectedUnitId) || null;
-}
-
-function getEmbarkedHelosForDdg(ddgId) {
-  return state.embarkedHelos.filter(h => h.hostDdgId === ddgId);
-}
+function getSelectedUnit() { return state.units.find(u => u.id === state.selectedUnitId) || null; }
+function getEmbarkedHelosForDdg(ddgId) { return state.embarkedHelos.filter(h => h.hostDdgId === ddgId); }
 
 function launchHeloFromDdg(ddg) {
   if (!ddg || ddg.type !== 'DDG' || ddg.cooldownTurns > 0 || state.gameOver) return;
@@ -1713,7 +2334,7 @@ function launchHeloFromDdg(ddg) {
   SoundFX.propeller(true);
   runImmediateSensorCheck(deployedHelo.q, deployedHelo.r, deployedHelo.sensorRange, deployedHelo.baseProb, deployedHelo.callsign, false);
   updateUI();
-  renderCanvas();
+  sync3DScene();
 }
 
 function recoverHeloToDdg(helo, ddg) {
@@ -1780,10 +2401,7 @@ function getEffectiveSensorStats(unit) {
     }
   }
 
-  return {
-    range,
-    prob: Math.max(0.15, Math.min(0.96, prob))
-  };
+  return { range, prob: Math.max(0.15, Math.min(0.96, prob)) };
 }
 
 function moveUnitTo(unit, targetHex) {
@@ -1819,7 +2437,7 @@ function moveUnitTo(unit, targetHex) {
       if (parentDdg) {
         recoverHeloToDdg(unit, parentDdg);
         updateUI();
-        renderCanvas();
+        sync3DScene();
         return;
       }
     }
@@ -1835,7 +2453,7 @@ function moveUnitTo(unit, targetHex) {
   }
 
   updateUI();
-  renderCanvas();
+  sync3DScene();
 }
 
 function deploySonobuoy(unit) {
@@ -1866,7 +2484,7 @@ function deploySonobuoy(unit) {
   SoundFX.ping(1020, 0);
   runImmediateSensorCheck(unit.q, unit.r, 2, 0.72, `${unit.callsign} SONOBUOY`);
   updateUI();
-  renderCanvas();
+  sync3DScene();
 }
 
 function triggerActivePing(unit) {
@@ -1886,7 +2504,7 @@ function triggerActivePing(unit) {
   }
 
   updateUI();
-  renderCanvas();
+  sync3DScene();
 }
 
 function orderRTB(unit) {
@@ -1912,7 +2530,7 @@ function orderRTB(unit) {
         addLog(`${unit.callsign} RTB toward ${parentDdg.callsign} at HEX ${parentDdg.q},${parentDdg.r} (${hexDistance(unit.q, unit.r, parentDdg.q, parentDdg.r)} hexes out).`, 'info');
       }
       updateUI();
-      renderCanvas();
+      sync3DScene();
       return;
     }
   }
@@ -1948,7 +2566,7 @@ function orderRTB(unit) {
   }
 
   updateUI();
-  renderCanvas();
+  sync3DScene();
 }
 
 function engageTarget(unit) {
@@ -1996,7 +2614,7 @@ function engageTarget(unit) {
   }
 
   updateUI();
-  renderCanvas();
+  sync3DScene();
 }
 
 function runImmediateSensorCheck(srcQ, srcR, range, prob, sourceLabel, isActive = false) {
@@ -2076,9 +2694,7 @@ function registerDetection(sensorQ, sensorR, trueQ, trueR, sourceLabel, isActive
     }
   }
 
-  if (!isFalseContact) {
-    SoundFX.ping(isFirm ? 1240 : 1040, 0.22);
-  }
+  if (!isFalseContact) SoundFX.ping(isFirm ? 1240 : 1040, 0.22);
 }
 
 function correlateAllDatums() {
@@ -2111,7 +2727,7 @@ function correlateAllDatums() {
     showToast(`FUSED ${mergedCount} OVERLAPPING DATUM(S)`);
     SoundFX.ping(1120, 0);
     updateUI();
-    renderCanvas();
+    sync3DScene();
   } else {
     showToast('NO OVERLAPPING DATUMS WITHIN CORRELATION RADIUS');
   }
@@ -2147,9 +2763,7 @@ function enemyDetectsUnit(unit) {
 
 function handleUnitSunk(unit) {
   state.units = state.units.filter(u => u.id !== unit.id);
-  if (state.selectedUnitId === unit.id) {
-    state.selectedUnitId = state.units[0]?.id || null;
-  }
+  if (state.selectedUnitId === unit.id) state.selectedUnitId = state.units[0]?.id || null;
   if (unit.type === 'DDG') {
     const lostEmbarked = state.embarkedHelos.filter(h => h.hostDdgId === unit.id);
     if (lostEmbarked.length > 0) {
@@ -2211,9 +2825,7 @@ function resolveEnemyCounterAttack() {
       addLog(`TORPEDO IMPACT! Isolated ${target.callsign} struck at HEX ${target.q},${target.r} and SUNK! (-150 PTS)`, 'alert');
       showToast(`MAYDAY: ${target.callsign} SUNK BY HOSTILE TORPEDO!`);
       handleUnitSunk(target);
-      if (state.units.length === 0) {
-        endGame(false, 'All deployed Task Force units were lost to hostile submarine counter-attacks.');
-      }
+      if (state.units.length === 0) endGame(false, 'All deployed Task Force units were lost to hostile submarine counter-attacks.');
     } else {
       target.damaged = true;
       target.movesLeft = Math.min(target.movesLeft, getEffectiveMoveRange(target));
@@ -2416,9 +3028,7 @@ function executeTurn() {
     addLog(`TRACKING SCORE +100 PTS: Continuous Firm Track maintained on hostile submarine.`, 'firm');
   } else {
     const partialTrack = state.datums.find(d => !d.isFalseContact && d.confidence >= 50);
-    if (partialTrack) {
-      state.score += 35;
-    }
+    if (partialTrack) state.score += 35;
   }
 
   state.turn++;
@@ -2434,14 +3044,14 @@ function executeTurn() {
   }
 
   updateUI();
-  renderCanvas();
+  sync3DScene();
 }
 
 function endGame(victory, summaryText) {
   state.gameOver = true;
   state.debugReveal = true;
   updateUI();
-  renderCanvas();
+  sync3DScene();
 
   const modal = document.getElementById('aarModal');
   const title = document.getElementById('aarTitle');
@@ -2518,7 +3128,7 @@ function updateUI() {
       SoundFX.click(620);
       state.selectedUnitId = u.id;
       updateUI();
-      renderCanvas();
+      sync3DScene();
     });
     rosterEl.appendChild(item);
   }
@@ -2646,13 +3256,10 @@ function updateUI() {
       const oldMax = getEffectiveMoveRange(unit);
       unit.speedMode = mode;
       const newMax = getEffectiveMoveRange(unit);
-      if (unit.movesLeft === oldMax) {
-        unit.movesLeft = newMax;
-      } else {
-        unit.movesLeft = Math.min(unit.movesLeft, newMax);
-      }
+      if (unit.movesLeft === oldMax) unit.movesLeft = newMax;
+      else unit.movesLeft = Math.min(unit.movesLeft, newMax);
       updateUI();
-      renderCanvas();
+      sync3DScene();
     });
   });
 
@@ -2662,460 +3269,6 @@ function updateUI() {
   document.getElementById('actRTB')?.addEventListener('click', () => orderRTB(unit));
   document.getElementById('actEngage')?.addEventListener('click', () => engageTarget(unit));
 }
-
-const canvas = document.getElementById('tacticalMap');
-const ctx = canvas.getContext('2d');
-let hexRadius = 18;
-let originX = 24;
-let originY = 24;
-
-function resizeCanvas() {
-  const container = document.getElementById('mapContainer');
-  const dpr = window.devicePixelRatio || 1;
-  const rect = container.getBoundingClientRect();
-  canvas.width = rect.width * dpr;
-  canvas.height = rect.height * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  const padX = 18;
-  const padY = 30;
-  const availW = Math.max(120, rect.width - padX * 2);
-  const availH = Math.max(120, rect.height - padY * 2);
-
-  const rByW = availW / (Math.sqrt(3) * (GRID_COLS + 0.5));
-  const rByH = availH / (1.5 * GRID_ROWS + 0.5);
-  hexRadius = Math.max(8, Math.min(rByW, rByH)) * state.zoom;
-
-  const gridPixelW = Math.sqrt(3) * hexRadius * (GRID_COLS + 0.5);
-  const gridPixelH = hexRadius * (1.5 * GRID_ROWS + 0.5);
-  originX = (rect.width - gridPixelW) / 2 + hexRadius * 0.9 + state.panX;
-  originY = (rect.height - gridPixelH) / 2 + hexRadius * 0.9 + state.panY;
-
-  renderCanvas();
-}
-
-function hexToPixel(q, r) {
-  const x = originX + Math.sqrt(3) * hexRadius * (q + 0.5 * (r & 1));
-  const y = originY + 1.5 * hexRadius * r;
-  return { x, y };
-}
-
-function pixelToHex(px, py) {
-  let closest = null;
-  let minD = Infinity;
-  for (const h of state.hexes) {
-    const pt = hexToPixel(h.q, h.r);
-    const d = Math.hypot(px - pt.x, py - pt.y);
-    if (d < hexRadius * 0.98 && d < minD) {
-      minD = d;
-      closest = h;
-    }
-  }
-  return closest;
-}
-
-function drawHexPath(cx, cy, radius) {
-  ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const angle = (Math.PI / 180) * (60 * i - 30);
-    const vx = cx + radius * Math.cos(angle);
-    const vy = cy + radius * Math.sin(angle);
-    if (i === 0) ctx.moveTo(vx, vy);
-    else ctx.lineTo(vx, vy);
-  }
-  ctx.closePath();
-}
-
-function renderCanvas() {
-  const rect = canvas.getBoundingClientRect();
-  const w = rect.width;
-  const h = rect.height;
-
-  const bgGrad = ctx.createRadialGradient(w * 0.65, h * 0.5, 40, w * 0.5, h * 0.5, w * 0.8);
-  bgGrad.addColorStop(0, '#091524');
-  bgGrad.addColorStop(1, '#040911');
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, w, h);
-
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.05)';
-  ctx.lineWidth = 1;
-  for (let gx = 60; gx < w; gx += 120) {
-    ctx.beginPath();
-    ctx.moveTo(gx, 0);
-    ctx.lineTo(gx, h);
-    ctx.stroke();
-  }
-  for (let gy = 60; gy < h; gy += 120) {
-    ctx.beginPath();
-    ctx.moveTo(0, gy);
-    ctx.lineTo(w, gy);
-    ctx.stroke();
-  }
-
-  const selectedUnit = getSelectedUnit();
-
-  for (const cell of state.hexes) {
-    const { x, y } = hexToPixel(cell.q, cell.r);
-    drawHexPath(x, y, hexRadius - 0.8);
-
-    if (cell.isLand) {
-      ctx.fillStyle = '#0c1622';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(45, 212, 191, 0.14)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    } else {
-      if (state.showBathymetry) {
-        if (cell.depthZone === 'DEEP BASIN') ctx.fillStyle = 'rgba(14, 116, 144, 0.16)';
-        else if (cell.depthZone === 'SHELF BREAK') ctx.fillStyle = 'rgba(45, 212, 191, 0.10)';
-        else ctx.fillStyle = 'rgba(56, 189, 248, 0.04)';
-        ctx.fill();
-      }
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      if (state.showMove && selectedUnit && selectedUnit.cooldownTurns === 0 && selectedUnit.movesLeft > 0) {
-        const d = hexDistance(selectedUnit.q, selectedUnit.r, cell.q, cell.r);
-        if (d > 0 && d <= selectedUnit.movesLeft) {
-          drawHexPath(x, y, hexRadius - 2);
-          ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
-          ctx.stroke();
-        }
-      }
-    }
-  }
-
-  const mapW = Math.sqrt(3) * hexRadius * GRID_COLS;
-  const mapH = 1.5 * hexRadius * GRID_ROWS;
-  ctx.save();
-  ctx.strokeStyle = 'rgba(45, 212, 191, 0.45)';
-  ctx.lineWidth = 1.8;
-  ctx.shadowColor = 'rgba(45, 212, 191, 0.35)';
-  ctx.shadowBlur = 8;
-  for (const poly of COASTLINE_POLYS) {
-    ctx.beginPath();
-    poly.forEach(([nx, ny], idx) => {
-      const px = originX - hexRadius * 0.5 + nx * mapW;
-      const py = originY - hexRadius * 0.5 + ny * mapH;
-      if (idx === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    });
-    ctx.closePath();
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  ctx.font = '600 9px "JetBrains Mono", monospace';
-  ctx.fillStyle = 'rgba(127, 149, 176, 0.52)';
-  ctx.fillText('CAPE COD', originX + mapW * 0.33, originY + mapH * 0.30);
-  ctx.fillText('NY BIGHT', originX + mapW * 0.14, originY + mapH * 0.48);
-  ctx.fillText('CHESAPEAKE', originX + mapW * 0.02, originY + mapH * 0.81);
-  ctx.fillText('CONTINENTAL SHELF BREAK', originX + mapW * 0.34, originY + mapH * 0.65);
-  ctx.fillText('WESTERN NORTH ATLANTIC BASIN', originX + mapW * 0.56, originY + mapH * 0.52);
-  ctx.fillText('GRAND BANKS APPROACH', originX + mapW * 0.72, originY + mapH * 0.18);
-
-  for (const base of BASES) {
-    const { x, y } = hexToPixel(base.q, base.r);
-    if (base.isObjective) {
-      ctx.beginPath();
-      ctx.arc(x, y, hexRadius * 1.45, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(239, 68, 68, 0.65)';
-      ctx.setLineDash([4, 4]);
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
-    ctx.fillStyle = base.isObjective ? '#ef4444' : '#38bdf8';
-    ctx.fillRect(x - 4, y - 4, 8, 8);
-    ctx.font = '700 9px "JetBrains Mono", monospace';
-    ctx.fillText(base.name, x - 24, y + hexRadius * 0.85);
-  }
-
-  if (state.showRings) {
-    for (const u of state.units) {
-      if (u.cooldownTurns > 0) continue;
-      const { x, y } = hexToPixel(u.q, u.r);
-      const stats = getEffectiveSensorStats(u);
-      const isSel = selectedUnit && u.id === selectedUnit.id;
-      const ringPx = stats.range * Math.sqrt(3) * hexRadius;
-
-      ctx.beginPath();
-      ctx.arc(x, y, ringPx, 0, Math.PI * 2);
-      ctx.strokeStyle = isSel ? 'rgba(56, 189, 248, 0.45)' : 'rgba(56, 189, 248, 0.14)';
-      ctx.lineWidth = isSel ? 1.5 : 1;
-      ctx.setLineDash([5, 5]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-  }
-
-  for (const buoy of state.sonobuoys) {
-    const { x, y } = hexToPixel(buoy.q, buoy.r);
-    ctx.beginPath();
-    ctx.arc(x, y, 2 * Math.sqrt(3) * hexRadius, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.30)';
-    ctx.setLineDash([2, 3]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.beginPath();
-    ctx.arc(x, y, 4, 0, Math.PI * 2);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fill();
-    ctx.font = '8px "JetBrains Mono", monospace';
-    ctx.fillStyle = '#bae6fd';
-    ctx.fillText(`BUOY(${buoy.life}T)`, x - 18, y - 7);
-  }
-
-  for (const lob of state.bearingLines) {
-    const p1 = hexToPixel(lob.q1, lob.r1);
-    const p2 = hexToPixel(lob.q2, lob.r2);
-    ctx.beginPath();
-    ctx.moveTo(p1.x, p1.y);
-    ctx.lineTo(p2.x, p2.y);
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
-    ctx.setLineDash([6, 4]);
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  for (const d of state.datums) {
-    const { x, y } = hexToPixel(d.q, d.r);
-    const isFirm = d.confidence >= 80;
-    const radPx = (d.radius + 0.55) * hexRadius * 1.4;
-
-    ctx.beginPath();
-    ctx.arc(x, y, radPx, 0, Math.PI * 2);
-    ctx.fillStyle = isFirm ? 'rgba(239, 68, 68, 0.16)' : 'rgba(245, 158, 11, 0.12)';
-    ctx.fill();
-    ctx.strokeStyle = isFirm ? '#ef4444' : '#f59e0b';
-    ctx.lineWidth = isFirm ? 2 : 1.5;
-    if (!isFirm) ctx.setLineDash([5, 4]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    if (isFirm) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(Math.PI / 4);
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(-7, -7, 14, 14);
-      ctx.restore();
-    }
-
-    ctx.font = '700 10px "JetBrains Mono", monospace';
-    ctx.fillStyle = isFirm ? '#fca5a5' : '#fcd34d';
-    ctx.fillText(`${isFirm ? 'FIRM TRACK' : 'DATUM'} ${d.confidence}%`, x - 30, y - radPx - 5);
-  }
-
-  if (state.debugReveal || state.gameOver) {
-    const { x, y } = hexToPixel(state.enemy.q, state.enemy.r);
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 12, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillRect(-3, -8, 5, 5);
-    ctx.font = '700 10px "JetBrains Mono", monospace';
-    ctx.fillStyle = '#f87171';
-    ctx.fillText(`HOSTILE SSN [${state.enemy.speedMode}]`, -42, 18);
-    ctx.restore();
-  }
-
-  for (const u of state.units) {
-    if (u.cooldownTurns > 0) continue;
-    const { x, y } = hexToPixel(u.q, u.r);
-    const isSelected = selectedUnit && u.id === selectedUnit.id;
-
-    if (isSelected) {
-      ctx.beginPath();
-      ctx.arc(x, y, 16, 0, Math.PI * 2);
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-
-    ctx.save();
-    ctx.translate(x, y);
-
-    if (u.category === 'SURFACE') {
-      ctx.fillStyle = u.type === 'TAGOS' ? '#2dd4bf' : '#10b981';
-      ctx.beginPath();
-      ctx.arc(0, 0, 8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = u.damaged ? '#ef4444' : '#042f2e';
-      ctx.lineWidth = u.damaged ? 2 : 1.5;
-      ctx.stroke();
-    } else if (u.category === 'SUBSURFACE') {
-      ctx.fillStyle = '#a855f7';
-      ctx.beginPath();
-      ctx.arc(0, -2, 9, 0, Math.PI, false);
-      ctx.closePath();
-      ctx.fill();
-      if (u.damaged) {
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
-    } else {
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(-8, 4);
-      ctx.lineTo(0, -7);
-      ctx.lineTo(8, 4);
-      ctx.stroke();
-    }
-
-    ctx.font = '700 9px "JetBrains Mono", monospace';
-    ctx.fillStyle = u.damaged ? '#fca5a5' : '#e2e8f0';
-    ctx.fillText(u.callsign.split(' ').pop(), -14, 18);
-    ctx.restore();
-  }
-}
-
-let isPanning = false;
-let didDrag = false;
-let panStartX = 0;
-let panStartY = 0;
-
-canvas.addEventListener('mousedown', (e) => {
-  if (e.button === 1 || e.button === 2 || e.shiftKey) {
-    isPanning = true;
-    didDrag = false;
-    panStartX = e.clientX - state.panX;
-    panStartY = e.clientY - state.panY;
-    canvas.style.cursor = 'grabbing';
-  }
-});
-
-window.addEventListener('mousemove', (e) => {
-  if (isPanning) {
-    didDrag = true;
-    state.panX = e.clientX - panStartX;
-    state.panY = e.clientY - panStartY;
-    resizeCanvas();
-  }
-});
-
-window.addEventListener('mouseup', () => {
-  if (isPanning) {
-    isPanning = false;
-    canvas.style.cursor = 'crosshair';
-  }
-});
-
-canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-
-canvas.addEventListener('wheel', (e) => {
-  e.preventDefault();
-  const delta = e.deltaY < 0 ? 0.14 : -0.14;
-  state.zoom = Math.max(0.85, Math.min(2.2, state.zoom + delta));
-  resizeCanvas();
-}, { passive: false });
-
-let touchMode = null;
-let pinchStartDist = 0;
-let pinchStartZoom = 1;
-
-function getTouchDist(t1, t2) {
-  return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-}
-
-canvas.addEventListener('touchstart', (e) => {
-  if (e.touches.length === 2) {
-    touchMode = 'PINCH';
-    didDrag = true;
-    pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
-    pinchStartZoom = state.zoom;
-  } else if (e.touches.length === 1) {
-    touchMode = 'PAN';
-    didDrag = false;
-    panStartX = e.touches[0].clientX - state.panX;
-    panStartY = e.touches[0].clientY - state.panY;
-  }
-}, { passive: true });
-
-canvas.addEventListener('touchmove', (e) => {
-  if (touchMode === 'PINCH' && e.touches.length === 2) {
-    e.preventDefault();
-    const d = getTouchDist(e.touches[0], e.touches[1]);
-    if (pinchStartDist > 0) {
-      state.zoom = Math.max(0.85, Math.min(2.2, pinchStartZoom * (d / pinchStartDist)));
-      resizeCanvas();
-    }
-  } else if (touchMode === 'PAN' && e.touches.length === 1) {
-    const dx = Math.abs(e.touches[0].clientX - panStartX - state.panX);
-    const dy = Math.abs(e.touches[0].clientY - panStartY - state.panY);
-    if (dx > 6 || dy > 6) {
-      e.preventDefault();
-      didDrag = true;
-      state.panX = e.touches[0].clientX - panStartX;
-      state.panY = e.touches[0].clientY - panStartY;
-      resizeCanvas();
-    }
-  }
-}, { passive: false });
-
-canvas.addEventListener('touchend', () => {
-  touchMode = null;
-});
-
-function handleMapSelectAt(clientX, clientY) {
-  const rect = canvas.getBoundingClientRect();
-  const px = clientX - rect.left;
-  const py = clientY - rect.top;
-  const clickedHex = pixelToHex(px, py);
-  if (!clickedHex) return;
-
-  const selected = getSelectedUnit();
-  if (selected && selected.type === 'HELO' && selected.cooldownTurns === 0) {
-    const parentDdgHere = state.units.find(u => u.id === selected.hostDdgId && u.q === clickedHex.q && u.r === clickedHex.r);
-    if (parentDdgHere && hexDistance(selected.q, selected.r, clickedHex.q, clickedHex.r) <= selected.movesLeft) {
-      moveUnitTo(selected, clickedHex);
-      return;
-    }
-  }
-
-  const unitOnHex = state.units.find(u => u.cooldownTurns === 0 && u.q === clickedHex.q && u.r === clickedHex.r);
-  if (unitOnHex) {
-    SoundFX.click(620);
-    state.selectedUnitId = unitOnHex.id;
-    updateUI();
-    renderCanvas();
-    return;
-  }
-
-  if (selected) {
-    moveUnitTo(selected, clickedHex);
-  }
-}
-
-canvas.addEventListener('click', (e) => {
-  if (didDrag) {
-    didDrag = false;
-    return;
-  }
-  handleMapSelectAt(e.clientX, e.clientY);
-});
-
-canvas.addEventListener('mousemove', (e) => {
-  const rect = canvas.getBoundingClientRect();
-  const hex = pixelToHex(e.clientX - rect.left, e.clientY - rect.top);
-  const label = document.getElementById('hoverCoords');
-  if (hex) {
-    label.textContent = `HEX: ${String(hex.q).padStart(2, '0')},${String(hex.r).padStart(2, '0')} | ${hex.depthZone}`;
-  } else {
-    label.textContent = 'HEX: --,-- | DEPTH: --';
-  }
-});
 
 document.getElementById('btnToggleSfx').addEventListener('click', (e) => {
   const isMuted = SoundFX.toggleMute();
@@ -3132,7 +3285,7 @@ document.getElementById('toggleRings').addEventListener('click', (e) => {
   state.showRings = !state.showRings;
   e.target.textContent = `SENSOR RINGS: ${state.showRings ? 'ON' : 'OFF'}`;
   e.target.classList.toggle('active', state.showRings);
-  renderCanvas();
+  sync3DScene();
 });
 
 document.getElementById('toggleMove').addEventListener('click', (e) => {
@@ -3140,7 +3293,7 @@ document.getElementById('toggleMove').addEventListener('click', (e) => {
   state.showMove = !state.showMove;
   e.target.textContent = `MOVE GRID: ${state.showMove ? 'ON' : 'OFF'}`;
   e.target.classList.toggle('active', state.showMove);
-  renderCanvas();
+  sync3DScene();
 });
 
 document.getElementById('toggleBathymetry').addEventListener('click', (e) => {
@@ -3148,14 +3301,21 @@ document.getElementById('toggleBathymetry').addEventListener('click', (e) => {
   state.showBathymetry = !state.showBathymetry;
   e.target.textContent = `BATHYMETRY: ${state.showBathymetry ? 'ON' : 'OFF'}`;
   e.target.classList.toggle('active', state.showBathymetry);
-  renderCanvas();
+  rebuild3DBoard();
+});
+
+document.getElementById('btnResetCam').addEventListener('click', () => {
+  SoundFX.click(620);
+  camera.position.copy(DEFAULT_CAM_POS);
+  controls.target.copy(DEFAULT_CAM_TARGET);
+  controls.update();
 });
 
 document.getElementById('toggleDebug').addEventListener('click', (e) => {
   SoundFX.click(640);
   state.debugReveal = !state.debugReveal;
   e.target.textContent = `WATCH OFFICER REVEAL: ${state.debugReveal ? 'ON' : 'OFF'}`;
-  renderCanvas();
+  sync3DScene();
 });
 
 document.getElementById('btnNewMission').addEventListener('click', () => {
@@ -3203,13 +3363,15 @@ document.getElementById('btnClearForce').addEventListener('click', () => {
 });
 document.getElementById('btnLaunchWatch').addEventListener('click', startMission);
 
-window.addEventListener('resize', resizeCanvas);
+window.addEventListener('resize', resizeThree);
 
-window.addEventListener('DOMContentLoaded', () => {
-  buildHexGrid();
-  renderSetupModal();
-  resizeCanvas();
-});
+// Boot
+buildHexGrid();
+rebuild3DBoard();
+renderSetupModal();
+resizeThree();
+sync3DScene();
+animate();
 </script>
 </body>
 </html>
