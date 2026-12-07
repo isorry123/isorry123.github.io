@@ -973,7 +973,6 @@ const SoundFX = (() => {
     const now = ctx.currentTime;
 
     if (isHelo) {
-      // Rhythmic low rotor thump for MH-60R HELO
       const duration = 0.6;
       const osc = ctx.createOscillator();
       const lfo = ctx.createOscillator();
@@ -988,7 +987,6 @@ const SoundFX = (() => {
       filter.type = 'lowpass';
       filter.frequency.setValueAtTime(145, now);
 
-      // Blade chop rate (~14 Hz)
       lfo.type = 'sine';
       lfo.frequency.setValueAtTime(14, now);
       lfoGain.gain.setValueAtTime(0.08, now);
@@ -1008,7 +1006,6 @@ const SoundFX = (() => {
       osc.stop(now + duration + 0.02);
       lfo.stop(now + duration + 0.02);
     } else {
-      // Turboprop hum + air rush for P-8A Poseidon
       const duration = 0.7;
       const osc = ctx.createOscillator();
       const oscGain = ctx.createGain();
@@ -1140,12 +1137,12 @@ const ASSET_CATALOG = {
     name: 'DDG / FFG Hull Sonar',
     cost: 25,
     maxSpeed: 4,
-    sensorRange: 3,
+    sensorRange: 1,
     baseProb: 0.60,
     maxFuel: 55,
     sonobuoys: 0,
     torpedoes: 3,
-    desc: 'Fast surface combatant with AN/SQS-53 hull sonar & embarked helo flight deck. Can execute Active Sonar Pings (+32% det, +3 hex range).'
+    desc: 'Fast surface combatant with short-range (1 hex) passive hull sonar across all speeds and embarked helo deck. Active ping adds +3 hex range.'
   },
   TAGOS: {
     type: 'TAGOS',
@@ -1171,7 +1168,7 @@ const ASSET_CATALOG = {
     maxFuel: 70,
     sonobuoys: 0,
     torpedoes: 4,
-    desc: 'Stealthy fast-attack submarine. High passive spherical array probability; undetected by enemy unless sprinting at 4 hexes.'
+    desc: 'Stealthy fast-attack submarine. Spherical array gains expanded search radius (+2 hex) in CREEP (crawl) mode; low counter-detection.'
   },
   HELO: {
     type: 'HELO',
@@ -1294,7 +1291,7 @@ const state = {
   showBathymetry: false,
   debugReveal: false,
 
-  draftCounts: { DDG: 2, TAGOS: 1, SSN: 1, HELO: 1, P8: 1 }
+  draftCounts: { DDG: 2, TAGOS: 2, SSN: 1, HELO: 2, P8: 1 }
 };
 
 function hexKey(q, r) {
@@ -1769,9 +1766,13 @@ function getEffectiveSensorStats(unit) {
       prob -= 0.12;
     }
   } else if (unit.type === 'SSN') {
-    if (unit.speedMode === 'CREEP') prob += 0.12;
+    if (unit.speedMode === 'CREEP') {
+      range += 2;
+      prob += 0.12;
+    }
     if (unit.speedMode === 'FLANK') prob -= 0.25;
   } else if (unit.type === 'DDG') {
+    range = 1;
     if (unit.speedMode === 'FLANK') prob -= 0.15;
     if (unit.activePingedThisTurn) {
       range += 3;
