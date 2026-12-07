@@ -44,6 +44,31 @@
       text-shadow: 0 1px 3px rgba(2, 6, 23, 0.85);
     }
 
+    /* Smooth horizontal scroll only when text overflows its container */
+    .marquee-box {
+      position: relative;
+      overflow: hidden;
+      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+    }
+    .marquee-inner {
+      display: inline-block;
+      white-space: nowrap;
+      transform: translateX(0);
+    }
+    .marquee-box.is-overflowing .marquee-inner {
+      padding-right: 1.5rem;
+      animation: marquee-bounce var(--marquee-dur, 7s) ease-in-out infinite alternate;
+    }
+    .marquee-box.is-overflowing:hover .marquee-inner {
+      animation-play-state: paused;
+    }
+    @keyframes marquee-bounce {
+      0%, 15% { transform: translateX(0); }
+      85%, 100% { transform: translateX(calc(-1 * var(--marquee-shift, 0px))); }
+    }
+
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
@@ -85,7 +110,6 @@
         width: calc(100vw - 1.25rem);
         padding: 0.55rem 0.7rem;
       }
-      /* Keep the upper-middle stage open on portrait phones; drawer slides up cleanly */
       #management-drawer {
         left: 0.625rem;
         right: 0.625rem;
@@ -114,48 +138,50 @@
   <canvas id="gl-canvas"></canvas>
 
   <!-- TOP-LEFT HUD: Title, Weather, Cash, Reputation, Inventory & Live Ticker -->
-  <div id="hud-top-left" class="glass-panel glass-text fixed top-3 left-3 z-20 w-[calc(100vw-24px)] sm:w-[355px] rounded-2xl p-3.5 text-slate-50 transition-opacity duration-200">
-    <div class="flex items-center justify-between gap-2 pb-2 sm:pb-2.5 border-b border-white/15">
-      <div class="flex items-center gap-2 min-w-0">
-        <div class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-amber-300/25 border border-amber-200/40 flex items-center justify-center text-lg sm:text-xl">🍋</div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <h1 class="text-xs sm:text-sm font-extrabold tracking-tight text-white truncate">Lemonade Tycoon 3D</h1>
+  <div id="hud-top-left" class="glass-panel glass-text fixed top-3 left-3 z-20 w-[calc(100vw-24px)] sm:w-[390px] rounded-2xl p-3 sm:p-4 text-slate-50 transition-opacity duration-200">
+    <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/15">
+      <div class="flex items-center gap-2.5 min-w-0 flex-1">
+        <div class="w-9 h-9 shrink-0 rounded-xl bg-amber-300/25 border border-amber-200/40 flex items-center justify-center text-xl">🍋</div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <h1 class="text-xs sm:text-sm font-extrabold tracking-tight text-white whitespace-nowrap">Lemonade Tycoon 3D</h1>
             <span id="day-badge" class="mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-300 text-slate-950 shrink-0" style="text-shadow:none">DAY 1</span>
           </div>
-          <p id="weather-banner" class="text-[10px] sm:text-[11px] font-semibold text-amber-100 mt-0.5 truncate">☀️ Sunny • 85°F • Suburban Park Corner</p>
+          <div id="weather-marquee" class="marquee-box mt-0.5">
+            <p id="weather-banner" class="marquee-inner text-[11px] font-semibold text-amber-100">☀️ Sunny • 85°F • Suburban Park Corner</p>
+          </div>
         </div>
       </div>
 
-      <div class="flex items-center gap-1 shrink-0">
-        <button id="debug-btn" onclick="openDebugModal()" title="Debug & Location Tester" class="px-2 py-1.5 rounded-xl bg-white/15 hover:bg-amber-400/30 border border-white/15 text-[11px] font-bold text-amber-200 transition cursor-pointer">🛠️<span class="hidden sm:inline"> Debug</span></button>
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <button id="debug-btn" onclick="openDebugModal()" title="Debug & Location Tester" class="px-2 sm:px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-amber-400/30 border border-white/15 text-[11px] font-bold text-amber-200 transition cursor-pointer whitespace-nowrap">🛠️<span class="hidden sm:inline"> Debug</span></button>
         <button id="mute-btn" onclick="toggleMute()" title="Toggle Sound" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 flex items-center justify-center text-sm transition cursor-pointer">🔊</button>
-        <button onclick="openResetModal()" title="Reset Save" class="px-2 py-1.5 rounded-xl bg-white/15 hover:bg-rose-500/40 border border-white/15 text-[11px] font-semibold text-white transition cursor-pointer">Reset</button>
+        <button onclick="openResetModal()" title="Reset Save" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-rose-500/40 border border-white/15 text-[11px] font-semibold text-white transition cursor-pointer">Reset</button>
       </div>
     </div>
 
     <!-- Primary KPI Strip -->
-    <div class="grid grid-cols-4 gap-1.5 py-2 sm:py-2.5 border-b border-white/15 text-center">
-      <div class="rounded-xl bg-slate-950/35 py-1 sm:py-1.5 px-1">
+    <div class="grid grid-cols-4 gap-1.5 sm:gap-2 py-2.5 border-b border-white/15 text-center">
+      <div class="rounded-xl bg-slate-950/35 py-1.5 px-1">
         <div class="text-[9px] uppercase tracking-wider text-slate-200/80 font-bold">Cash</div>
         <div id="cash-display" class="mono text-xs sm:text-sm font-bold text-emerald-300">$25.00</div>
       </div>
-      <div class="rounded-xl bg-slate-950/35 py-1 sm:py-1.5 px-1">
+      <div class="rounded-xl bg-slate-950/35 py-1.5 px-1">
         <div class="text-[9px] uppercase tracking-wider text-slate-200/80 font-bold">Rep</div>
         <div id="rep-display" class="mono text-xs sm:text-sm font-bold text-amber-300">50%</div>
       </div>
-      <div class="rounded-xl bg-slate-950/35 py-1 sm:py-1.5 px-1">
+      <div class="rounded-xl bg-slate-950/35 py-1.5 px-1">
         <div class="text-[9px] uppercase tracking-wider text-slate-200/80 font-bold">Pitcher</div>
         <div id="pitcher-display" class="mono text-xs sm:text-sm font-bold text-yellow-200">0/8</div>
       </div>
-      <div class="rounded-xl bg-slate-950/35 py-1 sm:py-1.5 px-1">
+      <div class="rounded-xl bg-slate-950/35 py-1.5 px-1">
         <div class="text-[9px] uppercase tracking-wider text-slate-200/80 font-bold">Time</div>
         <div id="clock-display" class="mono text-[11px] sm:text-xs font-bold text-sky-200">Prep</div>
       </div>
     </div>
 
     <!-- Quick Inventory Strip -->
-    <div class="grid grid-cols-4 gap-1.5 py-1.5 sm:py-2 border-b border-white/15 text-center text-[11px]">
+    <div class="grid grid-cols-4 gap-1.5 sm:gap-2 py-2 border-b border-white/15 text-center text-[11px]">
       <div class="rounded-lg bg-slate-950/30 py-1">
         <span class="text-slate-200/85 block text-[9px] font-semibold">LEMONS</span>
         <strong id="inv-lemons" class="mono text-amber-200">10</strong>
@@ -175,8 +201,10 @@
     </div>
 
     <!-- Live Customer / Forecast Ticker -->
-    <div class="pt-1.5 sm:pt-2 flex items-center justify-between gap-2 text-[11px]">
-      <span id="live-ticker" class="text-slate-100 truncate">Forecast looks sunny! Adjust recipe & open stand.</span>
+    <div class="pt-2 flex items-center justify-between gap-2 text-[11px]">
+      <div id="ticker-marquee" class="marquee-box">
+        <span id="live-ticker" class="marquee-inner text-slate-100">Forecast looks sunny! Adjust recipe & open stand.</span>
+      </div>
       <span id="live-sold-badge" class="mono shrink-0 text-amber-200 font-bold">0 sold</span>
     </div>
   </div>
@@ -188,14 +216,14 @@
       <button onclick="setSpeed(2)" id="spd-2" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-100 font-bold text-[11px] cursor-pointer">2x</button>
       <button onclick="setSpeed(3)" id="spd-3" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-100 font-bold text-[11px] cursor-pointer">3x</button>
     </div>
-    <button onclick="resetCamera()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 font-semibold text-[11px] transition cursor-pointer">Stand View</button>
+    <button onclick="resetCamera()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 font-semibold text-[11px] transition cursor-pointer whitespace-nowrap">Stand View</button>
     <button id="expand-drawer-btn" onclick="toggleDrawerHeight()" class="sm:hidden px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 font-semibold text-[11px] transition cursor-pointer">Tall</button>
-    <button id="toggle-hud-btn" onclick="toggleDrawer()" class="px-2.5 py-1.5 rounded-xl bg-amber-300/25 hover:bg-amber-300/35 border border-amber-200/30 text-amber-100 font-bold text-[11px] transition cursor-pointer">Hide Menu</button>
+    <button id="toggle-hud-btn" onclick="toggleDrawer()" class="px-2.5 py-1.5 rounded-xl bg-amber-300/25 hover:bg-amber-300/35 border border-amber-200/30 text-amber-100 font-bold text-[11px] transition cursor-pointer whitespace-nowrap">Hide Menu</button>
   </div>
 
   <!-- BOTTOM-LEFT PRIMARY ACTION BAR -->
-  <div id="hud-bottom-left" class="glass-panel glass-text fixed bottom-3 left-3 z-20 w-[calc(100vw-24px)] sm:w-[355px] rounded-2xl p-3 text-slate-100">
-    <div class="flex items-center justify-between text-[11px] mb-1.5 sm:mb-2 px-1">
+  <div id="hud-bottom-left" class="glass-panel glass-text fixed bottom-3 left-3 z-20 w-[calc(100vw-24px)] sm:w-[390px] rounded-2xl p-3 sm:p-3.5 text-slate-100">
+    <div class="flex items-center justify-between text-[11px] mb-2 px-1">
       <span class="text-slate-200">Unit Cost: <strong id="unit-cost-display" class="mono text-white">$0.28</strong></span>
       <span class="text-slate-200">Margin: <strong id="margin-display" class="mono text-emerald-300">+$0.72</strong></span>
       <span class="text-slate-200">Stock: <strong id="max-cups-display" class="mono text-amber-200">10 cups</strong></span>
@@ -206,7 +234,7 @@
   </div>
 
   <!-- RIGHT MANAGEMENT DRAWER (Supplies, Recipe, Locations, Upgrades, Profit Chart) -->
-  <div id="management-drawer" class="glass-panel glass-text fixed right-3 bottom-3 top-[225px] sm:top-16 z-20 w-[calc(100vw-24px)] sm:w-[365px] rounded-2xl flex flex-col overflow-hidden text-slate-100 transition-all duration-200">
+  <div id="management-drawer" class="glass-panel glass-text fixed right-3 bottom-3 top-[225px] sm:top-[72px] z-20 w-[calc(100vw-24px)] sm:w-[385px] rounded-2xl flex flex-col overflow-hidden text-slate-100 transition-all duration-200">
     <!-- Drawer Tabs -->
     <div class="flex border-b border-white/15 bg-slate-950/30 text-[11px] font-bold shrink-0">
       <button onclick="switchTab('prep')" id="tab-prep" class="flex-1 py-2.5 border-b-2 border-amber-300 text-amber-200 cursor-pointer">🍋 Stock & Recipe</button>
@@ -216,7 +244,7 @@
     </div>
 
     <!-- Scrollable Drawer Body -->
-    <div class="p-3 sm:p-3.5 overflow-y-auto flex-1 space-y-3">
+    <div class="p-3 sm:p-4 overflow-y-auto flex-1 space-y-3">
 
       <!-- PANEL 1: STOCK & RECIPE -->
       <div id="panel-prep" class="space-y-3">
@@ -1019,6 +1047,14 @@
       return false;
     }
 
+    function setTickerText(msg) {
+      const el = document.getElementById('live-ticker');
+      if (el.textContent !== msg) {
+        el.textContent = msg;
+        updateMarquees();
+      }
+    }
+
     function evaluateCustomerAtStand() {
       const loc = getLocationObj();
       const w = getWeatherObj();
@@ -1028,19 +1064,18 @@
       const maxPrice = (0.75 + quality * 0.95) * loc.priceTolerance * weatherThirst * vipBonus * (0.85 + Math.random() * 0.35);
       const idealIce = w.temp >= 85 ? 3 : 1;
 
-      const ticker = document.getElementById('live-ticker');
       if (state.price > maxPrice) {
         state.rep = Math.max(0, state.rep - 0.5);
         sim.dayUnhappy++;
         SoundFX.sad();
-        ticker.textContent = `💸 Customer thought $${state.price.toFixed(2)} was too steep!`;
+        setTickerText(`💸 Customer thought $${state.price.toFixed(2)} was too steep!`);
         return false;
       }
       if (state.inv.cups < 1 || state.inv.ice < state.recipe.ice || !ensurePitcherReady()) {
         state.rep = Math.max(0, state.rep - 1.2);
         sim.dayUnhappy++;
         SoundFX.sad();
-        ticker.textContent = `😞 Sold out of ingredients!`;
+        setTickerText(`😞 Sold out of ingredients!`);
         return false;
       }
 
@@ -1057,19 +1092,19 @@
       if (state.recipe.ice < idealIce && w.temp >= 85) {
         state.rep = Math.min(100, state.rep + 0.25);
         sim.dayHappy++;
-        ticker.textContent = `🧊 +$${state.price.toFixed(2)} — "Good, though needs more ice!"`;
+        setTickerText(`🧊 +$${state.price.toFixed(2)} — "Good, though needs more ice!"`);
       } else if (quality < loc.qualityExpectation - 0.15) {
         state.rep = Math.max(0, state.rep - 0.3);
         sim.dayUnhappy++;
-        ticker.textContent = state.recipe.lemons > state.recipe.sugar
+        setTickerText(state.recipe.lemons > state.recipe.sugar
           ? `🍋 +$${state.price.toFixed(2)} — "Whoa, super sour!"`
-          : `😐 +$${state.price.toFixed(2)} — "A bit watery."`;
+          : `😐 +$${state.price.toFixed(2)} — "A bit watery."`);
       } else {
         state.rep = Math.min(100, state.rep + 0.9 * repGainMult);
         sim.dayHappy++;
-        ticker.textContent = quality >= 0.82
+        setTickerText(quality >= 0.82
           ? `😋 +$${state.price.toFixed(2)} — "Best lemonade around!"`
-          : `🥤 +$${state.price.toFixed(2)} — "Super refreshing!"`;
+          : `🥤 +$${state.price.toFixed(2)} — "Super refreshing!"`);
       }
       updateLiveHUD();
       return true;
@@ -1899,7 +1934,6 @@
         cam.yaw = 0.34;
         cam.pitch = 0.34;
         cam.dist = 13.6;
-        // Shift target slightly down in world space so the stand sits higher in the open upper viewport
         cam.target[0] = 0.0;
         cam.target[1] = 0.55;
         cam.target[2] = 0.8;
@@ -2273,6 +2307,24 @@
     // =========================================================================
     // 10. UI TABS, HUD RENDERERS & PROFIT CHART
     // =========================================================================
+    function updateMarquees() {
+      document.querySelectorAll('.marquee-box').forEach(box => {
+        const inner = box.querySelector('.marquee-inner');
+        if (!inner) return;
+        box.classList.remove('is-overflowing');
+        inner.style.removeProperty('--marquee-shift');
+        inner.style.removeProperty('--marquee-dur');
+        const overflow = inner.scrollWidth - box.clientWidth;
+        if (overflow > 4) {
+          const shift = overflow + 18;
+          const dur = Math.max(4.5, Math.min(11, shift / 28));
+          inner.style.setProperty('--marquee-shift', `${shift}px`);
+          inner.style.setProperty('--marquee-dur', `${dur}s`);
+          box.classList.add('is-overflowing');
+        }
+      });
+    }
+
     let drawerVisible = true;
     let drawerExpanded = false;
 
@@ -2525,10 +2577,12 @@
       if (!document.getElementById('panel-finance').classList.contains('hidden')) {
         renderProfitChart();
       }
+      requestAnimationFrame(updateMarquees);
     }
 
     window.addEventListener('resize', () => {
       applyResponsiveCameraFraming();
+      updateMarquees();
       if (!document.getElementById('panel-finance').classList.contains('hidden')) {
         renderProfitChart();
       }
