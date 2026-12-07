@@ -1,1 +1,2996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ATLANTIC WATCH // ASW TACTICAL COMMAND</title>
+<style>
+  :root {
+    --bg-deep: #060b12;
+    --bg-panel: #0b131e;
+    --bg-card: #101b2b;
+    --border-dim: #1c2e45;
+    --border-glow: #284b6e;
+    --cyan: #38bdf8;
+    --teal: #2dd4bf;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --emerald: #10b981;
+    --purple: #a855f7;
+    --text-main: #e2e8f0;
+    --text-dim: #7f95b0;
+    --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', 'Courier New', monospace;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--bg-deep);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    height: 100dvh;
+    width: 100vw;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Scanline overlay effect */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.14) 0px,
+      rgba(0, 0, 0, 0.14) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* TOP COMMAND HEADER */
+  header {
+    min-height: 52px;
+    background: linear-gradient(180deg, #0e1826 0%, #09101a 100%);
+    border-bottom: 1px solid var(--border-dim);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 14px;
+    gap: 8px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--teal);
+    box-shadow: 0 0 10px var(--teal);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.85); }
+  }
+
+  .brand h1 {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--cyan);
+    white-space: nowrap;
+  }
+
+  .brand span {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .hud-metrics {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-family: var(--font-mono);
+  }
+
+  .metric-box {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .metric-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+  }
+
+  .metric-val {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+  }
+
+  .metric-val.cyan { color: var(--cyan); }
+  .metric-val.emerald { color: var(--emerald); }
+  .metric-val.amber { color: var(--amber); }
+  .metric-val.red { color: var(--red); }
+
+  .header-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* BUTTONS */
+  .btn {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 5px;
+    border: 1px solid var(--border-glow);
+    background: #101e30;
+    color: var(--text-main);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    letter-spacing: 0.5px;
+    touch-action: manipulation;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: #172b45;
+    border-color: var(--cyan);
+    color: #fff;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
+  }
+
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    border-color: #38bdf8;
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(2, 132, 199, 0.35);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+    box-shadow: 0 0 15px rgba(56, 189, 248, 0.55);
+  }
+
+  .btn-danger {
+    background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
+    border-color: #f87171;
+    color: #fff;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.55);
+  }
+
+  .btn-amber {
+    background: rgba(245, 158, 11, 0.15);
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+
+  .btn-amber:hover:not(:disabled) {
+    background: rgba(245, 158, 11, 0.28);
+    color: #fff;
+  }
+
+  /* MAIN WORKSPACE LAYOUT */
+  .workspace {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* MAP CONTAINER */
+  .map-viewport {
+    flex: 1;
+    position: relative;
+    background: #050a10;
+    overflow: hidden;
+    min-height: 180px;
+  }
+
+  canvas#tacticalMap {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  /* FLOATING MAP OVERLAYS */
+  .map-overlay-top {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .map-overlay-top .btn {
+    pointer-events: auto;
+  }
+
+  .map-overlay-bottom {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    background: rgba(9, 16, 26, 0.88);
+    border: 1px solid var(--border-dim);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    backdrop-filter: blur(4px);
+    pointer-events: none;
+    max-width: calc(100% - 20px);
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .legend-swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+  }
+
+  /* RIGHT WATCHFLOOR CONSOLE */
+  aside.watchfloor-console {
+    width: 380px;
+    max-width: 42vw;
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border-dim);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    z-index: 8;
+  }
+
+  .panel-section {
+    border-bottom: 1px solid var(--border-dim);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+
+  /* ASSET ROSTER */
+  .roster-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 190px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .roster-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border-dim);
+    border-radius: 5px;
+    padding: 7px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .roster-item:hover {
+    border-color: var(--border-glow);
+    background: #142236;
+  }
+
+  .roster-item.selected {
+    border-color: var(--cyan);
+    background: rgba(56, 189, 248, 0.12);
+    box-shadow: inset 3px 0 0 var(--cyan);
+  }
+
+  .roster-item.cooldown {
+    opacity: 0.65;
+    border-style: dashed;
+  }
+
+  .unit-badge {
+    font-size: 9px;
+    padding: 2px 5px;
+    border-radius: 3px;
+    font-weight: 700;
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--emerald);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    flex-shrink: 0;
+  }
+
+  .unit-badge.air {
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--cyan);
+    border-color: rgba(56, 189, 248, 0.35);
+  }
+
+  .unit-badge.sub {
+    background: rgba(168, 85, 247, 0.15);
+    color: var(--purple);
+    border-color: rgba(168, 85, 247, 0.35);
+  }
+
+  /* SELECTED UNIT INSPECTOR */
+  .inspector-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-dim);
+    border-radius: 6px;
+    padding: 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .stat-cell {
+    background: rgba(6, 11, 18, 0.6);
+    border: 1px solid rgba(28, 46, 69, 0.7);
+    border-radius: 4px;
+    padding: 5px 6px;
+  }
+
+  .stat-cell .lbl {
+    font-size: 9px;
+    color: var(--text-dim);
+    display: block;
+  }
+
+  .stat-cell .val {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .speed-selector {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+
+  .speed-btn {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 6px 4px;
+    border-radius: 4px;
+    border: 1px solid var(--border-dim);
+    background: #09101a;
+    color: var(--text-dim);
+    cursor: pointer;
+    text-align: center;
+    touch-action: manipulation;
+  }
+
+  .speed-btn.active {
+    background: rgba(45, 212, 191, 0.18);
+    border-color: var(--teal);
+    color: var(--teal);
+    font-weight: 700;
+  }
+
+  .action-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  /* ACOUSTIC & INTEL LOG */
+  .log-container {
+    flex: 1;
+    min-height: 130px;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px;
+    overflow: hidden;
+    gap: 8px;
+  }
+
+  .intel-log {
+    flex: 1;
+    background: #050910;
+    border: 1px solid var(--border-dim);
+    border-radius: 6px;
+    padding: 8px;
+    overflow-y: auto;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.45;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .log-entry {
+    padding-bottom: 5px;
+    border-bottom: 1px dashed rgba(28, 46, 69, 0.55);
+  }
+
+  .log-entry.alert { color: var(--red); }
+  .log-entry.datum { color: var(--amber); }
+  .log-entry.firm { color: var(--emerald); font-weight: 600; }
+  .log-entry.info { color: #94a3b8; }
+  .log-entry.system { color: var(--cyan); }
+
+  /* MODALS */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 7, 13, 0.85);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 12px;
+  }
+
+  .modal-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-glow);
+    border-radius: 10px;
+    width: 100%;
+    max-width: 840px;
+    max-height: 92dvh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(56, 189, 248, 0.12);
+    overflow: hidden;
+  }
+
+  .modal-header {
+    padding: 14px 18px;
+    background: #09111c;
+    border-bottom: 1px solid var(--border-dim);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .modal-header h2 {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    color: var(--cyan);
+    letter-spacing: 1px;
+  }
+
+  .modal-body {
+    padding: 16px 18px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .modal-footer {
+    padding: 12px 18px;
+    background: #09111c;
+    border-top: 1px solid var(--border-dim);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .setup-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+
+  .asset-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-dim);
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .asset-card h3 {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--cyan);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .asset-card p {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.4;
+  }
+
+  .asset-specs {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--teal);
+    background: rgba(6, 11, 18, 0.7);
+    padding: 6px 8px;
+    border-radius: 4px;
+    line-height: 1.5;
+  }
+
+  .qty-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding-top: 4px;
+    border-top: 1px solid var(--border-dim);
+  }
+
+  /* Custom Toast Banner */
+  #toastBanner {
+    position: fixed;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(11, 19, 30, 0.95);
+    border: 1px solid var(--cyan);
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 8px 14px;
+    border-radius: 6px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    max-width: 92vw;
+    text-align: center;
+  }
+
+  #toastBanner.show {
+    opacity: 1;
+  }
+
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #060b12;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1e334d;
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #2f4f75;
+  }
+
+  @media (max-width: 900px) {
+    header {
+      flex-wrap: wrap;
+      padding: 6px 10px;
+    }
+    .brand span {
+      display: none;
+    }
+    .hud-metrics {
+      order: 3;
+      width: 100%;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 2px;
+    }
+    .metric-box {
+      align-items: flex-start;
+    }
+    .metric-val {
+      font-size: 12px;
+    }
+    .btn {
+      padding: 6px 9px;
+      font-size: 10px;
+    }
+    .map-overlay-top {
+      gap: 4px;
+    }
+    .map-overlay-bottom {
+      display: none;
+    }
+    .workspace {
+      flex-direction: column;
+    }
+    .map-viewport {
+      flex: 0 0 44%;
+    }
+    aside.watchfloor-console {
+      width: 100%;
+      max-width: 100%;
+      flex: 1;
+      border-left: none;
+      border-top: 1px solid var(--border-dim);
+    }
+    .roster-list {
+      max-height: 125px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP COMMAND HUD -->
+<header>
+  <div class="brand">
+    <div class="brand-dot"></div>
+    <h1>ATLANTIC WATCH</h1>
+    <span>COMSUBLANT // MOC-2</span>
+  </div>
+
+  <div class="hud-metrics">
+    <div class="metric-box">
+      <span class="metric-label">Turn / Clock</span>
+      <span class="metric-val cyan" id="hudTurn">01 / 36</span>
+    </div>
+    <div class="metric-box">
+      <span class="metric-label">Track Score</span>
+      <span class="metric-val emerald" id="hudScore">0 PTS</span>
+    </div>
+    <div class="metric-box">
+      <span class="metric-label">Best Track Conf</span>
+      <span class="metric-val amber" id="hudConfidence">NO CONTACT</span>
+    </div>
+    <div class="metric-box">
+      <span class="metric-label">Mission / Threat</span>
+      <span class="metric-val" id="hudMission">DEFEND NORFOLK [EASY]</span>
+    </div>
+  </div>
+
+  <div class="header-controls">
+    <button class="btn" id="btnNewMission" title="Configure New Watchfloor Scenario">NEW OPS</button>
+    <button class="btn btn-primary" id="btnEndTurn">EXECUTE TURN ▶</button>
+  </div>
+</header>
+
+<!-- MAIN TACTICAL WORKSPACE -->
+<div class="workspace">
+  <!-- INTERACTIVE CANVAS MAP -->
+  <div class="map-viewport" id="mapContainer">
+    <canvas id="tacticalMap"></canvas>
+
+    <div class="map-overlay-top">
+      <button class="btn active" id="toggleRings">SENSOR RINGS: ON</button>
+      <button class="btn active" id="toggleMove">MOVE GRID: ON</button>
+      <button class="btn" id="toggleBathymetry">BATHYMETRY: OFF</button>
+      <button class="btn btn-amber" id="toggleDebug">WATCH OFFICER REVEAL: OFF</button>
+    </div>
+
+    <div class="map-overlay-bottom" id="mapLegend">
+      <div class="legend-item"><span class="legend-swatch" style="background:#10b981;"></span>Friendly Unit</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>Sonobuoy Field</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#f59e0b;"></span>Acoustic Datum / LOB</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#ef4444;"></span>Firm Track / Norfolk Obj</div>
+      <div class="legend-item" id="hoverCoords">HEX: --,-- | DEPTH: --</div>
+    </div>
+  </div>
+
+  <!-- RIGHT WATCHFLOOR CONSOLE -->
+  <aside class="watchfloor-console">
+    <!-- ASSIGNED ASSETS ROSTER -->
+    <div class="panel-section">
+      <div class="panel-header">
+        <span>Task Force Assets</span>
+        <span id="assetCountLabel" style="color:var(--text-dim);">0 UNITS</span>
+      </div>
+      <div class="roster-list" id="rosterList"></div>
+    </div>
+
+    <!-- SELECTED ASSET INSPECTOR & ORDERS -->
+    <div class="panel-section">
+      <div class="panel-header">
+        <span>Unit Tactical Orders</span>
+        <span id="selectedUnitCallsign" style="color:var(--teal);">NONE SELECTED</span>
+      </div>
+
+      <div class="inspector-card" id="unitInspector">
+        <div style="color:var(--text-dim); text-align:center; padding:12px 0;">
+          Select a friendly vessel, submarine, or launched helo on the map or roster to issue orders.
+        </div>
+      </div>
+    </div>
+
+    <!-- ACOUSTIC & INTEL LOG -->
+    <div class="log-container">
+      <div class="panel-header">
+        <span>Acoustic &amp; Intel Watch Log</span>
+        <button class="btn" id="btnCorrelate" style="padding:2px 8px; font-size:10px;">CORRELATE DATUMS</button>
+      </div>
+      <div class="intel-log" id="intelLog"></div>
+    </div>
+  </aside>
+</div>
+
+<!-- TOAST NOTIFICATION BANNER -->
+<div id="toastBanner"></div>
+
+<!-- PRE-GAME SETUP MODAL -->
+<div class="modal-backdrop" id="setupModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>ATLANTIC WATCH // TASK FORCE ALLOCATION</h2>
+      <span style="font-family:var(--font-mono); font-size:12px; color:var(--teal);">WESTERN NORTH ATLANTIC AO</span>
+    </div>
+
+    <div class="modal-body">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:12px; background:#09111c; padding:12px; border-radius:6px; border:1px solid var(--border-dim);">
+        <div>
+          <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-dim); margin-bottom:4px;">SCENARIO OBJECTIVE</div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="btn active" id="modeNorfolk">INTERCEPT NORFOLK INCURSION</button>
+            <button class="btn" id="modePatrol">GIUK / DEEP BASIN BARRIER</button>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-dim); margin-bottom:4px;">THREAT POSTURE / DIFFICULTY</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button type="button" class="btn active" id="diffEasy" data-diff="EASY">EASY</button>
+            <button type="button" class="btn" id="diffMedium" data-diff="MEDIUM">MEDIUM</button>
+            <button type="button" class="btn" id="diffHard" data-diff="HARD">HARD</button>
+          </div>
+          <div id="difficultyDesc" style="font-family:var(--font-mono); font-size:10px; color:var(--teal); margin-top:5px; max-width:340px;">
+            Starting SOSUS datum cue; hostile submarine does not fire back.
+          </div>
+        </div>
+
+        <div style="text-align:right; margin-left:auto;">
+          <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-dim); margin-bottom:4px;">COMMAND BUDGET (MAX 12 HULLS/AIR)</div>
+          <div style="font-family:var(--font-mono); font-size:15px; font-weight:700; color:var(--emerald);" id="budgetDisplay">180 / 180 PTS</div>
+        </div>
+      </div>
+
+      <div class="setup-grid" id="assetSelectionGrid"></div>
+    </div>
+
+    <div class="modal-footer">
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-amber" id="btnRandomForce">🎲 RANDOM WATCH ASSIGNMENT</button>
+        <button type="button" class="btn" id="btnClearForce">RESET</button>
+      </div>
+      <button type="button" class="btn btn-primary" id="btnLaunchWatch">COMMENCE WATCH OPS ▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- AFTER-ACTION REPORT (AAR) MODAL -->
+<div class="modal-backdrop" id="aarModal" style="display:none;">
+  <div class="modal-box" style="max-width: 560px;">
+    <div class="modal-header">
+      <h2 id="aarTitle">WATCH REPORT // MISSION COMPLETE</h2>
+    </div>
+    <div class="modal-body" id="aarBody" style="font-family:var(--font-mono); font-size:12px; line-height:1.6;"></div>
+    <div class="modal-footer">
+      <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-dim);">COMSUBLANT EVALUATION</span>
+      <button type="button" class="btn btn-primary" id="btnRestartAAR">NEW WATCH ROTATION</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MAX_BUDGET = 180;
+const MAX_UNITS = 12;
+const MAX_EMBARKED_HELO_PER_DDG = 2;
+
+const DIFFICULTY_INFO = {
+  EASY: 'Starting SOSUS datum cue; hostile submarine does not fire back.',
+  MEDIUM: 'No starting datum (cold search); hostile submarine does not fire back.',
+  HARD: 'No starting datum; enemy fires torpedoes at isolated surface/submerged units if detected.'
+};
+
+const ASSET_CATALOG = {
+  DDG: {
+    type: 'DDG',
+    category: 'SURFACE',
+    name: 'DDG / FFG Hull Sonar',
+    cost: 25,
+    maxSpeed: 4,
+    sensorRange: 3,
+    baseProb: 0.60,
+    maxFuel: 55,
+    sonobuoys: 0,
+    torpedoes: 3,
+    desc: 'Fast surface combatant with AN/SQS-53 hull sonar & embarked helo flight deck. Can execute Active Sonar Pings (+32% det, +3 hex range).'
+  },
+  TAGOS: {
+    type: 'TAGOS',
+    category: 'SURFACE',
+    name: 'T-AGOS Towed Array',
+    cost: 20,
+    maxSpeed: 3,
+    sensorRange: 6,
+    baseProb: 0.74,
+    maxFuel: 60,
+    sonobuoys: 0,
+    torpedoes: 0,
+    desc: 'SURTASS acoustic surveillance vessel. Huge passive range in Deep Basin when creeping at 1 hex/turn. Degrades sharply at flank speed.'
+  },
+  SSN: {
+    type: 'SSN',
+    category: 'SUBSURFACE',
+    name: 'Virginia-Class SSN',
+    cost: 35,
+    maxSpeed: 4,
+    sensorRange: 4,
+    baseProb: 0.78,
+    maxFuel: 70,
+    sonobuoys: 0,
+    torpedoes: 4,
+    desc: 'Stealthy fast-attack submarine. High passive spherical array probability; undetected by enemy unless sprinting at 4 hexes.'
+  },
+  HELO: {
+    type: 'HELO',
+    category: 'AIR',
+    name: 'MH-60R Embarked Helo',
+    cost: 15,
+    maxSpeed: 5,
+    sensorRange: 2,
+    baseProb: 0.70,
+    maxFuel: 7,
+    turnaround: 2,
+    sonobuoys: 2,
+    torpedoes: 1,
+    desc: 'Organic DDG aviation arm. Rides aboard a DDG until launched; drops sonobuoys & carries a torpedo; returns to its parent DDG to refuel/rearm.'
+  },
+  P8: {
+    type: 'P8',
+    category: 'AIR',
+    name: 'P-8A Poseidon MPA',
+    cost: 30,
+    maxSpeed: 8,
+    sensorRange: 3,
+    baseProb: 0.66,
+    maxFuel: 10,
+    turnaround: 4,
+    sonobuoys: 10,
+    torpedoes: 1,
+    desc: 'Long-range maritime patrol aircraft. Deploys persistent sonobuoy barriers; operates on a 10-turn fuel / 4-turn crew rotation cycle.'
+  }
+};
+
+const BASES = [
+  { id: 'NORFOLK', name: 'NS NORFOLK', q: 4, r: 19, isObjective: true },
+  { id: 'PAX', name: 'NAS PAX RIVER', q: 5, r: 15, isObjective: false },
+  { id: 'GROTON', name: 'SUBASE NEW LONDON', q: 10, r: 11, isObjective: false },
+  { id: 'BRUNSWICK', name: 'NAS BRUNSWICK', q: 14, r: 6, isObjective: false },
+  { id: 'HALIFAX', name: 'CFB HALIFAX', q: 22, r: 4, isObjective: false }
+];
+
+const GRID_COLS = 34;
+const GRID_ROWS = 24;
+
+const COASTLINE_POLYS = [
+  [
+    [0.00, 1.00], [0.00, 0.00], [0.64, 0.00],
+    [0.58, 0.07], [0.51, 0.13], [0.44, 0.19],
+    [0.39, 0.25], [0.40, 0.31], [0.36, 0.35],
+    [0.30, 0.40], [0.25, 0.45], [0.21, 0.49],
+    [0.19, 0.56], [0.16, 0.64], [0.14, 0.71],
+    [0.11, 0.76], [0.13, 0.82], [0.10, 0.87],
+    [0.13, 0.92], [0.08, 0.97], [0.06, 1.00]
+  ],
+  [
+    [0.56, 0.11], [0.66, 0.06], [0.72, 0.10],
+    [0.65, 0.18], [0.55, 0.21], [0.53, 0.16]
+  ],
+  [
+    [0.74, 0.04], [0.85, 0.00], [0.92, 0.03],
+    [0.86, 0.09], [0.76, 0.08]
+  ]
+];
+
+function pointInPoly(x, y, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i][0], yi = poly[i][1];
+    const xj = poly[j][0], yj = poly[j][1];
+    const intersect = ((yi > y) !== (yj > y)) &&
+      (x < (xj - xi) * (y - yi) / (yj - yi + 0.00001) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function isNormalizedLand(nx, ny) {
+  for (const poly of COASTLINE_POLYS) {
+    if (pointInPoly(nx, ny, poly)) return true;
+  }
+  return false;
+}
+
+const state = {
+  turn: 1,
+  maxTurns: 36,
+  score: 0,
+  missionMode: 'NORFOLK',
+  difficulty: 'EASY',
+  gameOver: false,
+
+  hexes: [],
+  hexMap: new Map(),
+
+  units: [],
+  embarkedHelos: [],
+  selectedUnitId: null,
+  sonobuoys: [],
+  datums: [],
+  bearingLines: [],
+
+  enemy: {
+    q: 29,
+    r: 13,
+    prevQ: 29,
+    prevR: 13,
+    hp: 100,
+    speedMode: 'CRUISE',
+    cavitating: false,
+    evadingTurns: 0,
+    targetQ: 4,
+    targetR: 19,
+    revealedTurns: 0
+  },
+
+  zoom: 1.0,
+  panX: 0,
+  panY: 0,
+
+  showRings: true,
+  showMove: true,
+  showBathymetry: false,
+  debugReveal: false,
+
+  draftCounts: { DDG: 2, TAGOS: 2, SSN: 1, HELO: 2, P8: 1 }
+};
+
+function hexKey(q, r) {
+  return `${q},${r}`;
+}
+
+function hexDistance(q1, r1, q2, r2) {
+  const ac = offsetToCube(q1, r1);
+  const bc = offsetToCube(q2, r2);
+  return Math.max(Math.abs(ac.x - bc.x), Math.abs(ac.y - bc.y), Math.abs(ac.z - bc.z));
+}
+
+function offsetToCube(col, row) {
+  const x = col - (row - (row & 1)) / 2;
+  const z = row;
+  const y = -x - z;
+  return { x, y, z };
+}
+
+function getHexNeighbors(q, r) {
+  const even = (r & 1) === 0;
+  const dirs = even
+    ? [[-1, 0], [1, 0], [-1, -1], [0, -1], [-1, 1], [0, 1]]
+    : [[-1, 0], [1, 0], [0, -1], [1, -1], [0, 1], [1, 1]];
+  const res = [];
+  for (const [dq, dr] of dirs) {
+    const h = state.hexMap.get(hexKey(q + dq, r + dr));
+    if (h) res.push(h);
+  }
+  return res;
+}
+
+function buildHexGrid() {
+  state.hexes = [];
+  state.hexMap.clear();
+
+  for (let r = 0; r < GRID_ROWS; r++) {
+    for (let q = 0; q < GRID_COLS; q++) {
+      const nx = (q + (r % 2) * 0.5 + 0.5) / (GRID_COLS + 0.5);
+      const ny = (r + 0.5) / GRID_ROWS;
+      const baseHere = BASES.find(b => b.q === q && b.r === r);
+      const isLand = !baseHere && isNormalizedLand(nx, ny);
+
+      const shelfThreshold = 0.28 + (ny * 0.14);
+      const breakThreshold = shelfThreshold + 0.07;
+      let depthZone = 'LAND';
+      if (!isLand) {
+        if (nx > breakThreshold) depthZone = 'DEEP BASIN';
+        else if (nx > shelfThreshold) depthZone = 'SHELF BREAK';
+        else depthZone = 'SHELF';
+      }
+
+      const isShippingLane = !isLand && Math.abs((nx - 0.22) - (1 - ny) * 0.34) < 0.055;
+
+      const cell = {
+        q, r, nx, ny,
+        isLand,
+        depthZone,
+        isShippingLane,
+        base: baseHere || null
+      };
+      state.hexes.push(cell);
+      state.hexMap.set(hexKey(q, r), cell);
+    }
+  }
+}
+
+function addLog(msg, type = 'info') {
+  const logEl = document.getElementById('intelLog');
+  const div = document.createElement('div');
+  div.className = `log-entry ${type}`;
+  const turnStr = String(state.turn).padStart(2, '0');
+  div.innerHTML = `<span style="opacity:0.65;">[T${turnStr}]</span> ${msg}`;
+  logEl.prepend(div);
+}
+
+let toastTimer = null;
+function showToast(text) {
+  const el = document.getElementById('toastBanner');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function getDraftTotals(draft = state.draftCounts) {
+  let totalCost = 0;
+  let hullOrAirCount = 0;
+  for (const key of Object.keys(ASSET_CATALOG)) {
+    const c = draft[key] || 0;
+    totalCost += c * ASSET_CATALOG[key].cost;
+    if (key !== 'HELO') hullOrAirCount += c;
+  }
+  const ddgCount = draft.DDG || 0;
+  const maxHelosAllowed = ddgCount * MAX_EMBARKED_HELO_PER_DDG;
+  return { totalCost, hullOrAirCount, ddgCount, maxHelosAllowed };
+}
+
+function syncDifficultyButtons() {
+  for (const level of ['EASY', 'MEDIUM', 'HARD']) {
+    const btn = document.getElementById(`diff${level[0]}${level.slice(1).toLowerCase()}`);
+    if (btn) btn.classList.toggle('active', state.difficulty === level);
+  }
+  const descEl = document.getElementById('difficultyDesc');
+  if (descEl) descEl.textContent = DIFFICULTY_INFO[state.difficulty];
+}
+
+function renderSetupModal() {
+  const grid = document.getElementById('assetSelectionGrid');
+  grid.innerHTML = '';
+
+  const maxHelosAllowed = (state.draftCounts.DDG || 0) * MAX_EMBARKED_HELO_PER_DDG;
+  if ((state.draftCounts.HELO || 0) > maxHelosAllowed) {
+    state.draftCounts.HELO = maxHelosAllowed;
+  }
+
+  const { totalCost, hullOrAirCount } = getDraftTotals();
+  const heloCount = state.draftCounts.HELO || 0;
+
+  const budgetEl = document.getElementById('budgetDisplay');
+  budgetEl.textContent = `${MAX_BUDGET - totalCost} / ${MAX_BUDGET} PTS (${hullOrAirCount}/${MAX_UNITS} + ${heloCount} EMB HELO)`;
+  budgetEl.style.color = totalCost > MAX_BUDGET ? 'var(--red)' : 'var(--emerald)';
+
+  syncDifficultyButtons();
+
+  for (const key of Object.keys(ASSET_CATALOG)) {
+    const item = ASSET_CATALOG[key];
+    const count = state.draftCounts[key] || 0;
+    const card = document.createElement('div');
+    card.className = 'asset-card';
+
+    let canInc = totalCost + item.cost <= MAX_BUDGET;
+    let extraNote = '';
+
+    if (key === 'HELO') {
+      canInc = canInc && count < maxHelosAllowed;
+      extraNote = `<div style="font-size:10px; color:var(--amber); margin-top:4px;">EMBARKED ON DDG (MAX ${maxHelosAllowed} FOR ${state.draftCounts.DDG || 0} DDG)</div>`;
+    } else {
+      canInc = canInc && hullOrAirCount < MAX_UNITS && count < 5;
+    }
+
+    card.innerHTML = `
+      <div>
+        <h3>
+          <span>${item.name}</span>
+          <span style="color:var(--amber);">${item.cost} PTS</span>
+        </h3>
+        <p style="margin-top:6px;">${item.desc}</p>
+        ${extraNote}
+      </div>
+      <div class="asset-specs">
+        SPD: ${item.maxSpeed} HEX | RNG: ${item.sensorRange} HEX | PROB: ${Math.round(item.baseProb * 100)}%<br>
+        FUEL: ${item.maxFuel}T | BUOYS: ${item.sonobuoys} | WPN: ${item.torpedoes}
+      </div>
+      <div class="qty-controls">
+        <span>${key === 'HELO' ? 'EMBARKED' : 'ASSIGNED'}: <strong style="color:var(--cyan);">${count}</strong></span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn" data-act="dec" data-type="${key}" ${count <= 0 ? 'disabled' : ''}>-</button>
+          <button type="button" class="btn" data-act="inc" data-type="${key}" ${!canInc ? 'disabled' : ''}>+</button>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  }
+
+  grid.querySelectorAll('button[data-act]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const t = btn.dataset.type;
+      if (btn.dataset.act === 'inc') {
+        state.draftCounts[t] = (state.draftCounts[t] || 0) + 1;
+      }
+      if (btn.dataset.act === 'dec' && (state.draftCounts[t] || 0) > 0) {
+        state.draftCounts[t]--;
+        if (t === 'DDG') {
+          const newMaxHelos = state.draftCounts.DDG * MAX_EMBARKED_HELO_PER_DDG;
+          if (state.draftCounts.HELO > newMaxHelos) {
+            state.draftCounts.HELO = newMaxHelos;
+          }
+        }
+      }
+      renderSetupModal();
+    });
+  });
+}
+
+function randomizeTaskForce() {
+  const presets = [
+    { DDG: 2, TAGOS: 2, SSN: 1, HELO: 2, P8: 1 },
+    { DDG: 2, TAGOS: 2, SSN: 0, HELO: 3, P8: 1 },
+    { DDG: 2, TAGOS: 1, SSN: 2, HELO: 1, P8: 1 },
+    { DDG: 3, TAGOS: 1, SSN: 1, HELO: 2, P8: 0 },
+    { DDG: 2, TAGOS: 2, SSN: 1, HELO: 1, P8: 1 },
+    { DDG: 3, TAGOS: 2, SSN: 0, HELO: 2, P8: 1 }
+  ];
+  const pick = presets[Math.floor(Math.random() * presets.length)];
+  state.draftCounts = { ...pick };
+  renderSetupModal();
+  showToast('RANDOM WATCH ASSIGNMENT GENERATED');
+}
+
+function createHeloDetachment(callsign, hostDdgId, homeBase) {
+  const spec = ASSET_CATALOG.HELO;
+  return {
+    id: `HELO_${Date.now()}_${Math.random()}`,
+    type: 'HELO',
+    category: 'AIR',
+    callsign,
+    hostDdgId,
+    homeBase,
+    movesLeft: spec.maxSpeed,
+    maxSpeed: spec.maxSpeed,
+    speedMode: 'CRUISE',
+    sensorRange: spec.sensorRange,
+    baseProb: spec.baseProb,
+    fuel: spec.maxFuel,
+    maxFuel: spec.maxFuel,
+    turnaround: spec.turnaround,
+    cooldownTurns: 0,
+    sonobuoys: spec.sonobuoys,
+    maxSonobuoys: spec.sonobuoys,
+    torpedoes: spec.torpedoes,
+    activePingedThisTurn: false,
+    damaged: false
+  };
+}
+
+function startMission() {
+  const { totalCost, hullOrAirCount } = getDraftTotals();
+  if (hullOrAirCount === 0) {
+    showToast('ASSIGN AT LEAST ONE HULL OR AIR ASSET BEFORE LAUNCHING WATCH');
+    return;
+  }
+  if (totalCost > MAX_BUDGET) {
+    showToast(`EXCEEDS ${MAX_BUDGET} COMMAND POINT BUDGET`);
+    return;
+  }
+  if (hullOrAirCount > MAX_UNITS) {
+    showToast(`MAXIMUM ${MAX_UNITS} HULL/AIR ASSETS ALLOWED ON WATCHFLOOR`);
+    return;
+  }
+
+  state.turn = 1;
+  state.score = 0;
+  state.gameOver = false;
+  state.units = [];
+  state.embarkedHelos = [];
+  state.sonobuoys = [];
+  state.datums = [];
+  state.bearingLines = [];
+  state.zoom = 1.0;
+  state.panX = 0;
+  state.panY = 0;
+  document.getElementById('intelLog').innerHTML = '';
+
+  buildHexGrid();
+
+  const callsigns = {
+    DDG: ['USS ARLEIGH BURKE', 'USS MASON', 'USS NITZE', 'USS CARNEY', 'USS COLE'],
+    TAGOS: ['USNS VICTORIOUS', 'USNS ABLE', 'USNS EFFECTIVE', 'USNS IMPECCABLE', 'USNS LOYAL'],
+    SSN: ['USS VIRGINIA', 'USS DELAWARE', 'USS NEW HAMPSHIRE', 'USS VERMONT', 'USS COLORADO'],
+    HELO: ['SPARTAN 41', 'VIPER 42', 'SWAMP FOX 43', 'WARLORD 44', 'GRIFFIN 45', 'VALKYRIE 46'],
+    P8: ['MAD FOX 01', 'PELICAN 02', 'TRIDENT 03', 'TIGER 04', 'EAGLE 05']
+  };
+
+  const spawnHexes = [
+    { q: 5, r: 19 }, { q: 6, r: 18 }, { q: 7, r: 15 }, { q: 11, r: 11 },
+    { q: 12, r: 12 }, { q: 15, r: 6 }, { q: 16, r: 7 }, { q: 22, r: 5 },
+    { q: 8, r: 17 }, { q: 13, r: 9 }, { q: 18, r: 6 }, { q: 9, r: 13 }
+  ];
+  let spawnIdx = 0;
+  const ddgUnits = [];
+
+  for (const type of ['DDG', 'TAGOS', 'SSN', 'P8']) {
+    const count = state.draftCounts[type] || 0;
+    const spec = ASSET_CATALOG[type];
+    for (let i = 0; i < count; i++) {
+      const sp = spawnHexes[spawnIdx % spawnHexes.length];
+      spawnIdx++;
+      let nearestBase = BASES[0];
+      let minB = 999;
+      for (const b of BASES) {
+        const d = hexDistance(sp.q, sp.r, b.q, b.r);
+        if (d < minB) {
+          minB = d;
+          nearestBase = b;
+        }
+      }
+
+      const unit = {
+        id: `${type}_${i}_${Date.now()}_${Math.random()}`,
+        type,
+        category: spec.category,
+        callsign: callsigns[type][i % callsigns[type].length],
+        q: sp.q,
+        r: sp.r,
+        homeBase: nearestBase,
+        movesLeft: spec.maxSpeed,
+        maxSpeed: spec.maxSpeed,
+        speedMode: 'CRUISE',
+        sensorRange: spec.sensorRange,
+        baseProb: spec.baseProb,
+        fuel: spec.maxFuel,
+        maxFuel: spec.maxFuel,
+        turnaround: spec.turnaround || 0,
+        cooldownTurns: 0,
+        sonobuoys: spec.sonobuoys,
+        maxSonobuoys: spec.sonobuoys,
+        torpedoes: spec.torpedoes,
+        activePingedThisTurn: false,
+        damaged: false
+      };
+      state.units.push(unit);
+      if (type === 'DDG') ddgUnits.push(unit);
+    }
+  }
+
+  const heloDraftCount = state.draftCounts.HELO || 0;
+  for (let h = 0; h < heloDraftCount; h++) {
+    const hostDdg = ddgUnits[h % ddgUnits.length];
+    if (!hostDdg) break;
+    const heloCallsign = callsigns.HELO[h % callsigns.HELO.length];
+    const embarked = createHeloDetachment(heloCallsign, hostDdg.id, hostDdg.homeBase);
+    state.embarkedHelos.push(embarked);
+  }
+
+  state.selectedUnitId = state.units[0]?.id || null;
+
+  const deepCandidates = state.hexes.filter(h => !h.isLand && h.q >= 25 && h.r >= 4 && h.r <= 20);
+  const startEnemy = deepCandidates[Math.floor(Math.random() * deepCandidates.length)] || { q: 29, r: 13 };
+  state.enemy = {
+    q: startEnemy.q,
+    r: startEnemy.r,
+    prevQ: startEnemy.q,
+    prevR: startEnemy.r,
+    hp: 100,
+    speedMode: 'CRUISE',
+    cavitating: false,
+    evadingTurns: 0,
+    targetQ: state.missionMode === 'NORFOLK' ? 4 : 18,
+    targetR: state.missionMode === 'NORFOLK' ? 19 : 19,
+    revealedTurns: 0
+  };
+
+  document.getElementById('setupModal').style.display = 'none';
+  document.getElementById('aarModal').style.display = 'none';
+  document.getElementById('hudMission').textContent =
+    `${state.missionMode === 'NORFOLK' ? 'DEFEND NORFOLK' : 'OCEAN BARRIER'} [${state.difficulty}]`;
+
+  addLog(`WATCH COMMENCED [${state.difficulty}]. ${state.units.length} hulls/air + ${state.embarkedHelos.length} embarked HELOs (${totalCost}/${MAX_BUDGET} PTS).`, 'system');
+  if (state.missionMode === 'NORFOLK') {
+    addLog(`FLASH INTEL: Unidentified hostile SSN/SSGN entered AO east of 65°W, inbound toward NS Norfolk.`, 'alert');
+  } else {
+    addLog(`TASKING: Establish acoustic barrier along Shelf Break and maintain Firm Track on hostile submarine.`, 'system');
+  }
+
+  if (state.difficulty === 'EASY') {
+    const cueQ = Math.max(18, Math.min(31, state.enemy.q + (Math.floor(Math.random() * 7) - 3)));
+    const cueR = Math.max(3, Math.min(21, state.enemy.r + (Math.floor(Math.random() * 7) - 3)));
+    state.datums.push({
+      id: 'sosus_init',
+      q: cueQ,
+      r: cueR,
+      radius: 4,
+      confidence: 30,
+      source: 'SOSUS FIXED ARRAY',
+      age: 0,
+      isFalseContact: false
+    });
+    addLog(`SOSUS ARRAY CUE: Faint low-frequency acoustic anomaly near HEX ${cueQ},${cueR} (DATUM RAD 4, CONF 30%).`, 'datum');
+  } else {
+    addLog(`COLD SEARCH (${state.difficulty}): No initial SOSUS datum available. Deploy search barriers to localize hostile contact.`, 'datum');
+  }
+
+  if (state.difficulty === 'HARD') {
+    addLog(`WEAPONS WARNING: Hostile submarine authorized to engage isolated surface/subsurface contacts if detected.`, 'alert');
+  }
+
+  updateUI();
+  resizeCanvas();
+}
+
+function getSelectedUnit() {
+  return state.units.find(u => u.id === state.selectedUnitId) || null;
+}
+
+function getEmbarkedHelosForDdg(ddgId) {
+  return state.embarkedHelos.filter(h => h.hostDdgId === ddgId);
+}
+
+function launchHeloFromDdg(ddg) {
+  if (!ddg || ddg.type !== 'DDG' || ddg.cooldownTurns > 0 || state.gameOver) return;
+  const readyHelo = state.embarkedHelos.find(h => h.hostDdgId === ddg.id && h.cooldownTurns === 0);
+  if (!readyHelo) {
+    showToast(`NO READY EMBARKED HELO ON ${ddg.callsign}`);
+    return;
+  }
+
+  state.embarkedHelos = state.embarkedHelos.filter(h => h.id !== readyHelo.id);
+  const spec = ASSET_CATALOG.HELO;
+  const deployedHelo = {
+    ...readyHelo,
+    q: ddg.q,
+    r: ddg.r,
+    speedMode: 'CRUISE',
+    movesLeft: spec.maxSpeed,
+    fuel: spec.maxFuel,
+    sonobuoys: spec.sonobuoys,
+    torpedoes: spec.torpedoes,
+    activePingedThisTurn: false
+  };
+
+  state.units.push(deployedHelo);
+  state.selectedUnitId = deployedHelo.id;
+  addLog(`${deployedHelo.callsign} launched from flight deck of ${ddg.callsign} at HEX ${ddg.q},${ddg.r}.`, 'system');
+  showToast(`${deployedHelo.callsign} AIRBORNE FROM ${ddg.callsign}`);
+  runImmediateSensorCheck(deployedHelo.q, deployedHelo.r, deployedHelo.sensorRange, deployedHelo.baseProb, deployedHelo.callsign, false);
+  updateUI();
+  renderCanvas();
+}
+
+function recoverHeloToDdg(helo, ddg) {
+  state.units = state.units.filter(u => u.id !== helo.id);
+  const reEmbarked = {
+    ...helo,
+    q: undefined,
+    r: undefined,
+    fuel: helo.maxFuel,
+    sonobuoys: helo.maxSonobuoys,
+    torpedoes: ASSET_CATALOG.HELO.torpedoes,
+    cooldownTurns: helo.turnaround,
+    movesLeft: 0,
+    activePingedThisTurn: false
+  };
+  state.embarkedHelos.push(reEmbarked);
+  state.selectedUnitId = ddg.id;
+  addLog(`${helo.callsign} recovered aboard ${ddg.callsign} — refueled, rearmed & rotating (${helo.turnaround}T).`, 'system');
+  showToast(`${helo.callsign} RECOVERED ON ${ddg.callsign}`);
+}
+
+function getEffectiveMoveRange(unit) {
+  if (!unit || unit.cooldownTurns > 0) return 0;
+  const maxSpd = Math.max(1, unit.maxSpeed - (unit.damaged ? 1 : 0));
+  if (unit.speedMode === 'CREEP') return 1;
+  if (unit.speedMode === 'CRUISE') return Math.max(1, maxSpd - 1);
+  return maxSpd;
+}
+
+function getEffectiveSensorStats(unit) {
+  let range = Math.max(1, unit.sensorRange - (unit.damaged ? 1 : 0));
+  let prob = unit.baseProb - (unit.damaged ? 0.15 : 0);
+  const hex = state.hexMap.get(hexKey(unit.q, unit.r));
+
+  if (unit.type === 'TAGOS') {
+    if (unit.speedMode === 'CREEP') {
+      prob += 0.14;
+      if (hex && hex.depthZone === 'DEEP BASIN') {
+        range += 2;
+        prob += 0.10;
+      } else if (hex && hex.depthZone === 'SHELF BREAK') {
+        range += 1;
+        prob += 0.05;
+      }
+    } else if (unit.speedMode === 'FLANK') {
+      range = Math.max(2, range - 3);
+      prob -= 0.35;
+    } else {
+      range = Math.max(3, range - 1);
+      prob -= 0.12;
+    }
+  } else if (unit.type === 'SSN') {
+    if (unit.speedMode === 'CREEP') prob += 0.12;
+    if (unit.speedMode === 'FLANK') prob -= 0.25;
+  } else if (unit.type === 'DDG') {
+    if (unit.speedMode === 'FLANK') prob -= 0.15;
+    if (unit.activePingedThisTurn) {
+      range += 3;
+      prob += 0.32;
+    }
+  }
+
+  return {
+    range,
+    prob: Math.max(0.15, Math.min(0.96, prob))
+  };
+}
+
+function moveUnitTo(unit, targetHex) {
+  if (!unit || unit.cooldownTurns > 0 || state.gameOver) return;
+  if (targetHex.isLand && unit.category !== 'AIR') {
+    showToast('VESSELS & SUBMARINES CANNOT ENTER LAND HEXES');
+    return;
+  }
+  const dist = hexDistance(unit.q, unit.r, targetHex.q, targetHex.r);
+  if (dist === 0) return;
+
+  if (dist > unit.movesLeft) {
+    showToast(`INSUFFICIENT MOVEMENT (${unit.movesLeft} HEXES REMAINING)`);
+    return;
+  }
+
+  unit.q = targetHex.q;
+  unit.r = targetHex.r;
+  unit.movesLeft -= dist;
+
+  if (unit.category === 'AIR') {
+    if (unit.type === 'HELO') {
+      const parentDdg = state.units.find(u => u.id === unit.hostDdgId && u.q === unit.q && u.r === unit.r);
+      if (parentDdg) {
+        recoverHeloToDdg(unit, parentDdg);
+        updateUI();
+        renderCanvas();
+        return;
+      }
+    }
+    const onBase = BASES.find(b => b.q === unit.q && b.r === unit.r);
+    if (onBase && unit.fuel < unit.maxFuel) {
+      unit.fuel = unit.maxFuel;
+      unit.sonobuoys = unit.maxSonobuoys;
+      unit.cooldownTurns = unit.turnaround;
+      unit.movesLeft = 0;
+      addLog(`${unit.callsign} recovered at ${onBase.name} — crew rotation & rearm (${unit.turnaround} turns).`, 'system');
+      showToast(`${unit.callsign} RECOVERED FOR CREW ROTATION`);
+    }
+  }
+
+  updateUI();
+  renderCanvas();
+}
+
+function deploySonobuoy(unit) {
+  if (!unit || unit.sonobuoys <= 0 || unit.cooldownTurns > 0) return;
+  const hex = state.hexMap.get(hexKey(unit.q, unit.r));
+  if (!hex || hex.isLand) {
+    showToast('CANNOT DEPLOY SONOBUOYS OVER LAND');
+    return;
+  }
+
+  const existing = state.sonobuoys.find(b => b.q === unit.q && b.r === unit.r);
+  if (existing) {
+    existing.life = 4;
+    showToast(`REFRESHED SONOBUOY FIELD AT ${unit.q},${unit.r}`);
+  } else {
+    state.sonobuoys.push({
+      id: `buoy_${Date.now()}_${Math.random()}`,
+      q: unit.q,
+      r: unit.r,
+      life: 4,
+      ownerCallsign: unit.callsign
+    });
+    showToast(`SONOBUOY PATTERN DEPLOYED AT HEX ${unit.q},${unit.r}`);
+  }
+
+  unit.sonobuoys--;
+  addLog(`${unit.callsign} deployed DIFAR/DICASS sonobuoy field at HEX ${unit.q},${unit.r} (4-turn battery).`, 'info');
+  runImmediateSensorCheck(unit.q, unit.r, 2, 0.72, `${unit.callsign} SONOBUOY`);
+  updateUI();
+  renderCanvas();
+}
+
+function triggerActivePing(unit) {
+  if (!unit || unit.type !== 'DDG' || unit.activePingedThisTurn || unit.cooldownTurns > 0) return;
+  unit.activePingedThisTurn = true;
+  addLog(`${unit.callsign} transmitting high-power AN/SQS-53 ACTIVE SONAR PING at HEX ${unit.q},${unit.r}!`, 'system');
+  showToast(`${unit.callsign}: ACTIVE SONAR PING TRANSMITTED`);
+
+  const stats = getEffectiveSensorStats(unit);
+  runImmediateSensorCheck(unit.q, unit.r, stats.range, stats.prob, `${unit.callsign} ACTIVE PING`, true);
+
+  const distToSub = hexDistance(unit.q, unit.r, state.enemy.q, state.enemy.r);
+  if (distToSub <= 11) {
+    state.enemy.evadingTurns = 3;
+    addLog(`INTEL ESTIMATE: Hostile submarine likely counter-detected active sonar transmission.`, 'datum');
+  }
+
+  updateUI();
+  renderCanvas();
+}
+
+function orderRTB(unit) {
+  if (!unit || unit.category !== 'AIR' || unit.cooldownTurns > 0) return;
+
+  if (unit.type === 'HELO') {
+    const parentDdg = state.units.find(u => u.id === unit.hostDdgId);
+    if (parentDdg) {
+      let steps = unit.movesLeft;
+      while (steps > 0 && (unit.q !== parentDdg.q || unit.r !== parentDdg.r)) {
+        const neighbors = getHexNeighbors(unit.q, unit.r);
+        neighbors.sort((a, b) => hexDistance(a.q, a.r, parentDdg.q, parentDdg.r) - hexDistance(b.q, b.r, parentDdg.q, parentDdg.r));
+        unit.q = neighbors[0].q;
+        unit.r = neighbors[0].r;
+        unit.movesLeft--;
+        steps--;
+      }
+
+      if (unit.q === parentDdg.q && unit.r === parentDdg.r) {
+        recoverHeloToDdg(unit, parentDdg);
+      } else {
+        addLog(`${unit.callsign} RTB toward ${parentDdg.callsign} at HEX ${parentDdg.q},${parentDdg.r} (${hexDistance(unit.q, unit.r, parentDdg.q, parentDdg.r)} hexes out).`, 'info');
+      }
+      updateUI();
+      renderCanvas();
+      return;
+    }
+  }
+
+  let bestTarget = BASES[0];
+  let bestDist = 999;
+  for (const b of BASES) {
+    const d = hexDistance(unit.q, unit.r, b.q, b.r);
+    if (d < bestDist) {
+      bestDist = d;
+      bestTarget = b;
+    }
+  }
+
+  let steps = unit.movesLeft;
+  while (steps > 0 && (unit.q !== bestTarget.q || unit.r !== bestTarget.r)) {
+    const neighbors = getHexNeighbors(unit.q, unit.r);
+    neighbors.sort((a, b) => hexDistance(a.q, a.r, bestTarget.q, bestTarget.r) - hexDistance(b.q, b.r, bestTarget.q, bestTarget.r));
+    unit.q = neighbors[0].q;
+    unit.r = neighbors[0].r;
+    unit.movesLeft--;
+    steps--;
+  }
+
+  if (unit.q === bestTarget.q && unit.r === bestTarget.r) {
+    unit.fuel = unit.maxFuel;
+    unit.sonobuoys = unit.maxSonobuoys;
+    unit.cooldownTurns = unit.turnaround;
+    unit.movesLeft = 0;
+    addLog(`${unit.callsign} RTB complete at ${bestTarget.name}. Crew rotation (${unit.turnaround}T).`, 'system');
+  } else {
+    addLog(`${unit.callsign} en route RTB toward ${bestTarget.name} (${hexDistance(unit.q, unit.r, bestTarget.q, bestTarget.r)} hexes out).`, 'info');
+  }
+
+  updateUI();
+  renderCanvas();
+}
+
+function engageTarget(unit) {
+  if (!unit || unit.torpedoes <= 0 || unit.cooldownTurns > 0 || state.gameOver) return;
+
+  const wpnRange = unit.category === 'AIR' ? 2 : 3;
+  const validDatums = state.datums.filter(d =>
+    d.confidence >= 70 && hexDistance(unit.q, unit.r, d.q, d.r) <= wpnRange
+  );
+
+  if (validDatums.length === 0) {
+    showToast(`NO HIGH-CONFIDENCE TRACK (>=70%) WITHIN WEAPON RANGE (${wpnRange} HEX)`);
+    return;
+  }
+
+  validDatums.sort((a, b) => b.confidence - a.confidence);
+  const targetDatum = validDatums[0];
+  unit.torpedoes--;
+
+  const weaponName = unit.type === 'SSN' ? 'Mk 48 ADCAP Heavyweight Torpedo' : 'Mk 54 Lightweight ASW Torpedo';
+  addLog(`WEAPONS AWAY! ${unit.callsign} launched ${weaponName} on Track at HEX ${targetDatum.q},${targetDatum.r} (CONF ${targetDatum.confidence}%).`, 'alert');
+
+  const actualDist = hexDistance(targetDatum.q, targetDatum.r, state.enemy.q, state.enemy.r);
+  if (targetDatum.isFalseContact || actualDist > targetDatum.radius) {
+    addLog(`TORPEDO RUN COLD: ${weaponName} detonated on biologic/false acoustic anomaly! No hostile hull struck.`, 'datum');
+    showToast('TORPEDO RUN COLD — FALSE CONTACT!');
+    state.datums = state.datums.filter(d => d.id !== targetDatum.id);
+  } else {
+    const hitChance = (targetDatum.confidence / 100) * (actualDist === 0 ? 0.92 : 0.65);
+    if (Math.random() < hitChance) {
+      state.enemy.hp -= 100;
+      state.score += 500;
+      addLog(`DIRECT HIT! Acoustic breakup confirmed at HEX ${state.enemy.q},${state.enemy.r}! Hostile submarine neutralized!`, 'firm');
+      endGame(true, `Hostile submarine localized and neutralized by ${unit.callsign} (${weaponName}).`);
+    } else {
+      state.enemy.evadingTurns = 4;
+      addLog(`NEAR MISS: Hostile submarine deployed acoustic countermeasures and evaded ${weaponName}!`, 'alert');
+      showToast('HOSTILE EVADED TORPEDO WITH COUNTERMEASURES!');
+    }
+  }
+
+  updateUI();
+  renderCanvas();
+}
+
+function runImmediateSensorCheck(srcQ, srcR, range, prob, sourceLabel, isActive = false) {
+  const distToEnemy = hexDistance(srcQ, srcR, state.enemy.q, state.enemy.r);
+  if (distToEnemy <= range) {
+    let effectiveProb = prob;
+    if (state.enemy.speedMode === 'CREEP' && !isActive) effectiveProb -= 0.22;
+    if (state.enemy.cavitating) effectiveProb += 0.25;
+    effectiveProb = Math.max(0.12, Math.min(0.98, effectiveProb));
+
+    if (Math.random() < effectiveProb) {
+      registerDetection(srcQ, srcR, state.enemy.q, state.enemy.r, sourceLabel, isActive, false);
+      return true;
+    }
+  }
+  return false;
+}
+
+function registerDetection(sensorQ, sensorR, trueQ, trueR, sourceLabel, isActive, isFalseContact) {
+  const dist = hexDistance(sensorQ, sensorR, trueQ, trueR);
+  let radius = isActive ? 0 : (dist <= 2 ? 0 : (dist <= 4 ? 1 : 2));
+  if (isFalseContact) radius = 1;
+
+  let datumQ = trueQ;
+  let datumR = trueR;
+  if (radius > 0) {
+    const neighbors = getHexNeighbors(trueQ, trueR).filter(h => !h.isLand);
+    if (neighbors.length > 0 && Math.random() < 0.65) {
+      const pick = neighbors[Math.floor(Math.random() * neighbors.length)];
+      datumQ = pick.q;
+      datumR = pick.r;
+    }
+  }
+
+  const baseConf = isActive ? 88 : (radius === 0 ? 78 : (radius === 1 ? 54 : 36));
+  const nearbyDatum = state.datums.find(d => hexDistance(d.q, d.r, datumQ, datumR) <= 2 && d.isFalseContact === isFalseContact);
+
+  if (nearbyDatum) {
+    nearbyDatum.q = Math.round((nearbyDatum.q + datumQ) / 2);
+    nearbyDatum.r = Math.round((nearbyDatum.r + datumR) / 2);
+    nearbyDatum.radius = Math.max(0, Math.min(nearbyDatum.radius, radius) - 1);
+    nearbyDatum.confidence = Math.min(99, nearbyDatum.confidence + (isActive ? 35 : 24));
+    nearbyDatum.age = 0;
+    nearbyDatum.source = sourceLabel;
+
+    if (nearbyDatum.confidence >= 80 && !isFalseContact) {
+      addLog(`FIRM TRACK ESTABLISHED: ${sourceLabel} correlated datum at HEX ${nearbyDatum.q},${nearbyDatum.r} (CONF ${nearbyDatum.confidence}%).`, 'firm');
+    } else {
+      addLog(`CONTACT CORRELATED: ${sourceLabel} tightened datum near HEX ${nearbyDatum.q},${nearbyDatum.r} (CONF ${nearbyDatum.confidence}%).`, 'datum');
+    }
+  } else {
+    state.datums.push({
+      id: `datum_${Date.now()}_${Math.random()}`,
+      q: datumQ,
+      r: datumR,
+      radius,
+      confidence: baseConf,
+      source: sourceLabel,
+      age: 0,
+      isFalseContact
+    });
+
+    state.bearingLines.push({
+      q1: sensorQ, r1: sensorR,
+      q2: datumQ, r2: datumR,
+      age: 0,
+      confidence: baseConf
+    });
+
+    if (baseConf >= 80 && !isFalseContact) {
+      addLog(`FIRM TRACK: ${sourceLabel} holds solid contact at HEX ${datumQ},${datumR} (CONF ${baseConf}%).`, 'firm');
+    } else {
+      addLog(`ACOUSTIC HIT: ${sourceLabel} reports transient near HEX ${datumQ},${datumR} (RAD ${radius}, CONF ${baseConf}%).`, 'datum');
+    }
+  }
+}
+
+function correlateAllDatums() {
+  if (state.datums.length < 2) {
+    showToast('NEED AT LEAST 2 OVERLAPPING DATUMS TO CORRELATE');
+    return;
+  }
+
+  let mergedCount = 0;
+  for (let i = 0; i < state.datums.length; i++) {
+    for (let j = i + 1; j < state.datums.length; j++) {
+      const a = state.datums[i];
+      const b = state.datums[j];
+      if (hexDistance(a.q, a.r, b.q, b.r) <= 3) {
+        a.q = Math.round((a.q + b.q) / 2);
+        a.r = Math.round((a.r + b.r) / 2);
+        a.radius = Math.max(0, Math.min(a.radius, b.radius) - 1);
+        a.confidence = Math.min(98, Math.max(a.confidence, b.confidence) + 18);
+        a.age = 0;
+        state.datums.splice(j, 1);
+        j--;
+        mergedCount++;
+      }
+    }
+  }
+
+  if (mergedCount > 0) {
+    addLog(`WATCHFLOOR FUSION: Correlated ${mergedCount} overlapping acoustic report(s) into tightened datum(s).`, 'system');
+    showToast(`FUSED ${mergedCount} OVERLAPPING DATUM(S)`);
+    updateUI();
+    renderCanvas();
+  } else {
+    showToast('NO OVERLAPPING DATUMS WITHIN CORRELATION RADIUS');
+  }
+}
+
+function isUnitIsolated(unit) {
+  const SUPPORT_RADIUS = 3;
+  return !state.units.some(other =>
+    other.id !== unit.id &&
+    other.cooldownTurns === 0 &&
+    (other.category === 'SURFACE' || other.category === 'SUBSURFACE') &&
+    hexDistance(unit.q, unit.r, other.q, other.r) <= SUPPORT_RADIUS
+  );
+}
+
+function enemyDetectsUnit(unit) {
+  if (unit.category === 'AIR' || unit.cooldownTurns > 0) return false;
+  const dist = hexDistance(state.enemy.q, state.enemy.r, unit.q, unit.r);
+  if (unit.category === 'SURFACE') {
+    const maxDet = unit.activePingedThisTurn ? 9 : 7;
+    if (dist > maxDet) return false;
+    const detProb = unit.activePingedThisTurn ? 0.95 : (unit.speedMode === 'CREEP' ? 0.65 : 0.85);
+    return Math.random() < detProb;
+  }
+  if (unit.category === 'SUBSURFACE') {
+    const maxDet = unit.speedMode === 'FLANK' ? 5 : 3;
+    if (dist > maxDet) return false;
+    const detProb = unit.speedMode === 'FLANK' ? 0.72 : (unit.speedMode === 'CRUISE' ? 0.45 : 0.25);
+    return Math.random() < detProb;
+  }
+  return false;
+}
+
+function handleUnitSunk(unit) {
+  state.units = state.units.filter(u => u.id !== unit.id);
+  if (state.selectedUnitId === unit.id) {
+    state.selectedUnitId = state.units[0]?.id || null;
+  }
+  if (unit.type === 'DDG') {
+    const lostEmbarked = state.embarkedHelos.filter(h => h.hostDdgId === unit.id);
+    if (lostEmbarked.length > 0) {
+      state.embarkedHelos = state.embarkedHelos.filter(h => h.hostDdgId !== unit.id);
+      addLog(`EMBARKED DETACHMENT LOST: ${lostEmbarked.map(h => h.callsign).join(', ')} went down with ${unit.callsign}.`, 'alert');
+    }
+    for (const u of state.units) {
+      if (u.type === 'HELO' && u.hostDdgId === unit.id) {
+        u.hostDdgId = null;
+        addLog(`FLIGHT DECK LOST: ${u.callsign} must divert to ${u.homeBase.name} for recovery.`, 'datum');
+      }
+    }
+  }
+}
+
+function resolveEnemyCounterAttack() {
+  if (state.difficulty !== 'HARD' || state.gameOver) return;
+
+  const ENEMY_TORPEDO_RANGE = 3;
+  const candidates = state.units.filter(u =>
+    (u.category === 'SURFACE' || u.category === 'SUBSURFACE') &&
+    u.cooldownTurns === 0 &&
+    hexDistance(state.enemy.q, state.enemy.r, u.q, u.r) <= ENEMY_TORPEDO_RANGE &&
+    isUnitIsolated(u) &&
+    enemyDetectsUnit(u)
+  );
+
+  if (candidates.length === 0) return;
+
+  candidates.sort((a, b) => {
+    const da = hexDistance(state.enemy.q, state.enemy.r, a.q, a.r);
+    const db = hexDistance(state.enemy.q, state.enemy.r, b.q, b.r);
+    if (da !== db) return da - db;
+    return (a.type === 'TAGOS' ? 0 : 1) - (b.type === 'TAGOS' ? 0 : 1);
+  });
+
+  const target = candidates[0];
+  const dist = hexDistance(state.enemy.q, state.enemy.r, target.q, target.r);
+
+  let probShot = state.enemy.evadingTurns > 0 ? 0.40 : 0.72;
+  if (dist === 1) probShot += 0.15;
+  if (target.type === 'TAGOS') probShot += 0.10;
+  probShot = Math.min(0.95, probShot);
+
+  if (Math.random() >= probShot) return;
+
+  state.enemy.evadingTurns = Math.max(state.enemy.evadingTurns, 2);
+  registerDetection(target.q, target.r, state.enemy.q, state.enemy.r, `TORPEDO TRANSIENT (${target.callsign})`, false, false);
+
+  let probHit = target.type === 'TAGOS' ? 0.68 : (target.category === 'SURFACE' ? 0.52 : 0.44);
+  if (dist === 1) probHit += 0.12;
+  if (target.speedMode === 'FLANK') probHit -= 0.12;
+  probHit = Math.max(0.20, Math.min(0.88, probHit));
+
+  if (Math.random() < probHit) {
+    state.score = Math.max(0, state.score - 150);
+    if (target.type === 'TAGOS' || target.damaged) {
+      addLog(`TORPEDO IMPACT! Isolated ${target.callsign} struck at HEX ${target.q},${target.r} and SUNK! (-150 PTS)`, 'alert');
+      showToast(`MAYDAY: ${target.callsign} SUNK BY HOSTILE TORPEDO!`);
+      handleUnitSunk(target);
+      if (state.units.length === 0) {
+        endGame(false, 'All deployed Task Force units were lost to hostile submarine counter-attacks.');
+      }
+    } else {
+      target.damaged = true;
+      target.movesLeft = Math.min(target.movesLeft, getEffectiveMoveRange(target));
+      addLog(`TORPEDO HIT! Isolated ${target.callsign} took heavy damage at HEX ${target.q},${target.r} (speed & sonar degraded, -150 PTS)!`, 'alert');
+      showToast(`WARNING: ${target.callsign} DAMAGED BY ENEMY TORPEDO!`);
+    }
+  } else {
+    addLog(`TORPEDO EVADED! Hostile submarine fired on isolated ${target.callsign} at HEX ${target.q},${target.r}, but torpedo missed!`, 'datum');
+    showToast(`${target.callsign} EVADED HOSTILE TORPEDO!`);
+  }
+}
+
+function stepEnemyAI() {
+  const sub = state.enemy;
+  sub.prevQ = sub.q;
+  sub.prevR = sub.r;
+
+  let nearestThreatDist = 99;
+  let threatQ = -1, threatR = -1;
+
+  for (const u of state.units) {
+    if (u.cooldownTurns > 0) continue;
+    const detectRange = u.category === 'SURFACE' ? 7 : (u.type === 'SSN' ? 3 : 1);
+    const d = hexDistance(sub.q, sub.r, u.q, u.r);
+    if (d <= detectRange && d < nearestThreatDist) {
+      nearestThreatDist = d;
+      threatQ = u.q;
+      threatR = u.r;
+    }
+  }
+
+  for (const b of state.sonobuoys) {
+    const d = hexDistance(sub.q, sub.r, b.q, b.r);
+    if (d <= 3 && d < nearestThreatDist) {
+      nearestThreatDist = d;
+      threatQ = b.q;
+      threatR = b.r;
+    }
+  }
+
+  let steps = 1;
+  if (sub.evadingTurns > 0) {
+    sub.evadingTurns--;
+    sub.speedMode = 'SPRINT';
+    sub.cavitating = true;
+    steps = 3;
+  } else if (nearestThreatDist <= 4) {
+    sub.speedMode = 'CREEP';
+    sub.cavitating = false;
+    steps = 1;
+  } else {
+    sub.speedMode = 'CRUISE';
+    sub.cavitating = false;
+    steps = 2;
+  }
+
+  if (state.missionMode === 'PATROL' && hexDistance(sub.q, sub.r, sub.targetQ, sub.targetR) <= 3) {
+    const patrolPoints = [
+      { q: 18, r: 19 }, { q: 14, r: 15 }, { q: 19, r: 8 }, { q: 26, r: 17 }
+    ];
+    const nextPt = patrolPoints[Math.floor(Math.random() * patrolPoints.length)];
+    sub.targetQ = nextPt.q;
+    sub.targetR = nextPt.r;
+  }
+
+  for (let s = 0; s < steps; s++) {
+    const neighbors = getHexNeighbors(sub.q, sub.r).filter(h => !h.isLand);
+    if (neighbors.length === 0) break;
+
+    let bestHex = neighbors[0];
+    let bestScore = -9999;
+
+    for (const cand of neighbors) {
+      let score = 0;
+      const distGoal = hexDistance(cand.q, cand.r, sub.targetQ, sub.targetR);
+      score -= distGoal * 2.5;
+
+      if (threatQ >= 0) {
+        const distThreat = hexDistance(cand.q, cand.r, threatQ, threatR);
+        score += distThreat * 4.5;
+      }
+
+      if (cand.depthZone === 'DEEP BASIN') score += 1.5;
+      score += (Math.random() * 2.2 - 1.1);
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestHex = cand;
+      }
+    }
+
+    sub.q = bestHex.q;
+    sub.r = bestHex.r;
+  }
+}
+
+function executeTurn() {
+  if (state.gameOver) return;
+
+  state.datums.forEach(d => {
+    d.age++;
+    d.confidence = Math.max(15, d.confidence - 14);
+    if (d.age >= 2) d.radius = Math.min(3, d.radius + 1);
+  });
+  state.datums = state.datums.filter(d => d.age <= 3);
+
+  state.bearingLines.forEach(l => l.age++);
+  state.bearingLines = state.bearingLines.filter(l => l.age <= 2);
+
+  state.sonobuoys.forEach(b => b.life--);
+  const expiredBuoys = state.sonobuoys.filter(b => b.life <= 0);
+  if (expiredBuoys.length > 0) {
+    addLog(`${expiredBuoys.length} sonobuoy field(s) reached battery depletion and scuttled.`, 'info');
+  }
+  state.sonobuoys = state.sonobuoys.filter(b => b.life > 0);
+
+  stepEnemyAI();
+
+  if (state.missionMode === 'NORFOLK' && hexDistance(state.enemy.q, state.enemy.r, 4, 19) <= 1) {
+    endGame(false, 'Hostile submarine penetrated Norfolk Harbor defensive perimeter undetected/unstopped.');
+    return;
+  }
+
+  resolveEnemyCounterAttack();
+  if (state.gameOver) return;
+
+  for (const emb of state.embarkedHelos) {
+    if (emb.cooldownTurns > 0) {
+      emb.cooldownTurns--;
+      if (emb.cooldownTurns === 0) {
+        const host = state.units.find(u => u.id === emb.hostDdgId);
+        addLog(`${emb.callsign} flight-deck turnaround complete aboard ${host ? host.callsign : 'DDG'} — READY TO LAUNCH.`, 'system');
+      }
+    }
+  }
+
+  const deployedSnapshot = [...state.units];
+  for (const unit of deployedSnapshot) {
+    if (!state.units.some(u => u.id === unit.id)) continue;
+    unit.activePingedThisTurn = false;
+
+    if (unit.cooldownTurns > 0) {
+      unit.cooldownTurns--;
+      if (unit.cooldownTurns === 0) {
+        unit.movesLeft = getEffectiveMoveRange(unit);
+        addLog(`${unit.callsign} completed crew rotation & refueling — READY FOR TASKING at ${unit.homeBase.name}.`, 'system');
+      }
+      continue;
+    }
+
+    const fuelBurn = unit.speedMode === 'FLANK' ? 2 : 1;
+    unit.fuel = Math.max(0, unit.fuel - fuelBurn);
+
+    if (unit.fuel === 0 && unit.category === 'AIR') {
+      if (unit.type === 'HELO') {
+        const parentDdg = state.units.find(u => u.id === unit.hostDdgId);
+        if (parentDdg) {
+          recoverHeloToDdg(unit, parentDdg);
+          const reEmbarked = state.embarkedHelos.find(h => h.id === unit.id);
+          if (reEmbarked) reEmbarked.cooldownTurns += 1;
+          addLog(`BINGO FUEL ALERT: ${unit.callsign} recovered aboard ${parentDdg.callsign} (+1T turnaround penalty).`, 'alert');
+          continue;
+        }
+      }
+      unit.q = unit.homeBase.q;
+      unit.r = unit.homeBase.r;
+      unit.fuel = unit.maxFuel;
+      unit.sonobuoys = unit.maxSonobuoys;
+      unit.cooldownTurns = unit.turnaround + 1;
+      unit.movesLeft = 0;
+      addLog(`BINGO FUEL ALERT: ${unit.callsign} executed emergency RTB to ${unit.homeBase.name} (+1T turnaround penalty).`, 'alert');
+      continue;
+    }
+
+    unit.movesLeft = getEffectiveMoveRange(unit);
+
+    const stats = getEffectiveSensorStats(unit);
+    runImmediateSensorCheck(unit.q, unit.r, stats.range, stats.prob, unit.callsign, false);
+
+    if (Math.random() < 0.08) {
+      const nearbyWater = getHexNeighbors(unit.q, unit.r).filter(h => !h.isLand);
+      if (nearbyWater.length > 0) {
+        const fcHex = nearbyWater[Math.floor(Math.random() * nearbyWater.length)];
+        const label = fcHex.isShippingLane ? `${unit.callsign} (MERCHANT TRANSIENT?)` : `${unit.callsign} (BIOLOGIC/WHALE?)`;
+        registerDetection(unit.q, unit.r, fcHex.q, fcHex.r, label, false, true);
+      }
+    }
+  }
+
+  for (const buoy of state.sonobuoys) {
+    runImmediateSensorCheck(buoy.q, buoy.r, 2, 0.68, `${buoy.ownerCallsign} BUOY`, false);
+  }
+
+  const firmTrack = state.datums.find(d => !d.isFalseContact && d.confidence >= 80);
+  if (firmTrack) {
+    state.score += 100;
+    addLog(`TRACKING SCORE +100 PTS: Continuous Firm Track maintained on hostile submarine.`, 'firm');
+  } else {
+    const partialTrack = state.datums.find(d => !d.isFalseContact && d.confidence >= 50);
+    if (partialTrack) {
+      state.score += 35;
+    }
+  }
+
+  state.turn++;
+  if (state.turn > state.maxTurns) {
+    const won = state.score >= 400;
+    endGame(
+      won,
+      won
+        ? `36-turn watch completed with ${state.score} Tracking Points — hostile submarine deterred and tracked across AO.`
+        : `36-turn watch expired with insufficient tracking score (${state.score} / 400 PTS required).`
+    );
+    return;
+  }
+
+  updateUI();
+  renderCanvas();
+}
+
+function endGame(victory, summaryText) {
+  state.gameOver = true;
+  state.debugReveal = true;
+  updateUI();
+  renderCanvas();
+
+  const modal = document.getElementById('aarModal');
+  const title = document.getElementById('aarTitle');
+  const body = document.getElementById('aarBody');
+
+  title.textContent = victory ? 'MISSION ACCOMPLISHED // WATCH REPORT' : 'MISSION FAILED // WATCH REPORT';
+  title.style.color = victory ? 'var(--emerald)' : 'var(--red)';
+
+  body.innerHTML = `
+    <p style="color:var(--text-main); margin-bottom:12px;">${summaryText}</p>
+    <div style="background:#060b12; border:1px solid var(--border-dim); border-radius:6px; padding:12px;">
+      <div>DIFFICULTY POSTURE: <strong style="color:var(--cyan);">${state.difficulty}</strong></div>
+      <div>FINAL TRACKING SCORE: <strong style="color:var(--emerald);">${state.score} PTS</strong></div>
+      <div>ELAPSED WATCH TURNS: <strong>${Math.min(state.turn, state.maxTurns)} / ${state.maxTurns}</strong></div>
+      <div>HOSTILE FINAL POSITION: <strong style="color:var(--red);">HEX ${state.enemy.q},${state.enemy.r}</strong></div>
+      <div>HOSTILE STATUS: <strong>${state.enemy.hp <= 0 ? 'NEUTRALIZED' : 'AT LARGE'}</strong></div>
+    </div>
+  `;
+  modal.style.display = 'flex';
+}
+
+function updateUI() {
+  document.getElementById('hudTurn').textContent = `${String(state.turn).padStart(2, '0')} / ${state.maxTurns}`;
+  document.getElementById('hudScore').textContent = `${state.score} PTS`;
+
+  const bestDatum = state.datums.reduce((max, d) => (!d.isFalseContact && d.confidence > max ? d.confidence : max), 0);
+  const confEl = document.getElementById('hudConfidence');
+  if (bestDatum >= 80) {
+    confEl.textContent = `FIRM (${bestDatum}%)`;
+    confEl.className = 'metric-val emerald';
+  } else if (bestDatum > 0) {
+    confEl.textContent = `DATUM (${bestDatum}%)`;
+    confEl.className = 'metric-val amber';
+  } else {
+    confEl.textContent = 'NO CONTACT';
+    confEl.className = 'metric-val';
+  }
+
+  const rosterEl = document.getElementById('rosterList');
+  rosterEl.innerHTML = '';
+  document.getElementById('assetCountLabel').textContent = `${state.units.length} DEPLOYED (${state.embarkedHelos.length} EMB HELO)`;
+
+  for (const u of state.units) {
+    const item = document.createElement('div');
+    const isSelected = u.id === state.selectedUnitId;
+    item.className = `roster-item ${isSelected ? 'selected' : ''} ${u.cooldownTurns > 0 ? 'cooldown' : ''}`;
+
+    const badgeClass = u.category === 'AIR' ? 'air' : (u.category === 'SUBSURFACE' ? 'sub' : '');
+    let extraTag = '';
+    if (u.type === 'DDG') {
+      const emb = getEmbarkedHelosForDdg(u.id);
+      const readyCount = emb.filter(h => h.cooldownTurns === 0).length;
+      if (emb.length > 0) {
+        extraTag = ` <span style="color:var(--cyan); font-size:9px;">[${readyCount}/${emb.length} HELO]</span>`;
+      }
+    }
+    if (u.damaged) {
+      extraTag += ` <span style="color:var(--red); font-size:9px;">[DMG]</span>`;
+    }
+
+    const statusText = u.cooldownTurns > 0
+      ? `ROTATION (${u.cooldownTurns}T)`
+      : `MOV ${u.movesLeft} | FUEL ${u.fuel}`;
+
+    item.innerHTML = `
+      <div style="display:flex; align-items:center; gap:7px; min-width:0;">
+        <span class="unit-badge ${badgeClass}">${u.type}</span>
+        <span style="font-weight:600; color:#f1f5f9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${u.callsign}</span>
+        ${extraTag}
+      </div>
+      <span style="font-size:10px; flex-shrink:0; color:${u.cooldownTurns > 0 ? 'var(--amber)' : 'var(--text-dim)'};">${statusText}</span>
+    `;
+    item.addEventListener('click', () => {
+      state.selectedUnitId = u.id;
+      updateUI();
+      renderCanvas();
+    });
+    rosterEl.appendChild(item);
+  }
+
+  const unit = getSelectedUnit();
+  const inspectorEl = document.getElementById('unitInspector');
+  const callsignLabel = document.getElementById('selectedUnitCallsign');
+
+  if (!unit) {
+    callsignLabel.textContent = 'NONE SELECTED';
+    inspectorEl.innerHTML = `<div style="color:var(--text-dim); text-align:center; padding:12px 0;">Select a unit to view sensor metrics and issue orders.</div>`;
+    return;
+  }
+
+  callsignLabel.textContent = unit.callsign;
+  const stats = getEffectiveSensorStats(unit);
+  const hex = state.hexMap.get(hexKey(unit.q, unit.r));
+
+  if (unit.cooldownTurns > 0) {
+    inspectorEl.innerHTML = `
+      <div style="color:var(--amber); font-weight:700;">ON DECK // CREW ROTATION &amp; REARM</div>
+      <div style="color:var(--text-dim); font-size:11px;">
+        Stationed at ${unit.homeBase.name}. Ready for relaunch in <strong>${unit.cooldownTurns} turn(s)</strong>.
+      </div>
+    `;
+    return;
+  }
+
+  let embarkedInfoHtml = '';
+  let canLaunchHelo = false;
+  let readyHeloCount = 0;
+  let totalHeloCount = 0;
+
+  if (unit.type === 'DDG') {
+    const emb = getEmbarkedHelosForDdg(unit.id);
+    totalHeloCount = emb.length;
+    readyHeloCount = emb.filter(h => h.cooldownTurns === 0).length;
+    canLaunchHelo = readyHeloCount > 0;
+    if (totalHeloCount > 0) {
+      const statusSummary = emb.map(h =>
+        h.cooldownTurns > 0 ? `${h.callsign} (${h.cooldownTurns}T rot)` : `${h.callsign} (READY)`
+      ).join(', ');
+      embarkedInfoHtml = `<div style="font-size:10px; color:var(--cyan);">EMBARKED: ${statusSummary}</div>`;
+    }
+  } else if (unit.type === 'HELO') {
+    const parentDdg = state.units.find(u => u.id === unit.hostDdgId);
+    embarkedInfoHtml = `<div style="font-size:10px; color:var(--cyan);">PARENT DDG: ${parentDdg ? `${parentDdg.callsign} @ HEX ${parentDdg.q},${parentDdg.r}` : `DIVERT TO ${unit.homeBase.name}`}</div>`;
+  }
+
+  let isolationWarningHtml = '';
+  if (state.difficulty === 'HARD' && (unit.category === 'SURFACE' || unit.category === 'SUBSURFACE')) {
+    const isolated = isUnitIsolated(unit);
+    isolationWarningHtml = `<div style="font-size:10px; color:${isolated ? 'var(--amber)' : 'var(--emerald)'};">
+      ESCORT STATUS: ${isolated ? 'ISOLATED (VULNERABLE IF DETECTED)' : 'SUPPORTED (WITHIN 3 HEX)'}
+    </div>`;
+  }
+
+  const effMaxSpd = Math.max(1, unit.maxSpeed - (unit.damaged ? 1 : 0));
+
+  inspectorEl.innerHTML = `
+    <div style="display:flex; justify-content:space-between; color:var(--text-dim); font-size:10px;">
+      <span>POS: HEX ${unit.q},${unit.r} (${hex ? hex.depthZone : '--'}) ${unit.damaged ? '<strong style="color:var(--red);">[DAMAGED]</strong>' : ''}</span>
+      <span>MOVES LEFT: <strong style="color:var(--cyan);">${unit.movesLeft}</strong></span>
+    </div>
+    ${embarkedInfoHtml}
+    ${isolationWarningHtml}
+
+    <div class="stat-grid">
+      <div class="stat-cell">
+        <span class="lbl">SONAR RNG</span>
+        <span class="val" style="color:var(--teal);">${stats.range} HEX</span>
+      </div>
+      <div class="stat-cell">
+        <span class="lbl">DET PROB</span>
+        <span class="val" style="color:var(--emerald);">${Math.round(stats.prob * 100)}%</span>
+      </div>
+      <div class="stat-cell">
+        <span class="lbl">ENDURANCE</span>
+        <span class="val" style="color:${unit.fuel <= 3 ? 'var(--red)' : 'var(--text-main)'};">${unit.fuel}/${unit.maxFuel}T</span>
+      </div>
+    </div>
+
+    <div>
+      <div style="font-size:9px; color:var(--text-dim); margin-bottom:4px;">THROTTLE / ACOUSTIC POSTURE</div>
+      <div class="speed-selector">
+        <button type="button" class="speed-btn ${unit.speedMode === 'CREEP' ? 'active' : ''}" data-speed="CREEP">CREEP (1)</button>
+        <button type="button" class="speed-btn ${unit.speedMode === 'CRUISE' ? 'active' : ''}" data-speed="CRUISE">CRUISE (${Math.max(1, effMaxSpd - 1)})</button>
+        <button type="button" class="speed-btn ${unit.speedMode === 'FLANK' ? 'active' : ''}" data-speed="FLANK">FLANK (${effMaxSpd})</button>
+      </div>
+    </div>
+
+    <div class="action-grid">
+      ${unit.type === 'DDG' && totalHeloCount > 0 ? `
+        <button type="button" class="btn btn-primary" id="actLaunchHelo" ${!canLaunchHelo ? 'disabled' : ''}>
+          LAUNCH HELO (${readyHeloCount}/${totalHeloCount})
+        </button>
+      ` : ''}
+      ${unit.maxSonobuoys > 0 ? `
+        <button type="button" class="btn" id="actBuoy" ${unit.sonobuoys <= 0 ? 'disabled' : ''}>
+          DROP BUOY (${unit.sonobuoys})
+        </button>
+      ` : ''}
+      ${unit.type === 'DDG' ? `
+        <button type="button" class="btn btn-amber" id="actPing" ${unit.activePingedThisTurn ? 'disabled' : ''}>
+          ${unit.activePingedThisTurn ? 'PINGED' : 'ACTIVE PING'}
+        </button>
+      ` : ''}
+      ${unit.category === 'AIR' ? `
+        <button type="button" class="btn" id="actRTB" ${unit.movesLeft <= 0 ? 'disabled' : ''}>
+          ${unit.type === 'HELO' && state.units.some(u => u.id === unit.hostDdgId) ? 'RTB TO DDG' : 'RTB REFUEL'}
+        </button>
+      ` : ''}
+      ${unit.torpedoes > 0 ? `
+        <button type="button" class="btn btn-danger" id="actEngage">
+          ENGAGE (${unit.torpedoes})
+        </button>
+      ` : ''}
+    </div>
+  `;
+
+  inspectorEl.querySelectorAll('.speed-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const oldMax = getEffectiveMoveRange(unit);
+      unit.speedMode = btn.dataset.speed;
+      const newMax = getEffectiveMoveRange(unit);
+      if (unit.movesLeft === oldMax) {
+        unit.movesLeft = newMax;
+      } else {
+        unit.movesLeft = Math.min(unit.movesLeft, newMax);
+      }
+      updateUI();
+      renderCanvas();
+    });
+  });
+
+  document.getElementById('actLaunchHelo')?.addEventListener('click', () => launchHeloFromDdg(unit));
+  document.getElementById('actBuoy')?.addEventListener('click', () => deploySonobuoy(unit));
+  document.getElementById('actPing')?.addEventListener('click', () => triggerActivePing(unit));
+  document.getElementById('actRTB')?.addEventListener('click', () => orderRTB(unit));
+  document.getElementById('actEngage')?.addEventListener('click', () => engageTarget(unit));
+}
+
+const canvas = document.getElementById('tacticalMap');
+const ctx = canvas.getContext('2d');
+let hexRadius = 18;
+let originX = 24;
+let originY = 24;
+
+function resizeCanvas() {
+  const container = document.getElementById('mapContainer');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = container.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const padX = 18;
+  const padY = 30;
+  const availW = Math.max(120, rect.width - padX * 2);
+  const availH = Math.max(120, rect.height - padY * 2);
+
+  const rByW = availW / (Math.sqrt(3) * (GRID_COLS + 0.5));
+  const rByH = availH / (1.5 * GRID_ROWS + 0.5);
+  hexRadius = Math.max(8, Math.min(rByW, rByH)) * state.zoom;
+
+  const gridPixelW = Math.sqrt(3) * hexRadius * (GRID_COLS + 0.5);
+  const gridPixelH = hexRadius * (1.5 * GRID_ROWS + 0.5);
+  originX = (rect.width - gridPixelW) / 2 + hexRadius * 0.9 + state.panX;
+  originY = (rect.height - gridPixelH) / 2 + hexRadius * 0.9 + state.panY;
+
+  renderCanvas();
+}
+
+function hexToPixel(q, r) {
+  const x = originX + Math.sqrt(3) * hexRadius * (q + 0.5 * (r & 1));
+  const y = originY + 1.5 * hexRadius * r;
+  return { x, y };
+}
+
+function pixelToHex(px, py) {
+  let closest = null;
+  let minD = Infinity;
+  for (const h of state.hexes) {
+    const pt = hexToPixel(h.q, h.r);
+    const d = Math.hypot(px - pt.x, py - pt.y);
+    if (d < hexRadius * 0.98 && d < minD) {
+      minD = d;
+      closest = h;
+    }
+  }
+  return closest;
+}
+
+function drawHexPath(cx, cy, radius) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const angle = (Math.PI / 180) * (60 * i - 30);
+    const vx = cx + radius * Math.cos(angle);
+    const vy = cy + radius * Math.sin(angle);
+    if (i === 0) ctx.moveTo(vx, vy);
+    else ctx.lineTo(vx, vy);
+  }
+  ctx.closePath();
+}
+
+function renderCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  const w = rect.width;
+  const h = rect.height;
+
+  const bgGrad = ctx.createRadialGradient(w * 0.65, h * 0.5, 40, w * 0.5, h * 0.5, w * 0.8);
+  bgGrad.addColorStop(0, '#091524');
+  bgGrad.addColorStop(1, '#040911');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.05)';
+  ctx.lineWidth = 1;
+  for (let gx = 60; gx < w; gx += 120) {
+    ctx.beginPath();
+    ctx.moveTo(gx, 0);
+    ctx.lineTo(gx, h);
+    ctx.stroke();
+  }
+  for (let gy = 60; gy < h; gy += 120) {
+    ctx.beginPath();
+    ctx.moveTo(0, gy);
+    ctx.lineTo(w, gy);
+    ctx.stroke();
+  }
+
+  const selectedUnit = getSelectedUnit();
+
+  for (const cell of state.hexes) {
+    const { x, y } = hexToPixel(cell.q, cell.r);
+    drawHexPath(x, y, hexRadius - 0.8);
+
+    if (cell.isLand) {
+      ctx.fillStyle = '#0c1622';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(45, 212, 191, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    } else {
+      if (state.showBathymetry) {
+        if (cell.depthZone === 'DEEP BASIN') ctx.fillStyle = 'rgba(14, 116, 144, 0.16)';
+        else if (cell.depthZone === 'SHELF BREAK') ctx.fillStyle = 'rgba(45, 212, 191, 0.10)';
+        else ctx.fillStyle = 'rgba(56, 189, 248, 0.04)';
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      if (state.showMove && selectedUnit && selectedUnit.cooldownTurns === 0 && selectedUnit.movesLeft > 0) {
+        const d = hexDistance(selectedUnit.q, selectedUnit.r, cell.q, cell.r);
+        if (d > 0 && d <= selectedUnit.movesLeft) {
+          drawHexPath(x, y, hexRadius - 2);
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  const mapW = Math.sqrt(3) * hexRadius * GRID_COLS;
+  const mapH = 1.5 * hexRadius * GRID_ROWS;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(45, 212, 191, 0.45)';
+  ctx.lineWidth = 1.8;
+  ctx.shadowColor = 'rgba(45, 212, 191, 0.35)';
+  ctx.shadowBlur = 8;
+  for (const poly of COASTLINE_POLYS) {
+    ctx.beginPath();
+    poly.forEach(([nx, ny], idx) => {
+      const px = originX - hexRadius * 0.5 + nx * mapW;
+      const py = originY - hexRadius * 0.5 + ny * mapH;
+      if (idx === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.font = '600 9px "JetBrains Mono", monospace';
+  ctx.fillStyle = 'rgba(127, 149, 176, 0.52)';
+  ctx.fillText('CAPE COD', originX + mapW * 0.33, originY + mapH * 0.30);
+  ctx.fillText('NY BIGHT', originX + mapW * 0.14, originY + mapH * 0.48);
+  ctx.fillText('CHESAPEAKE', originX + mapW * 0.02, originY + mapH * 0.81);
+  ctx.fillText('CONTINENTAL SHELF BREAK', originX + mapW * 0.34, originY + mapH * 0.65);
+  ctx.fillText('WESTERN NORTH ATLANTIC BASIN', originX + mapW * 0.56, originY + mapH * 0.52);
+  ctx.fillText('GRAND BANKS APPROACH', originX + mapW * 0.72, originY + mapH * 0.18);
+
+  for (const base of BASES) {
+    const { x, y } = hexToPixel(base.q, base.r);
+    if (base.isObjective) {
+      ctx.beginPath();
+      ctx.arc(x, y, hexRadius * 1.45, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.65)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.fillStyle = base.isObjective ? '#ef4444' : '#38bdf8';
+    ctx.fillRect(x - 4, y - 4, 8, 8);
+    ctx.font = '700 9px "JetBrains Mono", monospace';
+    ctx.fillText(base.name, x - 24, y + hexRadius * 0.85);
+  }
+
+  if (state.showRings) {
+    for (const u of state.units) {
+      if (u.cooldownTurns > 0) continue;
+      const { x, y } = hexToPixel(u.q, u.r);
+      const stats = getEffectiveSensorStats(u);
+      const isSel = selectedUnit && u.id === selectedUnit.id;
+      const ringPx = stats.range * Math.sqrt(3) * hexRadius;
+
+      ctx.beginPath();
+      ctx.arc(x, y, ringPx, 0, Math.PI * 2);
+      ctx.strokeStyle = isSel ? 'rgba(56, 189, 248, 0.45)' : 'rgba(56, 189, 248, 0.14)';
+      ctx.lineWidth = isSel ? 1.5 : 1;
+      ctx.setLineDash([5, 5]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  for (const buoy of state.sonobuoys) {
+    const { x, y } = hexToPixel(buoy.q, buoy.r);
+    ctx.beginPath();
+    ctx.arc(x, y, 2 * Math.sqrt(3) * hexRadius, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.30)';
+    ctx.setLineDash([2, 3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fill();
+    ctx.font = '8px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#bae6fd';
+    ctx.fillText(`BUOY(${buoy.life}T)`, x - 18, y - 7);
+  }
+
+  for (const lob of state.bearingLines) {
+    const p1 = hexToPixel(lob.q1, lob.r1);
+    const p2 = hexToPixel(lob.q2, lob.r2);
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  for (const d of state.datums) {
+    const { x, y } = hexToPixel(d.q, d.r);
+    const isFirm = d.confidence >= 80;
+    const radPx = (d.radius + 0.55) * hexRadius * 1.4;
+
+    ctx.beginPath();
+    ctx.arc(x, y, radPx, 0, Math.PI * 2);
+    ctx.fillStyle = isFirm ? 'rgba(239, 68, 68, 0.16)' : 'rgba(245, 158, 11, 0.12)';
+    ctx.fill();
+    ctx.strokeStyle = isFirm ? '#ef4444' : '#f59e0b';
+    ctx.lineWidth = isFirm ? 2 : 1.5;
+    if (!isFirm) ctx.setLineDash([5, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (isFirm) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.PI / 4);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-7, -7, 14, 14);
+      ctx.restore();
+    }
+
+    ctx.font = '700 10px "JetBrains Mono", monospace';
+    ctx.fillStyle = isFirm ? '#fca5a5' : '#fcd34d';
+    ctx.fillText(`${isFirm ? 'FIRM TRACK' : 'DATUM'} ${d.confidence}%`, x - 30, y - radPx - 5);
+  }
+
+  if (state.debugReveal || state.gameOver) {
+    const { x, y } = hexToPixel(state.enemy.q, state.enemy.r);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 12, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(-3, -8, 5, 5);
+    ctx.font = '700 10px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#f87171';
+    ctx.fillText(`HOSTILE SSN [${state.enemy.speedMode}]`, -42, 18);
+    ctx.restore();
+  }
+
+  for (const u of state.units) {
+    if (u.cooldownTurns > 0) continue;
+    const { x, y } = hexToPixel(u.q, u.r);
+    const isSelected = selectedUnit && u.id === selectedUnit.id;
+
+    if (isSelected) {
+      ctx.beginPath();
+      ctx.arc(x, y, 16, 0, Math.PI * 2);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    if (u.category === 'SURFACE') {
+      ctx.fillStyle = u.type === 'TAGOS' ? '#2dd4bf' : '#10b981';
+      ctx.beginPath();
+      ctx.arc(0, 0, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = u.damaged ? '#ef4444' : '#042f2e';
+      ctx.lineWidth = u.damaged ? 2 : 1.5;
+      ctx.stroke();
+    } else if (u.category === 'SUBSURFACE') {
+      ctx.fillStyle = '#a855f7';
+      ctx.beginPath();
+      ctx.arc(0, -2, 9, 0, Math.PI, false);
+      ctx.closePath();
+      ctx.fill();
+      if (u.damaged) {
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    } else {
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-8, 4);
+      ctx.lineTo(0, -7);
+      ctx.lineTo(8, 4);
+      ctx.stroke();
+    }
+
+    ctx.font = '700 9px "JetBrains Mono", monospace';
+    ctx.fillStyle = u.damaged ? '#fca5a5' : '#e2e8f0';
+    ctx.fillText(u.callsign.split(' ').pop(), -14, 18);
+    ctx.restore();
+  }
+}
+
+let isPanning = false;
+let didDrag = false;
+let panStartX = 0;
+let panStartY = 0;
+
+canvas.addEventListener('mousedown', (e) => {
+  if (e.button === 1 || e.button === 2 || e.shiftKey) {
+    isPanning = true;
+    didDrag = false;
+    panStartX = e.clientX - state.panX;
+    panStartY = e.clientY - state.panY;
+    canvas.style.cursor = 'grabbing';
+  }
+});
+
+window.addEventListener('mousemove', (e) => {
+  if (isPanning) {
+    didDrag = true;
+    state.panX = e.clientX - panStartX;
+    state.panY = e.clientY - panStartY;
+    resizeCanvas();
+  }
+});
+
+window.addEventListener('mouseup', () => {
+  if (isPanning) {
+    isPanning = false;
+    canvas.style.cursor = 'crosshair';
+  }
+});
+
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const delta = e.deltaY < 0 ? 0.14 : -0.14;
+  state.zoom = Math.max(0.85, Math.min(2.2, state.zoom + delta));
+  resizeCanvas();
+}, { passive: false });
+
+let touchMode = null;
+let pinchStartDist = 0;
+let pinchStartZoom = 1;
+
+function getTouchDist(t1, t2) {
+  return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+}
+
+canvas.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 2) {
+    touchMode = 'PINCH';
+    didDrag = true;
+    pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+    pinchStartZoom = state.zoom;
+  } else if (e.touches.length === 1) {
+    touchMode = 'PAN';
+    didDrag = false;
+    panStartX = e.touches[0].clientX - state.panX;
+    panStartY = e.touches[0].clientY - state.panY;
+  }
+}, { passive: true });
+
+canvas.addEventListener('touchmove', (e) => {
+  if (touchMode === 'PINCH' && e.touches.length === 2) {
+    e.preventDefault();
+    const d = getTouchDist(e.touches[0], e.touches[1]);
+    if (pinchStartDist > 0) {
+      state.zoom = Math.max(0.85, Math.min(2.2, pinchStartZoom * (d / pinchStartDist)));
+      resizeCanvas();
+    }
+  } else if (touchMode === 'PAN' && e.touches.length === 1) {
+    const dx = Math.abs(e.touches[0].clientX - panStartX - state.panX);
+    const dy = Math.abs(e.touches[0].clientY - panStartY - state.panY);
+    if (dx > 6 || dy > 6) {
+      e.preventDefault();
+      didDrag = true;
+      state.panX = e.touches[0].clientX - panStartX;
+      state.panY = e.touches[0].clientY - panStartY;
+      resizeCanvas();
+    }
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchend', () => {
+  touchMode = null;
+});
+
+function handleMapSelectAt(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const px = clientX - rect.left;
+  const py = clientY - rect.top;
+  const clickedHex = pixelToHex(px, py);
+  if (!clickedHex) return;
+
+  const selected = getSelectedUnit();
+  if (selected && selected.type === 'HELO' && selected.cooldownTurns === 0) {
+    const parentDdgHere = state.units.find(u => u.id === selected.hostDdgId && u.q === clickedHex.q && u.r === clickedHex.r);
+    if (parentDdgHere && hexDistance(selected.q, selected.r, clickedHex.q, clickedHex.r) <= selected.movesLeft) {
+      moveUnitTo(selected, clickedHex);
+      return;
+    }
+  }
+
+  const unitOnHex = state.units.find(u => u.cooldownTurns === 0 && u.q === clickedHex.q && u.r === clickedHex.r);
+  if (unitOnHex) {
+    state.selectedUnitId = unitOnHex.id;
+    updateUI();
+    renderCanvas();
+    return;
+  }
+
+  if (selected) {
+    moveUnitTo(selected, clickedHex);
+  }
+}
+
+canvas.addEventListener('click', (e) => {
+  if (didDrag) {
+    didDrag = false;
+    return;
+  }
+  handleMapSelectAt(e.clientX, e.clientY);
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const hex = pixelToHex(e.clientX - rect.left, e.clientY - rect.top);
+  const label = document.getElementById('hoverCoords');
+  if (hex) {
+    label.textContent = `HEX: ${String(hex.q).padStart(2, '0')},${String(hex.r).padStart(2, '0')} | ${hex.depthZone}`;
+  } else {
+    label.textContent = 'HEX: --,-- | DEPTH: --';
+  }
+});
+
+document.getElementById('btnEndTurn').addEventListener('click', executeTurn);
+document.getElementById('btnCorrelate').addEventListener('click', correlateAllDatums);
+
+document.getElementById('toggleRings').addEventListener('click', (e) => {
+  state.showRings = !state.showRings;
+  e.target.textContent = `SENSOR RINGS: ${state.showRings ? 'ON' : 'OFF'}`;
+  e.target.classList.toggle('active', state.showRings);
+  renderCanvas();
+});
+
+document.getElementById('toggleMove').addEventListener('click', (e) => {
+  state.showMove = !state.showMove;
+  e.target.textContent = `MOVE GRID: ${state.showMove ? 'ON' : 'OFF'}`;
+  e.target.classList.toggle('active', state.showMove);
+  renderCanvas();
+});
+
+document.getElementById('toggleBathymetry').addEventListener('click', (e) => {
+  state.showBathymetry = !state.showBathymetry;
+  e.target.textContent = `BATHYMETRY: ${state.showBathymetry ? 'ON' : 'OFF'}`;
+  e.target.classList.toggle('active', state.showBathymetry);
+  renderCanvas();
+});
+
+document.getElementById('toggleDebug').addEventListener('click', (e) => {
+  state.debugReveal = !state.debugReveal;
+  e.target.textContent = `WATCH OFFICER REVEAL: ${state.debugReveal ? 'ON' : 'OFF'}`;
+  renderCanvas();
+});
+
+document.getElementById('btnNewMission').addEventListener('click', () => {
+  renderSetupModal();
+  document.getElementById('setupModal').style.display = 'flex';
+});
+
+document.getElementById('btnRestartAAR').addEventListener('click', () => {
+  document.getElementById('aarModal').style.display = 'none';
+  renderSetupModal();
+  document.getElementById('setupModal').style.display = 'flex';
+});
+
+document.getElementById('modeNorfolk').addEventListener('click', (e) => {
+  state.missionMode = 'NORFOLK';
+  e.target.classList.add('active');
+  document.getElementById('modePatrol').classList.remove('active');
+});
+
+document.getElementById('modePatrol').addEventListener('click', (e) => {
+  state.missionMode = 'PATROL';
+  e.target.classList.add('active');
+  document.getElementById('modeNorfolk').classList.remove('active');
+});
+
+function setDifficulty(level) {
+  state.difficulty = level;
+  syncDifficultyButtons();
+}
+
+document.getElementById('diffEasy').addEventListener('click', () => setDifficulty('EASY'));
+document.getElementById('diffMedium').addEventListener('click', () => setDifficulty('MEDIUM'));
+document.getElementById('diffHard').addEventListener('click', () => setDifficulty('HARD'));
+
+document.getElementById('btnRandomForce').addEventListener('click', randomizeTaskForce);
+document.getElementById('btnClearForce').addEventListener('click', () => {
+  state.draftCounts = { DDG: 0, TAGOS: 0, SSN: 0, HELO: 0, P8: 0 };
+  renderSetupModal();
+});
+document.getElementById('btnLaunchWatch').addEventListener('click', startMission);
+
+window.addEventListener('resize', resizeCanvas);
+
+window.addEventListener('DOMContentLoaded', () => {
+  buildHexGrid();
+  renderSetupModal();
+  resizeCanvas();
+});
+  const SoundFX = (() => {
+  let ctx = null;
+  let muted = false;
+
+  function ensureContext() {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (ctx.state === 'suspended') {
+      ctx.resume();
+    }
+  }
+
+  function ping(freq = 920, echoDelay = 0.35) {
+    if (muted) return;
+    ensureContext();
+    const now = ctx.currentTime;
+
+    // Primary sonar ping
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.96, now + 0.45);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.25, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.52);
+
+    // Optional faint return echo on contact detection
+    if (echoDelay > 0) {
+      const echoOsc = ctx.createOscillator();
+      const echoGain = ctx.createGain();
+      echoOsc.type = 'sine';
+      echoOsc.frequency.setValueAtTime(freq * 0.98, now + echoDelay);
+
+      echoGain.gain.setValueAtTime(0.001, now + echoDelay);
+      echoGain.gain.linearRampToValueAtTime(0.07, now + echoDelay + 0.01);
+      echoGain.gain.exponentialRampToValueAtTime(0.0001, now + echoDelay + 0.4);
+
+      echoOsc.connect(echoGain);
+      echoGain.connect(ctx.destination);
+      echoOsc.start(now + echoDelay);
+      echoOsc.stop(now + echoDelay + 0.42);
+    }
+  }
+
+  function explosion() {
+    if (muted) return;
+    ensureContext();
+    const now = ctx.currentTime;
+    const duration = 1.2;
+    const bufferSize = ctx.sampleRate * duration;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(220, now);
+    filter.frequency.exponentialRampToValueAtTime(45, now + duration);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.35, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    noise.start(now);
+    noise.stop(now + duration);
+  }
+
+  function toggleMute() {
+    muted = !muted;
+    return muted;
+  }
+
+  return { ping, explosion, toggleMute };
+})();
+</script>
+</body>
+</html>
 
