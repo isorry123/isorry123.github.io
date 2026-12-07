@@ -898,6 +898,7 @@
 const SoundFX = (() => {
   let ctx = null;
   let muted = false;
+  let noiseBuffer = null;
 
   function ensureContext() {
     if (!ctx) {
@@ -905,6 +906,142 @@ const SoundFX = (() => {
     }
     if (ctx.state === 'suspended') {
       ctx.resume();
+    }
+    if (!noiseBuffer && ctx) {
+      const len = ctx.sampleRate * 2;
+      noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+    }
+  }
+
+  function click(freq = 640) {
+    if (muted) return;
+    ensureContext();
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.55, now + 0.035);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.11, now + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.045);
+  }
+
+  function surf(intensity = 1) {
+    if (muted) return;
+    ensureContext();
+    const now = ctx.currentTime;
+    const duration = 0.65;
+    const scale = Math.max(0.5, Math.min(1.5, intensity));
+
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer;
+
+    const bandpass = ctx.createBiquadFilter();
+    bandpass.type = 'bandpass';
+    bandpass.Q.setValueAtTime(1.1, now);
+    bandpass.frequency.setValueAtTime(240, now);
+    bandpass.frequency.exponentialRampToValueAtTime(520 * Math.min(1.2, scale), now + duration * 0.45);
+    bandpass.frequency.exponentialRampToValueAtTime(180, now + duration);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.14 * Math.min(1.3, scale), now + 0.14);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+    src.connect(bandpass);
+    bandpass.connect(gain);
+    gain.connect(ctx.destination);
+
+    src.start(now, Math.random() * 1.1, duration + 0.05);
+  }
+
+  function propeller(isHelo = true) {
+    if (muted) return;
+    ensureContext();
+    const now = ctx.currentTime;
+
+    if (isHelo) {
+      // Rhythmic low rotor thump for MH-60R HELO
+      const duration = 0.6;
+      const osc = ctx.createOscillator();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      const mainGain = ctx.createGain();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(46, now);
+      osc.frequency.linearRampToValueAtTime(52, now + duration);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(145, now);
+
+      // Blade chop rate (~14 Hz)
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(14, now);
+      lfoGain.gain.setValueAtTime(0.08, now);
+
+      mainGain.gain.setValueAtTime(0.001, now);
+      mainGain.gain.linearRampToValueAtTime(0.11, now + 0.08);
+      mainGain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+      lfo.connect(lfoGain);
+      lfoGain.connect(mainGain.gain);
+      osc.connect(filter);
+      filter.connect(mainGain);
+      mainGain.connect(ctx.destination);
+
+      osc.start(now);
+      lfo.start(now);
+      osc.stop(now + duration + 0.02);
+      lfo.stop(now + duration + 0.02);
+    } else {
+      // Turboprop hum + air rush for P-8A Poseidon
+      const duration = 0.7;
+      const osc = ctx.createOscillator();
+      const oscGain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(115, now);
+      osc.frequency.linearRampToValueAtTime(140, now + duration * 0.5);
+      osc.frequency.linearRampToValueAtTime(105, now + duration);
+
+      oscGain.gain.setValueAtTime(0.001, now);
+      oscGain.gain.linearRampToValueAtTime(0.07, now + 0.12);
+      oscGain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+      osc.connect(oscGain);
+      oscGain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+
+      const noiseSrc = ctx.createBufferSource();
+      noiseSrc.buffer = noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.Q.setValueAtTime(0.8, now);
+      filter.frequency.setValueAtTime(650, now);
+
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.001, now);
+      nGain.gain.linearRampToValueAtTime(0.06, now + 0.15);
+      nGain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+      noiseSrc.connect(filter);
+      filter.connect(nGain);
+      nGain.connect(ctx.destination);
+      noiseSrc.start(now, Math.random() * 1.1, duration + 0.02);
     }
   }
 
@@ -983,7 +1120,7 @@ const SoundFX = (() => {
     return muted;
   }
 
-  return { ping, explosion, toggleMute };
+  return { click, surf, propeller, ping, explosion, toggleMute };
 })();
 
 const MAX_BUDGET = 180;
@@ -1325,6 +1462,7 @@ function renderSetupModal() {
 
   grid.querySelectorAll('button[data-act]').forEach(btn => {
     btn.addEventListener('click', () => {
+      SoundFX.click(btn.dataset.act === 'inc' ? 720 : 540);
       const t = btn.dataset.type;
       if (btn.dataset.act === 'inc') {
         state.draftCounts[t] = (state.draftCounts[t] || 0) + 1;
@@ -1344,6 +1482,7 @@ function renderSetupModal() {
 }
 
 function randomizeTaskForce() {
+  SoundFX.click(680);
   const presets = [
     { DDG: 2, TAGOS: 2, SSN: 1, HELO: 2, P8: 1 },
     { DDG: 2, TAGOS: 2, SSN: 0, HELO: 3, P8: 1 },
@@ -1385,6 +1524,7 @@ function createHeloDetachment(callsign, hostDdgId, homeBase) {
 }
 
 function startMission() {
+  SoundFX.click(780);
   const { totalCost, hullOrAirCount } = getDraftTotals();
   if (hullOrAirCount === 0) {
     showToast('ASSIGN AT LEAST ONE HULL OR AIR ASSET BEFORE LAUNCHING WATCH');
@@ -1573,7 +1713,7 @@ function launchHeloFromDdg(ddg) {
   state.selectedUnitId = deployedHelo.id;
   addLog(`${deployedHelo.callsign} launched from flight deck of ${ddg.callsign} at HEX ${ddg.q},${ddg.r}.`, 'system');
   showToast(`${deployedHelo.callsign} AIRBORNE FROM ${ddg.callsign}`);
-  SoundFX.ping(760, 0);
+  SoundFX.propeller(true);
   runImmediateSensorCheck(deployedHelo.q, deployedHelo.r, deployedHelo.sensorRange, deployedHelo.baseProb, deployedHelo.callsign, false);
   updateUI();
   renderCanvas();
@@ -1663,6 +1803,15 @@ function moveUnitTo(unit, targetHex) {
   unit.r = targetHex.r;
   unit.movesLeft -= dist;
 
+  if (unit.category === 'SURFACE') {
+    const speedFactor = unit.speedMode === 'FLANK' ? 1.35 : (unit.speedMode === 'CREEP' ? 0.65 : 1.0);
+    SoundFX.surf(speedFactor * (0.8 + dist * 0.1));
+  } else if (unit.category === 'AIR') {
+    SoundFX.propeller(unit.type === 'HELO');
+  } else if (unit.category === 'SUBSURFACE') {
+    SoundFX.click(420);
+  }
+
   if (unit.category === 'AIR') {
     if (unit.type === 'HELO') {
       const parentDdg = state.units.find(u => u.id === unit.hostDdgId && u.q === unit.q && u.r === unit.r);
@@ -1741,6 +1890,7 @@ function triggerActivePing(unit) {
 
 function orderRTB(unit) {
   if (!unit || unit.category !== 'AIR' || unit.cooldownTurns > 0) return;
+  SoundFX.propeller(unit.type === 'HELO');
 
   if (unit.type === 'HELO') {
     const parentDdg = state.units.find(u => u.id === unit.hostDdgId);
@@ -1809,6 +1959,7 @@ function engageTarget(unit) {
   );
 
   if (validDatums.length === 0) {
+    SoundFX.click(360);
     showToast(`NO HIGH-CONFIDENCE TRACK (>=70%) WITHIN WEAPON RANGE (${wpnRange} HEX)`);
     return;
   }
@@ -1930,6 +2081,7 @@ function registerDetection(sensorQ, sensorR, trueQ, trueR, sourceLabel, isActive
 }
 
 function correlateAllDatums() {
+  SoundFX.click(660);
   if (state.datums.length < 2) {
     showToast('NEED AT LEAST 2 OVERLAPPING DATUMS TO CORRELATE');
     return;
@@ -2160,6 +2312,7 @@ function stepEnemyAI() {
 
 function executeTurn() {
   if (state.gameOver) return;
+  SoundFX.click(580);
 
   state.datums.forEach(d => {
     d.age++;
@@ -2361,6 +2514,7 @@ function updateUI() {
       <span style="font-size:10px; flex-shrink:0; color:${u.cooldownTurns > 0 ? 'var(--amber)' : 'var(--text-dim)'};">${statusText}</span>
     `;
     item.addEventListener('click', () => {
+      SoundFX.click(620);
       state.selectedUnitId = u.id;
       updateUI();
       renderCanvas();
@@ -2486,8 +2640,10 @@ function updateUI() {
 
   inspectorEl.querySelectorAll('.speed-btn').forEach(btn => {
     btn.addEventListener('click', () => {
+      const mode = btn.dataset.speed;
+      SoundFX.click(mode === 'CREEP' ? 520 : (mode === 'CRUISE' ? 660 : 820));
       const oldMax = getEffectiveMoveRange(unit);
-      unit.speedMode = btn.dataset.speed;
+      unit.speedMode = mode;
       const newMax = getEffectiveMoveRange(unit);
       if (unit.movesLeft === oldMax) {
         unit.movesLeft = newMax;
@@ -2929,6 +3085,7 @@ function handleMapSelectAt(clientX, clientY) {
 
   const unitOnHex = state.units.find(u => u.cooldownTurns === 0 && u.q === clickedHex.q && u.r === clickedHex.r);
   if (unitOnHex) {
+    SoundFX.click(620);
     state.selectedUnitId = unitOnHex.id;
     updateUI();
     renderCanvas();
@@ -2970,6 +3127,7 @@ document.getElementById('btnEndTurn').addEventListener('click', executeTurn);
 document.getElementById('btnCorrelate').addEventListener('click', correlateAllDatums);
 
 document.getElementById('toggleRings').addEventListener('click', (e) => {
+  SoundFX.click(600);
   state.showRings = !state.showRings;
   e.target.textContent = `SENSOR RINGS: ${state.showRings ? 'ON' : 'OFF'}`;
   e.target.classList.toggle('active', state.showRings);
@@ -2977,6 +3135,7 @@ document.getElementById('toggleRings').addEventListener('click', (e) => {
 });
 
 document.getElementById('toggleMove').addEventListener('click', (e) => {
+  SoundFX.click(600);
   state.showMove = !state.showMove;
   e.target.textContent = `MOVE GRID: ${state.showMove ? 'ON' : 'OFF'}`;
   e.target.classList.toggle('active', state.showMove);
@@ -2984,6 +3143,7 @@ document.getElementById('toggleMove').addEventListener('click', (e) => {
 });
 
 document.getElementById('toggleBathymetry').addEventListener('click', (e) => {
+  SoundFX.click(600);
   state.showBathymetry = !state.showBathymetry;
   e.target.textContent = `BATHYMETRY: ${state.showBathymetry ? 'ON' : 'OFF'}`;
   e.target.classList.toggle('active', state.showBathymetry);
@@ -2991,35 +3151,41 @@ document.getElementById('toggleBathymetry').addEventListener('click', (e) => {
 });
 
 document.getElementById('toggleDebug').addEventListener('click', (e) => {
+  SoundFX.click(640);
   state.debugReveal = !state.debugReveal;
   e.target.textContent = `WATCH OFFICER REVEAL: ${state.debugReveal ? 'ON' : 'OFF'}`;
   renderCanvas();
 });
 
 document.getElementById('btnNewMission').addEventListener('click', () => {
+  SoundFX.click(580);
   renderSetupModal();
   document.getElementById('setupModal').style.display = 'flex';
 });
 
 document.getElementById('btnRestartAAR').addEventListener('click', () => {
+  SoundFX.click(640);
   document.getElementById('aarModal').style.display = 'none';
   renderSetupModal();
   document.getElementById('setupModal').style.display = 'flex';
 });
 
 document.getElementById('modeNorfolk').addEventListener('click', (e) => {
+  SoundFX.click(620);
   state.missionMode = 'NORFOLK';
   e.target.classList.add('active');
   document.getElementById('modePatrol').classList.remove('active');
 });
 
 document.getElementById('modePatrol').addEventListener('click', (e) => {
+  SoundFX.click(620);
   state.missionMode = 'PATROL';
   e.target.classList.add('active');
   document.getElementById('modeNorfolk').classList.remove('active');
 });
 
 function setDifficulty(level) {
+  SoundFX.click(level === 'EASY' ? 560 : (level === 'MEDIUM' ? 660 : 760));
   state.difficulty = level;
   syncDifficultyButtons();
 }
@@ -3030,6 +3196,7 @@ document.getElementById('diffHard').addEventListener('click', () => setDifficult
 
 document.getElementById('btnRandomForce').addEventListener('click', randomizeTaskForce);
 document.getElementById('btnClearForce').addEventListener('click', () => {
+  SoundFX.click(480);
   state.draftCounts = { DDG: 0, TAGOS: 0, SSN: 0, HELO: 0, P8: 0 };
   renderSetupModal();
 });
