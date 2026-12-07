@@ -17,9 +17,69 @@
   }
   </script>
 
+  <!-- Three.js module import map (no build step required) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+
   <link rel="stylesheet" href="/style.css" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪗</text></svg>" />
 
+  <style>
+    .garden-3d-wrap {
+      position: relative;
+      width: 100%;
+      height: 340px;
+      margin-bottom: 1.25rem;
+      border: 1px solid var(--border-hairline, #ccc);
+      border-radius: var(--radius-md, 8px);
+      overflow: hidden;
+      background: radial-gradient(circle at center, rgba(120, 130, 115, 0.09) 0%, transparent 75%);
+    }
+
+    #garden-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #garden-canvas:active {
+      cursor: grabbing;
+    }
+
+    #garden-tooltip {
+      position: absolute;
+      pointer-events: none;
+      padding: 0.4rem 0.65rem;
+      background: var(--bg-card, #1e1e1e);
+      color: var(--text-ink, #f4f4f0);
+      border: 1px solid var(--border-hairline, #555);
+      border-radius: 4px;
+      font-family: var(--font-mono, monospace);
+      font-size: 0.78rem;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      transform: translate(-50%, -135%);
+      white-space: nowrap;
+      z-index: 10;
+    }
+
+    .garden-3d-hint {
+      position: absolute;
+      bottom: 0.5rem;
+      right: 0.75rem;
+      font-family: var(--font-mono, monospace);
+      font-size: 0.7rem;
+      opacity: 0.65;
+      pointer-events: none;
+    }
+  </style>
 </head>
 <body>
 
@@ -28,7 +88,7 @@
          HEADER & TOP-LEVEL DIRECTORY LINKS
          ====================================================================== -->
     <header class="site-header">
-      <h1> Spencer's Field Notes &amp; Workbench</h1>
+      <h1>Spencer's Field Notes &amp; Workbench</h1>
       <p class="site-tagline">
         A non-chronological digital garden of my writing, networking tools, music recordings, linocut prints, reading notes, and workshop projects.
       </p>
@@ -69,7 +129,7 @@
             style="width: 100%; padding: 0.65rem 0.9rem; font-family: var(--font-mono); font-size: 0.85rem; background: var(--bg-card); color: var(--text-ink); border: 1px solid var(--border-hairline); border-radius: var(--radius-md);"
           />
         </div>
-        
+
         <!-- Interactive Category Filter (Progressive Enhancement) -->
         <div class="filter-bar" role="group" aria-label="Filter notes by topic">
           <button class="filter-btn active" data-filter="all">All Notes</button>
@@ -78,6 +138,13 @@
           <button class="filter-btn" data-filter="music">Music</button>
           <button class="filter-btn" data-filter="writing">Writing</button>
           <button class="filter-btn" data-filter="firearms">Firearms &amp; Gear</button>
+        </div>
+
+        <!-- 3D Interactive Knowledge Constellation -->
+        <div class="garden-3d-wrap" id="garden-3d-wrap" aria-label="Interactive 3D map of digital garden notes">
+          <canvas id="garden-canvas"></canvas>
+          <div id="garden-tooltip" role="status" aria-live="polite"></div>
+          <span class="garden-3d-hint">Drag to spin • Click node to open note</span>
         </div>
 
         <div class="garden-grid" id="garden-grid">
@@ -172,7 +239,7 @@
             <div class="card-tags">#navy #code</div>
           </article>
 
-            <!-- CARD 8: Lemonade Game -->
+          <!-- CARD 8: Lemonade Game -->
           <article class="note-card" data-topic="game" data-status="seedling">
             <div>
               <div class="card-meta">
@@ -184,10 +251,8 @@
             </div>
             <div class="card-tags">#game #code</div>
           </article>
-          
         </div>
       </section>
-
 
       <!-- ====================================================================
            EMBEDDED MEDIA & VISUAL GALLERY (YouTube + Photos/Linocuts)
@@ -195,7 +260,7 @@
       <section id="workbench" class="media-section" aria-labelledby="media-heading">
         <h2 id="media-heading">Recordings, Prints &amp; Photos</h2>
 
-        <!-- Responsive YouTube Embed: Replace VIDEO_ID with your YouTube video ID -->
+        <!-- Responsive YouTube Embed -->
         <article>
           <h3>Latest Practice Recording</h3>
           <div class="video-embed">
@@ -210,13 +275,11 @@
           <p class="card-excerpt">
             The Broad MAJESTIC Shannon.
           </p>
-          <!--             Replace <code>VIDEO_ID</code> in the iframe <code>src</code> above with the 11-character ID from any YouTube link (the part after <code>v=</code>). -->
         </article>
 
         <!-- Photo & Linocut Gallery -->
         <div class="gallery-grid">
           <figure class="print-frame">
-            <!-- Replace div.img-placeholder with: <img src="/images/linocut-01.jpg" alt="Description"> -->
             <img src="/assets/images/IMG_6860.jpeg" alt="Selfie of Me">
             <figcaption><strong>Accordion in dress whites</strong> — Taken on the day of the Captain's promotion ceremony where I played sea shantys.</figcaption>
           </figure>
@@ -246,46 +309,280 @@
   <!-- ========================================================================
        LIGHTWEIGHT TOPIC FILTER SCRIPT (Zero external libraries)
        ======================================================================== -->
-<script>
-  const buttons = document.querySelectorAll('.filter-btn');
-  const cards = document.querySelectorAll('.note-card');
-  const searchInput = document.getElementById('garden-search');
-  let activeTopic = 'all';
+  <script>
+    const buttons = document.querySelectorAll('.filter-btn');
+    const cards = document.querySelectorAll('.note-card');
+    const searchInput = document.getElementById('garden-search');
+    let activeTopic = 'all';
 
-  function filterGarden() {
-    const query = searchInput.value.trim().toLowerCase().replace(/^#/, '');
+    function filterGarden() {
+      const query = searchInput.value.trim().toLowerCase().replace(/^#/, '');
 
-    cards.forEach(card => {
-      const topicMatch = activeTopic === 'all' || card.dataset.topic === activeTopic;
-      const textContent = card.textContent.toLowerCase();
-      const searchMatch = !query || textContent.includes(query);
+      cards.forEach(card => {
+        const topicMatch = activeTopic === 'all' || card.dataset.topic === activeTopic;
+        const textContent = card.textContent.toLowerCase();
+        const searchMatch = !query || textContent.includes(query);
 
-      card.classList.toggle('hidden', !(topicMatch && searchMatch));
+        card.classList.toggle('hidden', !(topicMatch && searchMatch));
+      });
+
+      window.dispatchEvent(new Event('garden:filtered'));
+    }
+
+    // Category button clicks
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        buttons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeTopic = btn.dataset.filter;
+        filterGarden();
+      });
     });
-  }
 
-  // Category button clicks
-  buttons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      buttons.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      activeTopic = btn.dataset.filter;
+    // Live typing in search box
+    searchInput.addEventListener('input', filterGarden);
+
+    // Check if visitor arrived from a subpage tag link (e.g., /?tag=networking)
+    const params = new URLSearchParams(window.location.search);
+    const tagParam = params.get('tag');
+    if (tagParam) {
+      searchInput.value = '#' + tagParam;
       filterGarden();
-    });
-  });
+      document.getElementById('garden').scrollIntoView({ behavior: 'smooth' });
+    }
+  </script>
 
-  // Live typing in search box
-  searchInput.addEventListener('input', filterGarden);
+  <!-- ========================================================================
+       THREE.JS INTERACTIVE KNOWLEDGE CONSTELLATION
+       ======================================================================== -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-  // Check if visitor arrived from a subpage tag link (e.g., /?tag=networking)
-  const params = new URLSearchParams(window.location.search);
-  const tagParam = params.get('tag');
-  if (tagParam) {
-    searchInput.value = '#' + tagParam;
-    filterGarden();
-    document.getElementById('garden').scrollIntoView({ behavior: 'smooth' });
-  }
-</script>
+    const wrap = document.getElementById('garden-3d-wrap');
+    const canvas = document.getElementById('garden-canvas');
+    const tooltip = document.getElementById('garden-tooltip');
+
+    if (wrap && canvas && window.WebGLRenderingContext) {
+      const scene = new THREE.Scene();
+      const width = Math.max(wrap.clientWidth, 1);
+      const height = Math.max(wrap.clientHeight, 1);
+
+      const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+      camera.position.set(0, 2.2, 8.8);
+
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      const controls = new OrbitControls(camera, canvas);
+      controls.enableDamping = true;
+      controls.enableZoom = false; // Keeps page scrolling smooth
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 0.85;
+
+      const topicColors = {
+        writing:  0xd97706,
+        craft:    0xc2410c,
+        recipes:  0x65a30d,
+        books:    0x0284c7,
+        firearms: 0x57534e,
+        music:    0x7c3aed,
+        navy:     0x1d4ed8,
+        game:     0x0d9488,
+        tech:     0x16a34a
+      };
+
+      const stageRadii = {
+        seedling:  0.22,
+        budding:   0.32,
+        evergreen: 0.44
+      };
+
+      const constellationGroup = new THREE.Group();
+      scene.add(constellationGroup);
+
+      // Central wireframe core
+      const coreMesh = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(1.05, 1),
+        new THREE.MeshBasicMaterial({
+          color: 0x888888,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.16
+        })
+      );
+      constellationGroup.add(coreMesh);
+
+      const cardEls = [...document.querySelectorAll('.note-card')];
+      const nodes = [];
+
+      cardEls.forEach((card, index) => {
+        const linkEl = card.querySelector('h3 a');
+        const topic = card.dataset.topic || 'writing';
+        const status = card.dataset.status || 'seedling';
+        const tags = (card.querySelector('.card-tags')?.textContent || '')
+          .split(/\s+/)
+          .map(t => t.trim().toLowerCase())
+          .filter(Boolean);
+
+        const phi = Math.acos(1 - (2 * (index + 0.5)) / Math.max(cardEls.length, 1));
+        const theta = Math.PI * (1 + Math.sqrt(5)) * index;
+        const radius = 3.0;
+
+        const radiusSize = stageRadii[status] || 0.25;
+        const geo = status === 'evergreen'
+          ? new THREE.OctahedronGeometry(radiusSize, 1)
+          : new THREE.IcosahedronGeometry(radiusSize, 0);
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: topicColors[topic] || 0x888888,
+          roughness: 0.45,
+          metalness: 0.15,
+          flatShading: true
+        });
+
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.setFromSphericalCoords(radius, phi, theta);
+        mesh.userData = {
+          title: linkEl?.textContent.trim() || 'Untitled Note',
+          href: linkEl?.getAttribute('href') || '#garden',
+          status,
+          tags,
+          cardEl: card
+        };
+
+        constellationGroup.add(mesh);
+        nodes.push(mesh);
+      });
+
+      const lineMat = new THREE.LineBasicMaterial({
+        color: 0x888888,
+        transparent: true,
+        opacity: 0.24
+      });
+
+      const links = [];
+
+      nodes.forEach((nodeA, i) => {
+        // Connect each note to the central hub
+        const hubLine = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), nodeA.position]),
+          lineMat
+        );
+        constellationGroup.add(hubLine);
+        links.push({ line: hubLine, a: nodeA, b: null });
+
+        // Connect notes sharing tags
+        for (let j = i + 1; j < nodes.length; j++) {
+          const nodeB = nodes[j];
+          const sharesTag = nodeA.userData.tags.some(tag => nodeB.userData.tags.includes(tag));
+          if (sharesTag) {
+            const tagLine = new THREE.Line(
+              new THREE.BufferGeometry().setFromPoints([nodeA.position, nodeB.position]),
+              lineMat
+            );
+            constellationGroup.add(tagLine);
+            links.push({ line: tagLine, a: nodeA, b: nodeB });
+          }
+        }
+      });
+
+      // Lighting
+      scene.add(new THREE.AmbientLight(0xffffff, 1.45));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+      keyLight.position.set(5, 8, 6);
+      scene.add(keyLight);
+
+      // Sync nodes and links with search/category filters
+      function syncVisibility() {
+        nodes.forEach(node => {
+          node.visible = !node.userData.cardEl.classList.contains('hidden');
+        });
+        links.forEach(({ line, a, b }) => {
+          line.visible = a.visible && (!b || b.visible);
+        });
+      }
+      window.addEventListener('garden:filtered', syncVisibility);
+
+      // Hover & click interaction
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2(-99, -99);
+      let hoveredNode = null;
+
+      canvas.addEventListener('pointermove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        if (tooltip) {
+          tooltip.style.left = `${e.clientX - rect.left}px`;
+          tooltip.style.top = `${e.clientY - rect.top}px`;
+        }
+      });
+
+      canvas.addEventListener('pointerleave', () => {
+        pointer.set(-99, -99);
+        if (hoveredNode) {
+          hoveredNode.scale.setScalar(1);
+          hoveredNode = null;
+        }
+        if (tooltip) tooltip.style.opacity = '0';
+        controls.autoRotate = true;
+      });
+
+      canvas.addEventListener('click', () => {
+        if (hoveredNode && hoveredNode.userData.href) {
+          window.location.href = hoveredNode.userData.href;
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        const w = Math.max(wrap.clientWidth, 1);
+        const h = Math.max(wrap.clientHeight, 1);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+
+        nodes.forEach((node, idx) => {
+          node.rotation.y += 0.008;
+          node.rotation.x += 0.004 * (idx % 2 === 0 ? 1 : -1);
+        });
+
+        raycaster.setFromCamera(pointer, camera);
+        const visibleNodes = nodes.filter(n => n.visible);
+        const hits = raycaster.intersectObjects(visibleNodes);
+
+        if (hits.length > 0) {
+          const hit = hits[0].object;
+          if (hoveredNode !== hit) {
+            if (hoveredNode) hoveredNode.scale.setScalar(1);
+            hoveredNode = hit;
+            hoveredNode.scale.setScalar(1.35);
+            if (tooltip) {
+              tooltip.textContent = `${hit.userData.title} • ${hit.userData.status}`;
+              tooltip.style.opacity = '1';
+            }
+            controls.autoRotate = false;
+          }
+        } else if (hoveredNode) {
+          hoveredNode.scale.setScalar(1);
+          hoveredNode = null;
+          if (tooltip) tooltip.style.opacity = '0';
+          controls.autoRotate = true;
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    }
+  </script>
 
 </body>
 </html>
