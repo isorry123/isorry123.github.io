@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>3D Lemonade Stand Simulator</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -17,12 +17,13 @@
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       background: #0f172a;
       user-select: none;
+      -webkit-user-select: none;
     }
     #gl-canvas {
       position: fixed;
       inset: 0;
       width: 100vw;
-      height: 100vh;
+      height: 100dvh;
       display: block;
       touch-action: none;
       cursor: grab;
@@ -33,7 +34,7 @@
 
     /* Frosted glass panels with crisp readable contrast */
     .glass-panel {
-      background: rgba(15, 23, 42, 0.54);
+      background: rgba(15, 23, 42, 0.56);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(255, 255, 255, 0.22);
@@ -46,20 +47,60 @@
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
-      height: 6px;
+      height: 7px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.24);
       outline: none;
     }
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 16px;
-      height: 16px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       background: #fde047;
       border: 2px solid #0f172a;
       cursor: pointer;
+    }
+
+    /* Portrait & mobile layout breathing room so the stand stays visible */
+    @media (max-width: 639px) {
+      #hud-top-left {
+        top: max(0.5rem, env(safe-area-inset-top));
+        left: 0.625rem;
+        width: calc(100vw - 1.25rem);
+        padding: 0.6rem 0.7rem;
+      }
+      #hud-top-right {
+        top: auto;
+        bottom: calc(6.35rem + env(safe-area-inset-bottom));
+        right: 0.625rem;
+        left: 0.625rem;
+        justify-content: space-between;
+        padding: 0.35rem 0.5rem;
+      }
+      #hud-bottom-left {
+        bottom: max(0.5rem, env(safe-area-inset-bottom));
+        left: 0.625rem;
+        width: calc(100vw - 1.25rem);
+        padding: 0.55rem 0.7rem;
+      }
+      /* Keep the upper-middle stage open on portrait phones; drawer slides up cleanly */
+      #management-drawer {
+        left: 0.625rem;
+        right: 0.625rem;
+        width: calc(100vw - 1.25rem);
+        top: 52dvh;
+        bottom: calc(9.5rem + env(safe-area-inset-bottom));
+      }
+      #management-drawer.drawer-expanded {
+        top: 10.75rem;
+      }
+      .prep-step-btn {
+        width: 2.25rem !important;
+        height: 2.25rem !important;
+        font-size: 1rem;
+      }
     }
 
     ::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -74,47 +115,47 @@
 
   <!-- TOP-LEFT HUD: Title, Weather, Cash, Reputation, Inventory & Live Ticker -->
   <div id="hud-top-left" class="glass-panel glass-text fixed top-3 left-3 z-20 w-[calc(100vw-24px)] sm:w-[355px] rounded-2xl p-3.5 text-slate-50 transition-opacity duration-200">
-    <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/15">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-amber-300/25 border border-amber-200/40 flex items-center justify-center text-xl">🍋</div>
-        <div>
+    <div class="flex items-center justify-between gap-2 pb-2 sm:pb-2.5 border-b border-white/15">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-amber-300/25 border border-amber-200/40 flex items-center justify-center text-lg sm:text-xl">🍋</div>
+        <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <h1 class="text-sm font-extrabold tracking-tight text-white">Lemonade Tycoon 3D</h1>
-            <span id="day-badge" class="mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-300 text-slate-950" style="text-shadow:none">DAY 1</span>
+            <h1 class="text-xs sm:text-sm font-extrabold tracking-tight text-white truncate">Lemonade Tycoon 3D</h1>
+            <span id="day-badge" class="mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-300 text-slate-950 shrink-0" style="text-shadow:none">DAY 1</span>
           </div>
-          <p id="weather-banner" class="text-[11px] font-semibold text-amber-100 mt-0.5">☀️ Sunny • 85°F • Suburban Park Corner</p>
+          <p id="weather-banner" class="text-[10px] sm:text-[11px] font-semibold text-amber-100 mt-0.5 truncate">☀️ Sunny • 85°F • Suburban Park Corner</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5">
-        <button id="debug-btn" onclick="openDebugModal()" title="Debug & Location Tester" class="px-2 py-1.5 rounded-xl bg-white/15 hover:bg-amber-400/30 border border-white/15 text-[11px] font-bold text-amber-200 transition cursor-pointer">🛠️ Debug</button>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="debug-btn" onclick="openDebugModal()" title="Debug & Location Tester" class="px-2 py-1.5 rounded-xl bg-white/15 hover:bg-amber-400/30 border border-white/15 text-[11px] font-bold text-amber-200 transition cursor-pointer">🛠️<span class="hidden sm:inline"> Debug</span></button>
         <button id="mute-btn" onclick="toggleMute()" title="Toggle Sound" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 flex items-center justify-center text-sm transition cursor-pointer">🔊</button>
-        <button onclick="openResetModal()" title="Reset Save" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-rose-500/40 border border-white/15 text-[11px] font-semibold text-white transition cursor-pointer">Reset</button>
+        <button onclick="openResetModal()" title="Reset Save" class="px-2 py-1.5 rounded-xl bg-white/15 hover:bg-rose-500/40 border border-white/15 text-[11px] font-semibold text-white transition cursor-pointer">Reset</button>
       </div>
     </div>
 
     <!-- Primary KPI Strip -->
-    <div class="grid grid-cols-4 gap-1.5 py-2.5 border-b border-white/15 text-center">
-      <div class="rounded-xl bg-slate-950/35 py-1.5 px-1">
+    <div class="grid grid-cols-4 gap-1.5 py-2 sm:py-2.5 border-b border-white/15 text-center">
+      <div class="rounded-xl bg-slate-950/35 py-1 sm:py-1.5 px-1">
         <div class="text-[9px] uppercase tracking-wider text-slate-200/80 font-bold">Cash</div>
         <div id="cash-display" class="mono text-xs sm:text-sm font-bold text-emerald-300">$25.00</div>
       </div>
-      <div class="rounded-xl bg-slate-950/35 py-1.5 px-1">
+      <div class="rounded-xl bg-slate-950/35 py-1 sm:py-1.5 px-1">
         <div class="text-[9px] uppercase tracking-wider text-slate-200/80 font-bold">Rep</div>
         <div id="rep-display" class="mono text-xs sm:text-sm font-bold text-amber-300">50%</div>
       </div>
-      <div class="rounded-xl bg-slate-950/35 py-1.5 px-1">
+      <div class="rounded-xl bg-slate-950/35 py-1 sm:py-1.5 px-1">
         <div class="text-[9px] uppercase tracking-wider text-slate-200/80 font-bold">Pitcher</div>
         <div id="pitcher-display" class="mono text-xs sm:text-sm font-bold text-yellow-200">0/8</div>
       </div>
-      <div class="rounded-xl bg-slate-950/35 py-1.5 px-1">
+      <div class="rounded-xl bg-slate-950/35 py-1 sm:py-1.5 px-1">
         <div class="text-[9px] uppercase tracking-wider text-slate-200/80 font-bold">Time</div>
         <div id="clock-display" class="mono text-[11px] sm:text-xs font-bold text-sky-200">Prep</div>
       </div>
     </div>
 
     <!-- Quick Inventory Strip -->
-    <div class="grid grid-cols-4 gap-1.5 py-2 border-b border-white/15 text-center text-[11px]">
+    <div class="grid grid-cols-4 gap-1.5 py-1.5 sm:py-2 border-b border-white/15 text-center text-[11px]">
       <div class="rounded-lg bg-slate-950/30 py-1">
         <span class="text-slate-200/85 block text-[9px] font-semibold">LEMONS</span>
         <strong id="inv-lemons" class="mono text-amber-200">10</strong>
@@ -134,26 +175,27 @@
     </div>
 
     <!-- Live Customer / Forecast Ticker -->
-    <div class="pt-2 flex items-center justify-between gap-2 text-[11px]">
+    <div class="pt-1.5 sm:pt-2 flex items-center justify-between gap-2 text-[11px]">
       <span id="live-ticker" class="text-slate-100 truncate">Forecast looks sunny! Adjust recipe & open stand.</span>
       <span id="live-sold-badge" class="mono shrink-0 text-amber-200 font-bold">0 sold</span>
     </div>
   </div>
 
   <!-- TOP-RIGHT CAMERA & SPEED CONTROLS -->
-  <div id="hud-top-right" class="glass-panel glass-text fixed top-3 right-3 z-20 rounded-2xl p-1.5 flex items-center gap-1.5 text-xs text-slate-100">
+  <div id="hud-top-right" class="glass-panel glass-text fixed top-3 right-3 z-20 rounded-2xl p-1.5 flex items-center gap-1 sm:gap-1.5 text-xs text-slate-100">
     <div id="speed-controls" class="hidden flex items-center gap-1 pr-1.5 border-r border-white/15">
       <button onclick="setSpeed(1)" id="spd-1" style="text-shadow:none" class="px-2 py-1 rounded-lg bg-amber-300 text-slate-950 font-extrabold text-[11px] cursor-pointer">1x</button>
       <button onclick="setSpeed(2)" id="spd-2" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-100 font-bold text-[11px] cursor-pointer">2x</button>
       <button onclick="setSpeed(3)" id="spd-3" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-100 font-bold text-[11px] cursor-pointer">3x</button>
     </div>
-    <button onclick="resetCamera()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 font-semibold text-[11px] transition cursor-pointer">Reset View</button>
+    <button onclick="resetCamera()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 font-semibold text-[11px] transition cursor-pointer">Stand View</button>
+    <button id="expand-drawer-btn" onclick="toggleDrawerHeight()" class="sm:hidden px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 font-semibold text-[11px] transition cursor-pointer">Tall</button>
     <button id="toggle-hud-btn" onclick="toggleDrawer()" class="px-2.5 py-1.5 rounded-xl bg-amber-300/25 hover:bg-amber-300/35 border border-amber-200/30 text-amber-100 font-bold text-[11px] transition cursor-pointer">Hide Menu</button>
   </div>
 
   <!-- BOTTOM-LEFT PRIMARY ACTION BAR -->
   <div id="hud-bottom-left" class="glass-panel glass-text fixed bottom-3 left-3 z-20 w-[calc(100vw-24px)] sm:w-[355px] rounded-2xl p-3 text-slate-100">
-    <div class="flex items-center justify-between text-[11px] mb-2 px-1">
+    <div class="flex items-center justify-between text-[11px] mb-1.5 sm:mb-2 px-1">
       <span class="text-slate-200">Unit Cost: <strong id="unit-cost-display" class="mono text-white">$0.28</strong></span>
       <span class="text-slate-200">Margin: <strong id="margin-display" class="mono text-emerald-300">+$0.72</strong></span>
       <span class="text-slate-200">Stock: <strong id="max-cups-display" class="mono text-amber-200">10 cups</strong></span>
@@ -174,7 +216,7 @@
     </div>
 
     <!-- Scrollable Drawer Body -->
-    <div class="p-3.5 overflow-y-auto flex-1 space-y-3">
+    <div class="p-3 sm:p-3.5 overflow-y-auto flex-1 space-y-3">
 
       <!-- PANEL 1: STOCK & RECIPE -->
       <div id="panel-prep" class="space-y-3">
@@ -192,9 +234,9 @@
               <strong id="price-display" class="mono text-emerald-300">$1.00</strong>
             </div>
             <div class="flex items-center gap-2">
-              <button onclick="adjustSetting('price', -0.10)" class="prep-control w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">-</button>
+              <button onclick="adjustSetting('price', -0.10)" class="prep-control prep-step-btn w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">-</button>
               <input id="price-slider" type="range" min="0.25" max="4.00" step="0.05" value="1.00" oninput="setSetting('price', parseFloat(this.value))" class="prep-control flex-1">
-              <button onclick="adjustSetting('price', 0.10)" class="prep-control w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">+</button>
+              <button onclick="adjustSetting('price', 0.10)" class="prep-control prep-step-btn w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">+</button>
             </div>
           </div>
 
@@ -205,9 +247,9 @@
               <strong id="rec-lemons-display" class="mono text-amber-200">4</strong>
             </div>
             <div class="flex items-center gap-2">
-              <button onclick="adjustSetting('lemons', -1)" class="prep-control w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">-</button>
+              <button onclick="adjustSetting('lemons', -1)" class="prep-control prep-step-btn w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">-</button>
               <input id="lemons-slider" type="range" min="1" max="10" step="1" value="4" oninput="setSetting('lemons', parseInt(this.value))" class="prep-control flex-1">
-              <button onclick="adjustSetting('lemons', 1)" class="prep-control w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">+</button>
+              <button onclick="adjustSetting('lemons', 1)" class="prep-control prep-step-btn w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">+</button>
             </div>
           </div>
 
@@ -218,9 +260,9 @@
               <strong id="rec-sugar-display" class="mono text-sky-200">4</strong>
             </div>
             <div class="flex items-center gap-2">
-              <button onclick="adjustSetting('sugar', -1)" class="prep-control w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">-</button>
+              <button onclick="adjustSetting('sugar', -1)" class="prep-control prep-step-btn w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">-</button>
               <input id="sugar-slider" type="range" min="1" max="10" step="1" value="4" oninput="setSetting('sugar', parseInt(this.value))" class="prep-control flex-1">
-              <button onclick="adjustSetting('sugar', 1)" class="prep-control w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">+</button>
+              <button onclick="adjustSetting('sugar', 1)" class="prep-control prep-step-btn w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">+</button>
             </div>
           </div>
 
@@ -231,9 +273,9 @@
               <strong id="rec-ice-display" class="mono text-cyan-200">3</strong>
             </div>
             <div class="flex items-center gap-2">
-              <button onclick="adjustSetting('ice', -1)" class="prep-control w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">-</button>
+              <button onclick="adjustSetting('ice', -1)" class="prep-control prep-step-btn w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">-</button>
               <input id="ice-slider" type="range" min="0" max="8" step="1" value="3" oninput="setSetting('ice', parseInt(this.value))" class="prep-control flex-1">
-              <button onclick="adjustSetting('ice', 1)" class="prep-control w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">+</button>
+              <button onclick="adjustSetting('ice', 1)" class="prep-control prep-step-btn w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">+</button>
             </div>
           </div>
         </div>
@@ -246,50 +288,50 @@
           </div>
 
           <!-- Lemons -->
-          <div class="flex items-center justify-between p-2 rounded-lg bg-slate-950/35 border border-white/10">
+          <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-950/35 border border-white/10">
             <div>
               <div class="text-xs font-bold text-amber-200">🍋 Lemons: <span id="store-lemons" class="mono">10</span></div>
               <div class="text-[10px] text-slate-200/85">$0.20 ea • Fresh citrus</div>
             </div>
-            <div class="flex gap-1">
-              <button onclick="buySupply('lemons', 10, 2.00)" class="prep-control px-2 py-1.5 rounded-lg bg-amber-300/25 hover:bg-amber-300/35 disabled:opacity-40 text-amber-100 font-bold text-[11px] cursor-pointer">+10 ($2)</button>
-              <button onclick="buySupply('lemons', 25, 4.50)" style="text-shadow:none" class="prep-control px-2 py-1.5 rounded-lg bg-amber-300 hover:bg-amber-200 disabled:opacity-40 text-slate-950 font-bold text-[11px] cursor-pointer">+25 ($4.50)</button>
+            <div class="flex gap-1 shrink-0">
+              <button onclick="buySupply('lemons', 10, 2.00)" class="prep-control px-2.5 py-2 rounded-lg bg-amber-300/25 hover:bg-amber-300/35 disabled:opacity-40 text-amber-100 font-bold text-[11px] cursor-pointer">+10 ($2)</button>
+              <button onclick="buySupply('lemons', 25, 4.50)" style="text-shadow:none" class="prep-control px-2.5 py-2 rounded-lg bg-amber-300 hover:bg-amber-200 disabled:opacity-40 text-slate-950 font-bold text-[11px] cursor-pointer">+25 ($4.50)</button>
             </div>
           </div>
 
           <!-- Sugar -->
-          <div class="flex items-center justify-between p-2 rounded-lg bg-slate-950/35 border border-white/10">
+          <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-950/35 border border-white/10">
             <div>
               <div class="text-xs font-bold text-sky-200">🍬 Sugar: <span id="store-sugar" class="mono">10</span></div>
               <div class="text-[10px] text-slate-200/85">$0.15 ea • Sweetener</div>
             </div>
-            <div class="flex gap-1">
-              <button onclick="buySupply('sugar', 10, 1.50)" class="prep-control px-2 py-1.5 rounded-lg bg-sky-300/25 hover:bg-sky-300/35 disabled:opacity-40 text-sky-100 font-bold text-[11px] cursor-pointer">+10 ($1.50)</button>
-              <button onclick="buySupply('sugar', 25, 3.25)" style="text-shadow:none" class="prep-control px-2 py-1.5 rounded-lg bg-sky-300 hover:bg-sky-200 disabled:opacity-40 text-slate-950 font-bold text-[11px] cursor-pointer">+25 ($3.25)</button>
+            <div class="flex gap-1 shrink-0">
+              <button onclick="buySupply('sugar', 10, 1.50)" class="prep-control px-2.5 py-2 rounded-lg bg-sky-300/25 hover:bg-sky-300/35 disabled:opacity-40 text-sky-100 font-bold text-[11px] cursor-pointer">+10 ($1.50)</button>
+              <button onclick="buySupply('sugar', 25, 3.25)" style="text-shadow:none" class="prep-control px-2.5 py-2 rounded-lg bg-sky-300 hover:bg-sky-200 disabled:opacity-40 text-slate-950 font-bold text-[11px] cursor-pointer">+25 ($3.25)</button>
             </div>
           </div>
 
           <!-- Ice -->
-          <div class="flex items-center justify-between p-2 rounded-lg bg-slate-950/35 border border-white/10">
+          <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-950/35 border border-white/10">
             <div>
               <div class="text-xs font-bold text-cyan-200">🧊 Ice: <span id="store-ice" class="mono">30</span></div>
               <div id="ice-melt-note" class="text-[10px] text-slate-200/85">$0.03 ea • Melts overnight!</div>
             </div>
-            <div class="flex gap-1">
-              <button onclick="buySupply('ice', 30, 1.00)" class="prep-control px-2 py-1.5 rounded-lg bg-cyan-300/25 hover:bg-cyan-300/35 disabled:opacity-40 text-cyan-100 font-bold text-[11px] cursor-pointer">+30 ($1)</button>
-              <button onclick="buySupply('ice', 80, 2.25)" style="text-shadow:none" class="prep-control px-2 py-1.5 rounded-lg bg-cyan-300 hover:bg-cyan-200 disabled:opacity-40 text-slate-950 font-bold text-[11px] cursor-pointer">+80 ($2.25)</button>
+            <div class="flex gap-1 shrink-0">
+              <button onclick="buySupply('ice', 30, 1.00)" class="prep-control px-2.5 py-2 rounded-lg bg-cyan-300/25 hover:bg-cyan-300/35 disabled:opacity-40 text-cyan-100 font-bold text-[11px] cursor-pointer">+30 ($1)</button>
+              <button onclick="buySupply('ice', 80, 2.25)" style="text-shadow:none" class="prep-control px-2.5 py-2 rounded-lg bg-cyan-300 hover:bg-cyan-200 disabled:opacity-40 text-slate-950 font-bold text-[11px] cursor-pointer">+80 ($2.25)</button>
             </div>
           </div>
 
           <!-- Cups -->
-          <div class="flex items-center justify-between p-2 rounded-lg bg-slate-950/35 border border-white/10">
+          <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-950/35 border border-white/10">
             <div>
               <div class="text-xs font-bold text-emerald-200">🥤 Cups: <span id="store-cups" class="mono">25</span></div>
               <div class="text-[10px] text-slate-200/85">$0.04 ea • Serving cups</div>
             </div>
-            <div class="flex gap-1">
-              <button onclick="buySupply('cups', 25, 1.00)" class="prep-control px-2 py-1.5 rounded-lg bg-emerald-300/25 hover:bg-emerald-300/35 disabled:opacity-40 text-emerald-100 font-bold text-[11px] cursor-pointer">+25 ($1)</button>
-              <button onclick="buySupply('cups', 75, 2.50)" style="text-shadow:none" class="prep-control px-2 py-1.5 rounded-lg bg-emerald-300 hover:bg-emerald-200 disabled:opacity-40 text-slate-950 font-bold text-[11px] cursor-pointer">+75 ($2.50)</button>
+            <div class="flex gap-1 shrink-0">
+              <button onclick="buySupply('cups', 25, 1.00)" class="prep-control px-2.5 py-2 rounded-lg bg-emerald-300/25 hover:bg-emerald-300/35 disabled:opacity-40 text-emerald-100 font-bold text-[11px] cursor-pointer">+25 ($1)</button>
+              <button onclick="buySupply('cups', 75, 2.50)" style="text-shadow:none" class="prep-control px-2.5 py-2 rounded-lg bg-emerald-300 hover:bg-emerald-200 disabled:opacity-40 text-slate-950 font-bold text-[11px] cursor-pointer">+75 ($2.50)</button>
             </div>
           </div>
         </div>
@@ -766,7 +808,7 @@
         debugUnlocked = true;
         document.getElementById('debug-lock-view').classList.add('hidden');
         document.getElementById('debug-controls-view').classList.remove('hidden');
-        document.getElementById('debug-btn').textContent = '🛠️ Debug ON';
+        document.getElementById('debug-btn').innerHTML = '🛠️<span class="hidden sm:inline"> Debug ON</span>';
         SoundFX.fanfare();
         renderAll();
       } else {
@@ -1851,10 +1893,28 @@
       lastY: 0
     };
 
+    function applyResponsiveCameraFraming() {
+      const isPortraitMobile = window.innerWidth < 640 && window.innerHeight > window.innerWidth;
+      if (isPortraitMobile) {
+        cam.yaw = 0.34;
+        cam.pitch = 0.34;
+        cam.dist = 13.6;
+        // Shift target slightly down in world space so the stand sits higher in the open upper viewport
+        cam.target[0] = 0.0;
+        cam.target[1] = 0.55;
+        cam.target[2] = 0.8;
+      } else {
+        cam.yaw = 0.42;
+        cam.pitch = 0.36;
+        cam.dist = 12.2;
+        cam.target[0] = 0.0;
+        cam.target[1] = 1.15;
+        cam.target[2] = 1.0;
+      }
+    }
+
     function resetCamera() {
-      cam.yaw = 0.42;
-      cam.pitch = 0.36;
-      cam.dist = 12.2;
+      applyResponsiveCameraFraming();
       SoundFX.pop();
     }
 
@@ -2162,7 +2222,6 @@
         gl.vertexAttrib4f(3, 0.0, 1.05, 0.0, fillRatio);
         gl.vertexAttrib4f(4, 0.0, 1.0, 1.0, 1.0);
         gl.drawArrays(gl.TRIANGLES, 0, pitcherLiquidMesh.count);
-        // Reset generic vertex attributes 3 and 4 back to identity defaults
         gl.vertexAttrib4f(3, 0.0, 0.0, 0.0, 1.0);
         gl.vertexAttrib4f(4, 0.0, 1.0, 1.0, 1.0);
       }
@@ -2215,10 +2274,23 @@
     // 10. UI TABS, HUD RENDERERS & PROFIT CHART
     // =========================================================================
     let drawerVisible = true;
+    let drawerExpanded = false;
+
     function toggleDrawer() {
       drawerVisible = !drawerVisible;
       document.getElementById('management-drawer').classList.toggle('hidden', !drawerVisible);
       document.getElementById('toggle-hud-btn').textContent = drawerVisible ? 'Hide Menu' : 'Show Menu';
+      SoundFX.pop();
+    }
+
+    function toggleDrawerHeight() {
+      drawerExpanded = !drawerExpanded;
+      const drawer = document.getElementById('management-drawer');
+      drawer.classList.toggle('drawer-expanded', drawerExpanded);
+      document.getElementById('expand-drawer-btn').textContent = drawerExpanded ? 'Compact' : 'Tall';
+      if (!document.getElementById('panel-finance').classList.contains('hidden')) {
+        setTimeout(renderProfitChart, 220);
+      }
       SoundFX.pop();
     }
 
@@ -2456,6 +2528,7 @@
     }
 
     window.addEventListener('resize', () => {
+      applyResponsiveCameraFraming();
       if (!document.getElementById('panel-finance').classList.contains('hidden')) {
         renderProfitChart();
       }
@@ -2463,6 +2536,7 @@
 
     window.onload = function () {
       loadGame();
+      applyResponsiveCameraFraming();
       rebuildSceneryForLocation(state.currentLocation);
       renderAll();
       requestAnimationFrame(renderFrame);
