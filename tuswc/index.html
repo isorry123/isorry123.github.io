@@ -1,1 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TUSWC // Theater Undersea Warfare Command</title>
+  <style>
+    :root {
+      --bg-deep: #060d14;
+      --bg-panel: #0b1622;
+      --bg-card: #0f1e2e;
+      --border-grid: #1b364d;
+      --sonar-green: #2ee59d;
+      --sonar-dim: rgba(46, 229, 157, 0.14);
+      --radar-amber: #f5a623;
+      --alert-red: #ff4d4d;
+      --text-primary: #d8e6f2;
+      --text-muted: #7f9bb3;
+      --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
 
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-deep);
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(46, 229, 157, 0.08) 0%, transparent 55%),
+        linear-gradient(rgba(27, 54, 77, 0.25) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(27, 54, 77, 0.25) 1px, transparent 1px);
+      background-size: 100% 100%, 36px 36px, 36px 36px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* Top Tactical Status Bar */
+    .status-bar {
+      background: #04090e;
+      border-bottom: 1px solid var(--border-grid);
+      padding: 0.5rem 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: var(--sonar-green);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--sonar-green);
+      box-shadow: 0 0 8px var(--sonar-green);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    /* Hero Section */
+    .hero {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-grid);
+      border-radius: 8px;
+      padding: 2.5rem 2rem;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 2rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      top: -60px;
+      right: -60px;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      border: 1px solid rgba(46, 229, 157, 0.2);
+      box-shadow: 
+        inset 0 0 0 40px rgba(46, 229, 157, 0.03),
+        0 0 0 40px rgba(46, 229, 157, 0.05);
+      pointer-events: none;
+    }
+
+    .classification-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--radar-amber);
+      border: 1px solid rgba(245, 166, 35, 0.4);
+      background: rgba(245, 166, 35, 0.08);
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      margin-bottom: 1rem;
+    }
+
+    h1 {
+      font-size: clamp(1.75rem, 4vw, 2.5rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      margin-bottom: 0.6rem;
+    }
+
+    .subtitle {
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      max-width: 680px;
+      margin-bottom: 1.75rem;
+    }
+
+    .cta-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .btn-launch {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: var(--sonar-green);
+      color: #03140d;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-decoration: none;
+      padding: 0.85rem 1.6rem;
+      border-radius: 5px;
+      border: 1px solid var(--sonar-green);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-launch:hover {
+      background: #4ef0b0;
+      box-shadow: 0 0 18px rgba(46, 229, 157, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      text-decoration: none;
+      padding: 0.85rem 1.25rem;
+      border-radius: 5px;
+      border: 1px solid var(--border-grid);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--sonar-green);
+      background: var(--sonar-dim);
+    }
+
+    /* Section Headers */
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.15rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border-grid);
+    }
+
+    .section-header h2 {
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--sonar-green);
+    }
+
+    /* Grid Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2.25rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-grid);
+      border-radius: 6px;
+      padding: 1.35rem;
+    }
+
+    .card h3 {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      color: #ffffff;
+      margin-bottom: 0.65rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card p, .card li {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .card ul {
+      list-style: none;
+      margin-top: 0.5rem;
+    }
+
+    .card li {
+      position: relative;
+      padding-left: 1.1rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .card li::before {
+      content: "›";
+      position: absolute;
+      left: 0;
+      color: var(--sonar-green);
+      font-weight: bold;
+    }
+
+    /* Difficulty & Mechanics Table */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-grid);
+      border-radius: 6px;
+      margin-bottom: 2.25rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      text-align: left;
+    }
+
+    th {
+      background: #08111b;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--border-grid);
+    }
+
+    td {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid rgba(27, 54, 77, 0.5);
+      color: var(--text-primary);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .badge-easy {
+      color: var(--sonar-green);
+      background: rgba(46, 229, 157, 0.12);
+      border: 1px solid rgba(46, 229, 157, 0.35);
+    }
+
+    .badge-med {
+      color: var(--radar-amber);
+      background: rgba(245, 166, 35, 0.12);
+      border: 1px solid rgba(245, 166, 35, 0.35);
+    }
+
+    .badge-hard {
+      color: var(--alert-red);
+      background: rgba(255, 77, 77, 0.12);
+      border: 1px solid rgba(255, 77, 77, 0.35);
+    }
+
+    /* Step-by-Step How to Play */
+    .steps {
+      display: grid;
+      gap: 0.9rem;
+      margin-bottom: 2.25rem;
+    }
+
+    .step {
+      display: flex;
+      gap: 1rem;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-grid);
+      border-radius: 6px;
+      padding: 1.1rem 1.25rem;
+      align-items: flex-start;
+    }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #03140d;
+      background: var(--sonar-green);
+      min-width: 28px;
+      height: 28px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 0.1rem;
+    }
+
+    .step-content h4 {
+      font-size: 0.98rem;
+      color: #ffffff;
+      margin-bottom: 0.25rem;
+    }
+
+    .step-content p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    footer {
+      border-top: 1px solid var(--border-grid);
+      padding-top: 1.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 600px) {
+      .hero {
+        padding: 1.75rem 1.25rem;
+      }
+      .btn-launch, .btn-secondary {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="status-bar">
+    <div class="status-indicator">
+      <span class="pulse-dot"></span>
+      <span>WATCHFLOOR CONSOLE // ONLINE</span>
+    </div>
+    <div>FORCE CAP: 12 ASSETS MAX // CLIENT-SIDE ENGINE</div>
+  </div>
+
+  <main class="container">
+    <!-- Hero / Launch Panel -->
+    <section class="hero">
+      <span class="classification-tag">Tactical ASW Simulation</span>
+      <h1>Theater Undersea Warfare Command</h1>
+      <p class="subtitle">
+        Coordinate multi-domain Anti-Submarine Warfare assets across contested waters. 
+        Deploy surface combatants, embarked helicopters, maritime patrol aircraft, and attack submarines to prosecute hostile subsurface contacts before they strike.
+      </p>
+      <div class="cta-group">
+        <a href="tuswc_game.html" class="btn-launch">
+          <span>▶ LAUNCH TACTICAL CONSOLE</span>
+        </a>
+        <a href="#how-to-play" class="btn-secondary">
+          <span>HOW TO PLAY</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- How to Play Section -->
+    <section id="how-to-play">
+      <div class="section-header">
+        <h2>01 // How to Play</h2>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">01</div>
+          <div class="step-content">
+            <h4>Select Threat Level &amp; Build Your Task Force</h4>
+            <p>
+              Choose your difficulty setting and allocate up to <strong>12 total ASW assets</strong> to your theater order of battle. Balance wide-area search platforms with localized prosecution units.
+            </p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">02</div>
+          <div class="step-content">
+            <h4>Establish Search &amp; Manage Embarked HELOs</h4>
+            <p>
+              Position surface ships and submarines along suspected transit lanes. Embarked helicopters ride aboard their host DDGs at start—launch them for rapid dipping-sonar localization, and recover them to deck before fuel runs dry.
+            </p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">03</div>
+          <div class="step-content">
+            <h4>Localize Contacts &amp; Protect Isolated Assets</h4>
+            <p>
+              Use active/passive sensors to narrow down initial DATUM areas into firing solutions. Keep surface combatants and submarines mutually supported—isolated units inside enemy torpedo range risk counter-fire on higher threat levels.
+            </p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">04</div>
+          <div class="step-content">
+            <h4>Prosecute &amp; Neutralize Hostile Submarines</h4>
+            <p>
+              Once a subsurface contact is tracked within weapons parameters, engage with lightweight torpedoes or heavyweight salvos to clear the operating area and complete the mission.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Force Assets Overview -->
+    <section>
+      <div class="section-header">
+        <h2>02 // Platform Capabilities</h2>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Surface &amp; Aviation</h3>
+          <ul>
+            <li><strong>DDG (Guided Missile Destroyer):</strong> Hull-mounted sonar, standoff ASW weapons, and flight deck support for embarked helicopters.</li>
+            <li><strong>HELO (MH-60R Seahawk):</strong> High-speed sprint to DATUMs with dipping sonar and torpedoes; requires DDG deck recovery to refuel.</li>
+            <li><strong>MPA (Maritime Patrol):</strong> Long-range sonobuoy barriers for rapid wide-area search and contact cueing.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Subsurface &amp; Theater</h3>
+          <ul>
+            <li><strong>SSN (Attack Submarine):</strong> Stealthy passive acoustic tracking and heavyweight torpedo prosecution without surface vulnerability.</li>
+            <li><strong>SOSUS / Fixed Arrays:</strong> Cue initial bearing lines or broad DATUM zones to vector mobile units onto probable tracks.</li>
+            <li><strong>12-Asset Force Cap:</strong> Every unit slot matters—over-investing in one platform leaves gaps in screening or localization.</li>
+          </ul>
