@@ -3,6 +3,7 @@ import * as THREE from 'three';
 export function build(areaGroup, spawnId = 'default') {
   const disposables = [];
   const obstacles = [];
+  const resourceNodes = [];
   const boundsRadius = 45;
 
   const groundGeo = new THREE.CircleGeometry(boundsRadius, 48);
@@ -13,7 +14,6 @@ export function build(areaGroup, spawnId = 'default') {
   areaGroup.add(ground);
   disposables.push(groundGeo, groundMat);
 
-  // Low-poly trees (trunk + foliage cone) as obstacles
   const trunkGeo = new THREE.CylinderGeometry(0.35, 0.45, 1.8, 8);
   const trunkMat = new THREE.MeshStandardMaterial({ color: '#6f4e37' });
   const canopyGeo = new THREE.ConeGeometry(1.8, 3.6, 8);
@@ -28,7 +28,7 @@ export function build(areaGroup, spawnId = 'default') {
     [0, -10, 0.6],
   ];
 
-  for (const [x, z, radius] of treeCoords) {
+  treeCoords.forEach(([x, z, radius], i) => {
     const tree = new THREE.Group();
     const trunk = new THREE.Mesh(trunkGeo, trunkMat);
     trunk.position.y = 0.9;
@@ -43,7 +43,26 @@ export function build(areaGroup, spawnId = 'default') {
     tree.position.set(x, 0, z);
     areaGroup.add(tree);
     obstacles.push({ x, z, radius });
-  }
+
+    resourceNodes.push({
+      id: `oak_tree_${i}`,
+      label: 'Oak Tree',
+      skillId: 'woodcutting',
+      position: new THREE.Vector3(x, 0, z),
+      radius,
+      depleted: false,
+      respawnTimer: 0,
+      setDepleted(isDepleted) {
+        canopy.visible = !isDepleted;
+        trunk.scale.set(
+          isDepleted ? 0.7 : 1,
+          isDepleted ? 0.45 : 1,
+          isDepleted ? 0.7 : 1
+        );
+        trunk.position.y = isDepleted ? 0.4 : 0.9;
+      },
+    });
+  });
 
   // Portal back to Starter Clearing at (0, 18)
   const portalPos = new THREE.Vector3(0, 0, 18);
@@ -77,6 +96,7 @@ export function build(areaGroup, spawnId = 'default') {
     skyColor: '#90c2d6',
     spawn: (spawnPoints[spawnId] || spawnPoints.default).clone(),
     obstacles,
+    resourceNodes,
     portals,
     boundsRadius,
     unload() {
@@ -85,6 +105,7 @@ export function build(areaGroup, spawnId = 'default') {
       }
       disposables.length = 0;
       obstacles.length = 0;
+      resourceNodes.length = 0;
       portals.length = 0;
     },
   };
