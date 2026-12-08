@@ -146,6 +146,14 @@
     .arcade-panel-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
     .arcade-play { color: #07060b; background: var(--accent-acid); border-color: var(--accent-acid); font-weight: 700; }
     .arcade-play:hover { box-shadow: 0 0 14px rgba(232, 255, 58, 0.6); }
+    .arcade-hold {
+      position: absolute;
+      left: max(1rem, env(safe-area-inset-left));
+      bottom: max(1rem, env(safe-area-inset-bottom));
+      display: flex; gap: 0.5rem;
+    }
+    .arcade-hold[hidden] { display: none; }
+    .arcade-help small { color: var(--accent-rust); font-size: 0.8rem; }
     .arcade-stick {
       position: absolute;
       width: 110px; height: 110px;

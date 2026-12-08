@@ -119,6 +119,21 @@ class Sfx {
   hover()   { this.tone(1400, 0.04, { vol: 0.04 }); }
   select()  { this.tone(523, 0.08, { vol: 0.08 }); this.tone(784, 0.12, { at: 0.07, vol: 0.08 }); }
   back()    { this.tone(500, 0.14, { slide: -260, vol: 0.07 }); }
+  pop()   { this.tone(320, 0.09, { slide: 520, vol: 0.09, type: 'sine' }); }
+  clink() { this.tone(2200, 0.25, { type: 'sine', vol: 0.05 }); this.tone(3300, 0.2, { type: 'sine', vol: 0.03, at: 0.01 }); }
+  ding()  { this.tone(1046, 0.5, { type: 'triangle', vol: 0.07 }); this.tone(1568, 0.6, { type: 'triangle', vol: 0.05, at: 0.12 }); }
+  crunch() {
+    if (!this.on) return;
+    const c = this.ctx;
+    for (let i = 0; i < 3; i++) {
+      const t = c.currentTime + i * 0.07 + Math.random() * 0.02;
+      const s = c.createBufferSource(); s.buffer = this.noise;
+      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400 + Math.random() * 1600; bp.Q.value = 0.8;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1.2, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+      s.connect(bp).connect(g).connect(this.master); s.start(t, Math.random()); s.stop(t + 0.07);
+    }
+  }
   coin() {
     this.tone(988, 0.08, { vol: 0.1 });
     this.tone(1319, 0.42, { at: 0.08, vol: 0.1 });
@@ -307,6 +322,135 @@ function glowTexture() {
   return texture(c);
 }
 
+/* ---- Decoration textures ---- */
+function neonFrame(g, w, h, color) {
+  g.save(); g.shadowColor = color; g.shadowBlur = 16; g.strokeStyle = color; g.lineWidth = 6;
+  g.strokeRect(8, 8, w - 16, h - 16); g.restore();
+}
+
+function posterTexture(kind) {
+  const W = 256, H = 360, c = canvas(W, H), g = c.getContext('2d');
+  g.fillStyle = '#0d0818'; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const col = NEON[kind % NEON.length];
+  if (kind === 0) { // a flower made of pixels: the garden, arcade-style
+    const px = 14, cx = 128, cy = 150;
+    const petal = '#ff3ec8', mid = '#e8ff3a', stem = '#3dff9a';
+    const grid = ['..pp.pp..', '.pppppppp', '.ppmmmpp.', 'pppmmmppp', '.ppmmmpp.', '.pppppppp', '..pp.pp..', '....s....', '..s.s....', '...ss.s..', '....sss..', '....s....'];
+    grid.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch === '.') return;
+      g.fillStyle = ch === 'p' ? petal : ch === 'm' ? mid : stem;
+      g.fillRect(cx - 4.5 * px + x * px, cy - 90 + y * px, px - 2, px - 2);
+    }));
+    g.font = `700 34px ${FONT}`; g.fillStyle = '#fff'; g.shadowColor = petal; g.shadowBlur = 12;
+    g.fillText('PIXEL BLOOM', W / 2, 300);
+    g.shadowBlur = 0; g.font = `400 15px ${MONO}`; g.fillStyle = '#8e88a3'; g.fillText('a garden that never wilts', W / 2, 330);
+  } else if (kind === 1) { // high score table
+    g.font = `700 36px ${FONT}`; g.fillStyle = '#e8ff3a'; g.shadowColor = '#e8ff3a'; g.shadowBlur = 12;
+    g.fillText('HI-SCORES', W / 2, 52); g.shadowBlur = 0;
+    const rows = [['SPJ', '999,990'], ['ZED', '812,400'], ['KAT', '640,120'], ['NEO', '512,000'], ['MOX', '377,770'], ['RAY', '204,800'], ['???', '000,001']];
+    g.font = `400 22px ${MONO}`;
+    rows.forEach(([n, s], i) => {
+      g.fillStyle = NEON[i % NEON.length];
+      g.textAlign = 'left'; g.fillText(`${i + 1}. ${n}`, 34, 100 + i * 34);
+      g.textAlign = 'right'; g.fillText(s, W - 30, 100 + i * 34);
+    });
+    g.textAlign = 'center';
+  } else if (kind === 2) { // night run: sun and chevrons
+    const sun = g.createLinearGradient(0, 60, 0, 200);
+    sun.addColorStop(0, '#e8ff3a'); sun.addColorStop(1, '#ff3ec8');
+    g.fillStyle = sun; g.beginPath(); g.arc(W / 2, 170, 80, Math.PI, 0); g.fill();
+    g.fillStyle = '#0d0818'; for (let i = 0; i < 6; i++) g.fillRect(0, 164 - i * 13, W, 3 + i * 0.7);
+    g.strokeStyle = '#3df2ff'; g.lineWidth = 5; g.shadowColor = '#3df2ff'; g.shadowBlur = 10;
+    for (let i = 0; i < 3; i++) { const y = 210 + i * 26; g.beginPath(); g.moveTo(70, y + 16); g.lineTo(128, y); g.lineTo(186, y + 16); g.stroke(); }
+    g.shadowBlur = 0; g.font = `700 38px ${FONT}`; g.fillStyle = '#fff'; g.fillText('NIGHT RUN', W / 2, 315);
+  } else { // seed, grow, ship: the garden's growth stages
+    g.font = `700 30px ${FONT}`; g.fillStyle = '#3dff9a'; g.shadowColor = '#3dff9a'; g.shadowBlur = 12;
+    g.fillText('SEED · GROW', W / 2, 46); g.fillText('· SHIP ·', W / 2, 80); g.shadowBlur = 0;
+    const stages = [['SEEDLING', 1], ['BUDDING', 2], ['EVERGREEN', 3]];
+    stages.forEach(([label, n], i) => {
+      const y = 140 + i * 72;
+      g.strokeStyle = '#3dff9a'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(60, y + 22); g.lineTo(60, y - 10 - n * 6); g.stroke();
+      for (let k = 0; k < n; k++) {
+        g.fillStyle = k === n - 1 && n === 2 ? '#ff3ec8' : '#3dff9a';
+        g.beginPath(); g.ellipse(60 + (k % 2 ? 12 : -12), y - k * 10, 11, 5, k % 2 ? -0.5 : 0.5, 0, Math.PI * 2); g.fill();
+      }
+      g.font = `400 22px ${MONO}`; g.fillStyle = '#d9d4e6'; g.textAlign = 'left'; g.fillText(label, 96, y); g.textAlign = 'center';
+    });
+  }
+  neonFrame(g, W, H, col);
+  for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.35})`; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
+  return texture(c);
+}
+
+function neonShapeTexture(kind) {
+  const c = canvas(512, 512), g = c.getContext('2d');
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const glowStroke = (color, w) => {
+    g.shadowColor = color; g.shadowBlur = 30; g.strokeStyle = color; g.lineWidth = w; g.stroke();
+    g.shadowBlur = 8; g.strokeStyle = '#ffffff'; g.lineWidth = w * 0.35; g.stroke();
+  };
+  if (kind === 'leaf') {
+    g.beginPath(); g.moveTo(256, 430); g.bezierCurveTo(60, 330, 110, 120, 256, 60); g.bezierCurveTo(400, 120, 450, 330, 256, 430); glowStroke('#3dff9a', 12);
+    g.beginPath(); g.moveTo(256, 470); g.lineTo(256, 120); glowStroke('#3dff9a', 9);
+    for (let i = 0; i < 4; i++) { const y = 360 - i * 60; g.beginPath(); g.moveTo(256, y); g.lineTo(176 + i * 10, y - 50); g.moveTo(256, y); g.lineTo(336 - i * 10, y - 50); glowStroke('#3dff9a', 6); }
+  } else if (kind === 'bolt') {
+    g.beginPath(); g.moveTo(300, 40); g.lineTo(150, 270); g.lineTo(250, 270); g.lineTo(200, 470); g.lineTo(370, 220); g.lineTo(270, 220); g.closePath(); glowStroke('#e8ff3a', 12);
+  } else if (kind === 'open') {
+    g.font = `700 150px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = '#ff3ec8'; g.shadowBlur = 30; g.strokeStyle = '#ff3ec8'; g.lineWidth = 7; g.strokeText('24/7', 256, 200);
+    g.shadowColor = '#3df2ff'; g.font = `400 80px ${MONO}`; g.fillStyle = '#bff9ff'; g.fillText('OPEN', 256, 340);
+  } else if (kind === 'pizza') {
+    g.beginPath(); g.moveTo(256, 450); g.lineTo(110, 110); g.quadraticCurveTo(256, 50, 402, 110); g.closePath(); glowStroke('#ff8a3d', 11);
+    g.beginPath(); g.moveTo(130, 140); g.quadraticCurveTo(256, 90, 382, 140); glowStroke('#ffd06a', 8);
+    [[220, 200], [295, 230], [250, 320]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 22, 0, Math.PI * 2); glowStroke('#ff3e5a', 7); });
+  }
+  return texture(c);
+}
+
+function vendingTexture() {
+  const W = 256, H = 512, c = canvas(W, H), g = c.getContext('2d');
+  g.fillStyle = '#0a0612'; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `700 40px ${FONT}`; g.shadowColor = '#ff3ec8'; g.shadowBlur = 16; g.fillStyle = '#ffd6f4';
+  g.fillText('SYNTH', W / 2, 40); g.fillText('SODA', W / 2, 82); g.shadowBlur = 0;
+  const cols = ['#3df2ff', '#ff3ec8', '#e8ff3a', '#9b6bff', '#3dff9a', '#ff8a3d'];
+  for (let r = 0; r < 5; r++) {
+    g.fillStyle = 'rgba(61,242,255,0.08)'; g.fillRect(16, 118 + r * 58, W - 32, 50);
+    for (let k = 0; k < 4; k++) {
+      const x = 44 + k * 56, y = 140 + r * 58;
+      g.fillStyle = cols[(r + k) % cols.length]; g.fillRect(x - 13, y - 18, 26, 38);
+      g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(x - 9, y - 16, 4, 34);
+    }
+    g.fillStyle = '#d9d4e6'; g.font = `400 13px ${MONO}`; g.fillText(`A${r + 1}  ·  1 CR`, W / 2, 168 + r * 58);
+  }
+  g.fillStyle = '#000'; g.fillRect(40, 430, W - 80, 50);
+  g.strokeStyle = '#3df2ff'; g.lineWidth = 2; g.strokeRect(40, 430, W - 80, 50);
+  g.font = `400 16px ${MONO}`; g.fillStyle = '#3df2ff'; g.fillText('PUSH', W / 2, 455);
+  return texture(c);
+}
+
+function carpetTexture() {
+  const S = 512, c = canvas(S, S), g = c.getContext('2d');
+  g.fillStyle = '#140a22'; g.fillRect(0, 0, S, S);
+  let seed = 11; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const cols = ['#3df2ff', '#ff3ec8', '#e8ff3a', '#9b6bff'];
+  for (let i = 0; i < 70; i++) {
+    const x = r() * S, y = r() * S, col = cols[Math.floor(r() * cols.length)], s = 10 + r() * 18;
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 3; g.globalAlpha = 0.85;
+    const t = Math.floor(r() * 4);
+    g.beginPath();
+    if (t === 0) { g.arc(x, y, s / 2, 0, Math.PI * 2); g.stroke(); }
+    else if (t === 1) { g.moveTo(x, y - s / 2); g.lineTo(x + s / 2, y + s / 2); g.lineTo(x - s / 2, y + s / 2); g.closePath(); g.stroke(); }
+    else if (t === 2) { g.moveTo(x - s, y); for (let k = 0; k < 4; k++) g.quadraticCurveTo(x - s + k * s / 2 + s / 4, y + (k % 2 ? 8 : -8), x - s + (k + 1) * s / 2, y); g.stroke(); }
+    else { g.fillRect(x, y, 4, 4); g.fillRect(x + 8, y + 6, 4, 4); g.fillRect(x - 6, y + 10, 4, 4); }
+  }
+  g.globalAlpha = 1;
+  const t = texture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
 /* -------------------------------------------------------------------------
    Cabinet screens: each runs one of four attract loops.
    ------------------------------------------------------------------------- */
@@ -491,6 +635,60 @@ function makeCabinet(game, i) {
 }
 
 /* -------------------------------------------------------------------------
+   Snack corner: a pizza slice you can pick up and eat.
+   ------------------------------------------------------------------------- */
+const SLICE_L = 0.17, SLICE_HA = 0.32;
+function sliceGeometry(bites) {
+  const xw = y => Math.tan(SLICE_HA) * y;
+  const cut = bites * 0.05;
+  const s = new THREE.Shape();
+  if (cut === 0) s.moveTo(0, 0);
+  else {
+    // A row of tooth marks where the bites were taken.
+    const n = 3, w = xw(cut);
+    s.moveTo(w, cut);
+    for (let k = 0; k < n; k++) {
+      const x0 = w - (k * 2 * w) / n, x1 = w - ((k + 1) * 2 * w) / n;
+      s.quadraticCurveTo((x0 + x1) / 2, cut + 0.024, x1, cut);
+    }
+  }
+  s.lineTo(-xw(SLICE_L), SLICE_L);
+  s.quadraticCurveTo(0, SLICE_L + 0.02, xw(SLICE_L), SLICE_L);
+  s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2, curveSegments: 6 });
+  geo.rotateX(-Math.PI / 2);
+  return geo;
+}
+
+function makePizza() {
+  const group = new THREE.Group();
+  const cheese = new THREE.MeshStandardMaterial({ color: 0xf4b942, roughness: 0.55, emissive: 0x3a2000, emissiveIntensity: 0.4 });
+  const geos = [0, 1, 2].map(sliceGeometry);
+  const slice = new THREE.Mesh(geos[0], cheese);
+  group.add(slice);
+  const xw = Math.tan(SLICE_HA) * SLICE_L;
+  const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-xw, 0.012, -SLICE_L), new THREE.Vector3(0, 0.012, -SLICE_L - 0.02), new THREE.Vector3(xw, 0.012, -SLICE_L));
+  const crust = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.013, 8), new THREE.MeshStandardMaterial({ color: 0xc98a3e, roughness: 0.8 }));
+  group.add(crust);
+  const pepMat = new THREE.MeshStandardMaterial({ color: 0xb8322a, roughness: 0.5 });
+  const peps = [[0, 0.125], [-0.022, 0.08], [0.026, 0.1], [0.006, 0.045]].map(([x, y]) => {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.004, 14), pepMat);
+    p.position.set(x, 0.017, -y); p.userData.y = y; group.add(p); return p;
+  });
+  const pizza = {
+    group, bites: 0,
+    setBites(n) {
+      pizza.bites = n;
+      slice.geometry = geos[Math.min(n, 2)];
+      peps.forEach(p => { p.visible = p.userData.y > n * 0.05 + 0.02; });
+    },
+    dispose() { geos.forEach(g => g.dispose()); },
+  };
+  group.traverse(o => { o.userData.pizza = true; });
+  return pizza;
+}
+
+/* -------------------------------------------------------------------------
    Main
    ------------------------------------------------------------------------- */
 export function startArcade({ root, games, onExit }) {
@@ -511,7 +709,7 @@ export function startArcade({ root, games, onExit }) {
       </div>
       <div class="arcade-help">${touchFirst
         ? 'Left thumb to walk &middot; right thumb to look &middot; tap a machine'
-        : 'WASD or arrows to walk &middot; drag to look &middot; click a machine or press E'}</div>
+        : 'WASD or arrows to walk &middot; drag to look &middot; click a machine or press E'}<br><small>Hungry? There's pizza at the back.</small></div>
       <div class="arcade-hint" hidden></div>
       <div class="arcade-panel" hidden role="dialog" aria-live="polite">
         <div class="arcade-panel-meta"></div>
@@ -522,11 +720,16 @@ export function startArcade({ root, games, onExit }) {
           <button type="button" class="arcade-btn" data-act="back">Walk away</button>
         </div>
       </div>
+      <div class="arcade-hold" hidden>
+        <button type="button" class="arcade-btn arcade-play" data-act="bite">&#127829; Take a bite</button>
+        <button type="button" class="arcade-btn" data-act="putback">Put it back</button>
+      </div>
       <div class="arcade-stick" hidden><div class="arcade-knob"></div></div>
       <ul class="arcade-sr-list" aria-label="Games in the arcade"></ul>
     </div>`;
   const $ = sel => root.querySelector(sel);
   const cv = $('.arcade-canvas'), hint = $('.arcade-hint'), panel = $('.arcade-panel'), help = $('.arcade-help');
+  const holdEl = $('.arcade-hold');
   const stickEl = $('.arcade-stick'), knob = $('.arcade-knob'), soundBtn = $('[data-act="sound"]');
   // Plain links for screen readers and keyboard users who skip the 3D part.
   $('.arcade-sr-list').innerHTML = games.map(gm => `<li><a href="${gm.href}">${escapeHtml(gm.title)}</a></li>`).join('');
@@ -646,13 +849,140 @@ export function startArcade({ root, games, onExit }) {
     cab.screenWorld = cab.group.localToWorld(cab.screenLocal.clone());
     cab.facing = new THREE.Vector3(-side, 0, 0);
     cab.box = { minX: side < 0 ? -HALF_W : HALF_W - 0.95, maxX: side < 0 ? -HALF_W + 0.95 : HALF_W, minZ: z - CAB_W / 2 - 0.05, maxZ: z + CAB_W / 2 + 0.05 };
-    if (i < 10) {
-      const light = new THREE.PointLight(new THREE.Color(cab.color), 9, 4.5, 1.6);
-      light.position.copy(cab.group.localToWorld(new THREE.Vector3(0, 1.5, 0.75)));
-      scene.add(light);
-    }
+    cab.lightPos = cab.group.localToWorld(new THREE.Vector3(0, 1.5, 0.75));
+    cab.lightColor = new THREE.Color(cab.color);
     cabinets.push(cab);
   });
+
+  // A fixed handful of colored lights follows you down the aisle, lighting
+  // whichever machines are nearest. The room can get as long as the game list
+  // without adding lights, which is what slows phones down.
+  const lightPool = Array.from({ length: Math.min(cabinets.length, touchFirst ? 6 : 8) }, () => {
+    const l = new THREE.PointLight(0xffffff, 9, 4.5, 1.6); scene.add(l); return l;
+  });
+  const nearPos = new THREE.Vector3();
+  function assignLights(from) {
+    const sorted = [...cabinets].sort((a, b) => a.lightPos.distanceToSquared(from) - b.lightPos.distanceToSquared(from));
+    lightPool.forEach((l, k) => { const c = sorted[k]; l.position.copy(c.lightPos); l.color.copy(c.lightColor); });
+  }
+
+  /* ---- Decorations ---- */
+  const obstacles = cabinets.map(c => c.box);
+  const box = (x, z, hw, hd) => obstacles.push({ minX: x - hw, maxX: x + hw, minZ: z - hd, maxZ: z + hd });
+  const lastRowZ = Z_NEAR - 2.6 - (rows - 1) * SPACING;
+  const metal = new THREE.MeshStandardMaterial({ color: 0x2a2436, metalness: 0.8, roughness: 0.3 });
+
+  // Posters above the machines.
+  const posterTex = [0, 1, 2, 3].map(posterTexture);
+  cabinets.forEach((c, i) => {
+    const side = i % 2 === 0 ? -1 : 1;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.84), new THREE.MeshBasicMaterial({ map: posterTex[(i + (i >> 1)) % 4], color: new THREE.Color(0.75, 0.75, 0.75) }));
+    m.position.set(side * (HALF_W - 0.01), 2.62, c.group.position.z);
+    m.rotation.y = -side * Math.PI / 2;
+    scene.add(m);
+  });
+
+  // Neon signs on the walls.
+  const neonSign = (kind, x, y, z, rotY, size) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: neonShapeTexture(kind), transparent: true, depthWrite: false }));
+    m.position.set(x, y, z); m.rotation.y = rotY; scene.add(m); return m;
+  };
+  neonSign('pizza', -HALF_W + 0.02, 2.15, Z_FAR + 1.4, Math.PI / 2, 1.0);
+  neonSign('leaf', -HALF_W + 0.02, 1.9, Z_FAR + 3.4, Math.PI / 2, 1.2);
+  const bolt = neonSign('bolt', HALF_W - 0.02, 2.1, Z_FAR + 3.4, -Math.PI / 2, 1.1);
+  neonSign('open', -1.9, 1.9, Z_NEAR - 0.02, Math.PI, 1.0);
+  const greenGlow = new THREE.PointLight(0x3dff9a, 3, 3, 1.8); greenGlow.position.set(-HALF_W + 0.6, 1.9, Z_FAR + 3.4); scene.add(greenGlow);
+
+  // Carpet runner down the aisle; it glows a little, like blacklight carpet.
+  const carpetTex = carpetTexture();
+  const runLen = Z_NEAR - 0.5 - (lastRowZ - 0.6);
+  carpetTex.repeat.set(1.3, runLen / 1.3);
+  const carpet = new THREE.Mesh(new THREE.PlaneGeometry(1.3, runLen), new THREE.MeshStandardMaterial({
+    map: carpetTex, emissiveMap: carpetTex, emissive: 0xffffff, emissiveIntensity: 0.28, roughness: 0.95, metalness: 0,
+  }));
+  carpet.rotation.x = -Math.PI / 2; carpet.position.set(0, 0.004, (Z_NEAR - 0.5 + lastRowZ - 0.6) / 2);
+  scene.add(carpet);
+
+  // Pipes along the ceiling.
+  for (const side of [-1, 1]) {
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, LEN, 10), metal);
+    pipe.rotation.x = Math.PI / 2; pipe.position.set(side * (HALF_W - 0.3), HEIGHT - 0.16, zMid); scene.add(pipe);
+    const pipe2 = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, LEN, 8), metal);
+    pipe2.rotation.x = Math.PI / 2; pipe2.position.set(side * (HALF_W - 0.45), HEIGHT - 0.1, zMid); scene.add(pipe2);
+  }
+
+  // Vending machine and a bin on the right.
+  const vx = HALF_W - 0.42, vz = Z_FAR + 1.25;
+  const vend = new THREE.Group();
+  const vendBody = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.9, 0.8), new THREE.MeshStandardMaterial({ color: 0x1c1428, metalness: 0.5, roughness: 0.4 }));
+  vendBody.position.y = 0.95; vend.add(vendBody);
+  const vendFront = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 1.32), new THREE.MeshBasicMaterial({ map: vendingTexture(), color: new THREE.Color(0.9, 0.9, 0.9) }));
+  vendFront.position.set(0, 1.1, 0.401); vend.add(vendFront);
+  const vendTrim = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff3ec8').multiplyScalar(1.4) });
+  for (const sx of [-0.4, 0.4]) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.9, 0.02), vendTrim); t.position.set(sx, 0.95, 0.4); vend.add(t); }
+  vend.position.set(vx, 0, vz); vend.rotation.y = -Math.PI / 2; scene.add(vend);
+  box(vx, vz, 0.42, 0.42);
+  const vendLight = new THREE.PointLight(0xff3ec8, 3, 3, 1.8); vendLight.position.set(vx - 0.8, 1.2, vz); scene.add(vendLight);
+  const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.55, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x3a3448, metalness: 0.7, roughness: 0.4, side: THREE.DoubleSide }));
+  bin.position.set(HALF_W - 0.3, 0.275, vz + 0.75); scene.add(bin); box(HALF_W - 0.3, vz + 0.75, 0.2, 0.2);
+
+  // A neon fern in the far corner. It's a garden, after all.
+  const px = -HALF_W + 0.42, pz = Z_FAR + 0.42;
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.4, 16), new THREE.MeshStandardMaterial({ color: 0x16121f, roughness: 0.6 }));
+  pot.position.set(px, 0.2, pz); scene.add(pot); box(px, pz, 0.24, 0.24);
+  const leafMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#3dff9a').multiplyScalar(1.2) });
+  for (let k = 0; k < 9; k++) {
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.7 + (k % 3) * 0.15, 5), leafMat);
+    const a = (k / 9) * Math.PI * 2;
+    leaf.position.set(px + Math.cos(a) * 0.12, 0.7, pz + Math.sin(a) * 0.12);
+    leaf.rotation.set(Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55);
+    scene.add(leaf);
+  }
+
+  // Snack table with two stools, a lamp, and a slice of pizza on a plate.
+  const tx = -1.5, tz = Z_FAR + 1.35, TOP = 0.95;
+  const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 32), new THREE.MeshStandardMaterial({ color: 0x1a1426, metalness: 0.4, roughness: 0.25 }));
+  tableTop.position.set(tx, TOP - 0.02, tz); scene.add(tableTop);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.008, 6, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff8a3d').multiplyScalar(1.4) }));
+  ring.rotation.x = Math.PI / 2; ring.position.set(tx, TOP - 0.03, tz); scene.add(ring);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, TOP - 0.04, 12), metal); post.position.set(tx, (TOP - 0.04) / 2, tz); scene.add(post);
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.28, 0.03, 24), metal); foot.position.set(tx, 0.015, tz); scene.add(foot);
+  box(tx, tz, 0.45, 0.45);
+  for (const sx of [-0.62, 0.62]) {
+    const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 20), new THREE.MeshStandardMaterial({ color: 0x8a1f6a, roughness: 0.5 }));
+    seat.position.set(tx + sx, 0.72, tz + 0.1); scene.add(seat);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.7, 8), metal); leg.position.set(tx + sx, 0.35, tz + 0.1); scene.add(leg);
+    box(tx + sx, tz + 0.1, 0.17, 0.17);
+  }
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.014, 32), new THREE.MeshStandardMaterial({ color: 0x8a8498, roughness: 0.35 }));
+  const platePos = new THREE.Vector3(tx + 0.12, TOP + 0.007, tz + 0.18);
+  plate.position.copy(platePos); scene.add(plate);
+  plate.userData.pizza = true;
+  // An invisible, bigger target around the plate so it's easy to tap from a step away.
+  const plateTarget = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), new THREE.MeshBasicMaterial());
+  plateTarget.visible = false; plateTarget.position.copy(platePos).y += 0.05; plateTarget.userData.pizza = true;
+  scene.add(plateTarget);
+  // Hanging lamp.
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, HEIGHT - 2.15, 6), metal);
+  cord.position.set(tx, (HEIGHT + 2.15) / 2, tz); scene.add(cord);
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.22, 0.2, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0x241c30, metalness: 0.7, roughness: 0.35, side: THREE.DoubleSide }));
+  shade.position.set(tx, 2.05, tz); scene.add(shade);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd09a').multiplyScalar(1.6) }));
+  bulb.position.set(tx, 1.98, tz); scene.add(bulb);
+  const lamp = new THREE.PointLight(0xffb36b, 4, 3.5, 1.5); lamp.position.set(tx, 1.9, tz); scene.add(lamp);
+
+  const pizza = makePizza();
+  const pizzaOnPlate = () => {
+    pizza.group.position.copy(platePos).add(new THREE.Vector3(-0.0, 0.006, 0.085));
+    pizza.group.rotation.set(0, 0.5, 0);
+    pizza.group.scale.setScalar(1.25);
+    scene.add(pizza.group);
+  };
+  pizzaOnPlate();
+  let pizzaState = 'plate'; // plate | held | gone
+  let respawnAt = 0;
+  assignLights(new THREE.Vector3(0, EYE, Z_NEAR - 1));
+  scene.add(camera); // so a slice held in front of the camera gets drawn
 
   // Floating dust in the neon light.
   const dustN = touchFirst ? 220 : 400;
@@ -708,15 +1038,14 @@ export function startArcade({ root, games, onExit }) {
   const keys = new Set();
   const move = { x: 0, y: 0 }; // virtual stick
   let mode = 'walk'; // walk | focus | launching
-  let focused = null, hovered = null;
+  let focused = null, hovered = null, hoveredPizza = false;
   let tween = null;
   let stepDist = 0, bob = 0;
 
   function blocked(x, z) {
     const r = 0.28;
     if (x < -HALF_W + r || x > HALF_W - r || z > Z_NEAR - r || z < Z_FAR + r) return true;
-    for (const c of cabinets) {
-      const b = c.box;
+    for (const b of obstacles) {
       if (x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) return true;
     }
     return false;
@@ -739,6 +1068,9 @@ export function startArcade({ root, games, onExit }) {
     }
     if (k === 'escape') { onExit(); return; }
     if ((k === 'e' || k === 'enter') && hovered) { e.preventDefault(); focus(hovered); return; }
+    if ((k === 'e' || k === 'enter') && hoveredPizza) { e.preventDefault(); pickUpPizza(); return; }
+    if ((k === 'e' || k === 'b') && pizzaState === 'held') { e.preventDefault(); bitePizza(); return; }
+    if (k === 'q' && pizzaState === 'held') { e.preventDefault(); putBackPizza(); return; }
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) {
       keys.add(k); if (k.startsWith('arrow')) e.preventDefault();
     }
@@ -796,7 +1128,7 @@ export function startArcade({ root, games, onExit }) {
     ndc.set(((x - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     ray.far = 7;
-    const hit = ray.intersectObjects([...cabinets.map(c => c.group), door, exitSign], true)[0];
+    const hit = ray.intersectObjects([...cabinets.map(c => c.group), door, exitSign, plateTarget, pizza.group], true)[0];
     return hit ? hit.object.userData : null;
   }
 
@@ -811,6 +1143,10 @@ export function startArcade({ root, games, onExit }) {
     const d = pick(x, y);
     if (d?.cab) focus(d.cab);
     else if (d?.exit) onExit();
+    else if (d?.pizza && pizzaState === 'plate') {
+      if (camera.position.distanceTo(platePos) < 3.2) pickUpPizza();
+      else flashHint('Walk over to the table to grab the pizza');
+    }
   }
 
   root.querySelector('.arcade-hud').addEventListener('click', e => {
@@ -819,6 +1155,8 @@ export function startArcade({ root, games, onExit }) {
     else if (act === 'sound') toggleSound();
     else if (act === 'play') play();
     else if (act === 'back') unfocus();
+    else if (act === 'bite') bitePizza();
+    else if (act === 'putback') putBackPizza();
   }, { signal: ac.signal });
 
   function setSoundUi() {
@@ -831,9 +1169,53 @@ export function startArcade({ root, games, onExit }) {
     setSoundUi();
   }
 
+  /* ---- Pizza ---- */
+  let hintTimer = 0;
+  function flashHint(html, ms = 2200) {
+    hint.innerHTML = html; hint.hidden = false;
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => { if (!hovered && !hoveredPizza) hint.hidden = true; }, ms);
+  }
+
+  function pickUpPizza() {
+    if (pizzaState !== 'plate' || mode !== 'walk') return;
+    pizzaState = 'held'; hoveredPizza = false;
+    camera.add(pizza.group);
+    pizza.group.position.set(0.13, -0.19, -0.3);
+    pizza.group.scale.setScalar(1);
+    pizza.group.rotation.set(0.75, 0.25, 0.15);
+    holdEl.hidden = false;
+    flashHint(touchFirst ? 'Got it. Tap <b>Take a bite</b>' : 'Got it. Press <b>E</b> to take a bite, <b>Q</b> to put it back');
+    sfx.pop();
+  }
+
+  function bitePizza() {
+    if (pizzaState !== 'held') return;
+    sfx.crunch();
+    if (pizza.bites >= 2) {
+      camera.remove(pizza.group);
+      pizzaState = 'gone'; holdEl.hidden = true;
+      respawnAt = clock.elapsedTime + 8;
+      flashHint('Delicious. The kitchen will put out another slice', 3000);
+      return;
+    }
+    pizza.setBites(pizza.bites + 1);
+    pizza.group.position.z -= 0.02; // lean in a little after each bite
+  }
+
+  function putBackPizza() {
+    if (pizzaState !== 'held') return;
+    camera.remove(pizza.group);
+    pizzaOnPlate();
+    pizzaState = 'plate'; holdEl.hidden = true;
+    sfx.clink();
+    flashHint('Saved it for later');
+  }
+
   /* ---- Focus and launch ---- */
   function focus(cab) {
     focused = cab; mode = 'focus';
+    holdEl.hidden = true;
     if (hovered) { hovered.marqueeMat.color.setScalar(0.85); hovered = null; }
     keys.clear(); move.x = move.y = 0; stickEl.hidden = true;
     cab.screen.state = 'focus';
@@ -870,7 +1252,7 @@ export function startArcade({ root, games, onExit }) {
       t: 0, dur: 0.35,
       from: { x: player.x, z: player.z, yaw: player.yaw, pitch: player.pitch, y: camera.position.y },
       to: { x: blocked(back.x, back.z) ? player.x : back.x, z: blocked(back.x, back.z) ? player.z : back.z, yaw: player.yaw, pitch: -0.04, y: EYE },
-      after: () => { mode = 'walk'; },
+      after: () => { mode = 'walk'; holdEl.hidden = pizzaState !== 'held'; },
     };
     focused = null; panel.hidden = true;
     sfx.back();
@@ -889,7 +1271,7 @@ export function startArcade({ root, games, onExit }) {
 
   /* ---- Loop ---- */
   const clock = new THREE.Clock();
-  let raf = 0, screenTimer = 0, attractTimer = 2, flickerUntil = 0;
+  let raf = 0, lightTimer = 0, screenTimer = 0, attractTimer = 2, flickerUntil = 0;
   const fwd = new THREE.Vector3(), right = new THREE.Vector3(), tmp = new THREE.Vector3();
   const centre = new THREE.Vector2(0, 0);
   const SLOT = new THREE.Color('#ff5a3d');
@@ -934,9 +1316,17 @@ export function startArcade({ root, games, onExit }) {
       placeCamera();
 
       // What is the player looking at?
-      ray.setFromCamera(centre, camera); ray.far = 2.6;
-      const hit = ray.intersectObjects(cabinets.map(c => c.group), true)[0];
-      const next = hit ? hit.object.userData.cab : null;
+      ray.setFromCamera(centre, camera); ray.far = 3;
+      const targets = cabinets.map(c => c.group);
+      if (pizzaState === 'plate') targets.push(pizza.group, plateTarget);
+      const hit = ray.intersectObjects(targets, true)[0];
+      const next = hit ? hit.object.userData.cab || null : null;
+      const nextPizza = !!hit?.object.userData.pizza && pizzaState === 'plate';
+      if (nextPizza !== hoveredPizza) {
+        hoveredPizza = nextPizza;
+        if (hoveredPizza) { hint.innerHTML = `<b>Pizza slice</b> &middot; ${touchFirst ? 'tap it to pick it up' : 'press E or click to pick it up'}`; hint.hidden = false; sfx.hover(); }
+        else if (!next) hint.hidden = true;
+      }
       if (next !== hovered) {
         if (hovered) hovered.marqueeMat.color.setScalar(0.85);
         hovered = next;
@@ -945,9 +1335,21 @@ export function startArcade({ root, games, onExit }) {
           hint.innerHTML = `<b>${escapeHtml(hovered.game.title)}</b> &middot; ${touchFirst ? 'tap the machine to play' : 'press E or click to play'}`;
           hint.hidden = false;
           sfx.hover();
-        } else hint.hidden = true;
+        } else if (!hoveredPizza) hint.hidden = true;
       }
     }
+
+    // Held slice sways as you walk; a fresh one shows up a while after you finish.
+    if (pizzaState === 'held') {
+      pizza.group.position.y = -0.19 + Math.sin(bob * 0.5) * (reduceMotion ? 0 : 0.008);
+    } else if (pizzaState === 'gone' && t > respawnAt) {
+      pizza.setBites(0); pizzaOnPlate(); pizzaState = 'plate';
+      if (camera.position.distanceTo(platePos) < 6) sfx.ding();
+    }
+
+    // Move the light pool to the machines nearest you.
+    lightTimer -= dt;
+    if (lightTimer <= 0) { lightTimer = 0.3; assignLights(camera.position); }
 
     // Screens redraw at about 20fps, only the ones nearby.
     screenTimer += dt;
@@ -1028,6 +1430,8 @@ export function startArcade({ root, games, onExit }) {
       mats.forEach(m => { m.map?.dispose(); m.dispose(); });
     });
     envTarget?.dispose();
+    pizza.dispose();
+    clearTimeout(hintTimer);
     composer.dispose?.();
     renderer.dispose();
     renderer.forceContextLoss();
