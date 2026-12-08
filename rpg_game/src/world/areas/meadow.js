@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createMobInstance } from '../../entities/mob.js';
 
 export function build(areaGroup, spawnId = 'default') {
   const disposables = [];
@@ -20,16 +21,6 @@ export function build(areaGroup, spawnId = 'default') {
   const canopyMat = new THREE.MeshStandardMaterial({ color: '#2d6a4f' });
   disposables.push(trunkGeo, trunkMat, canopyGeo, canopyMat);
 
-  const mobs = [
-      createMobInstance({
-        id: 'goblin_1',
-        mobId: 'goblin',
-        position: new THREE.Vector3(5, 0, -4),
-        areaGroup,
-        disposables,
-      }),
-    ];
-  
   const treeCoords = [
     [-7, -6, 0.6],
     [8, -8, 0.6],
@@ -74,6 +65,16 @@ export function build(areaGroup, spawnId = 'default') {
     });
   });
 
+  const mobs = [
+    createMobInstance({
+      id: 'goblin_1',
+      mobId: 'goblin',
+      position: new THREE.Vector3(5, 0, -4),
+      areaGroup,
+      disposables,
+    }),
+  ];
+
   // Portal back to Starter Clearing at (0, 18)
   const portalPos = new THREE.Vector3(0, 0, 18);
   const portalGeo = new THREE.CylinderGeometry(1.6, 1.6, 0.25, 24);
@@ -107,6 +108,7 @@ export function build(areaGroup, spawnId = 'default') {
     spawn: (spawnPoints[spawnId] || spawnPoints.default).clone(),
     obstacles,
     resourceNodes,
+    mobs,
     portals,
     boundsRadius,
     unload() {
@@ -116,6 +118,7 @@ export function build(areaGroup, spawnId = 'default') {
       disposables.length = 0;
       obstacles.length = 0;
       resourceNodes.length = 0;
+      mobs.length = 0;
       portals.length = 0;
     },
   };
