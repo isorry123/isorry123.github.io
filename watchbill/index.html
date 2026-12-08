@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WATCHBILL // Watch, Quarter &amp; Station Bill Maker</title>
+<meta name="description" content="Build a fair, multi-day watchbill in your browser. Nothing leaves your device." />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<div class="status-bar no-print">
+  <span class="status-indicator"><span class="pulse-dot"></span>WATCHBILL // ONLINE</span>
+  <span class="status-mid">DATA: LOCAL DEVICE ONLY · NO NETWORK</span>
+  <span class="status-right"><span id="zuluClock">----Z</span> · <a href="/">← GARDEN</a></span>
+</div>
+
+<div class="app">
+
+  <aside class="sidebar no-print">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="34" height="34"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-opacity=".35"/><circle cx="20" cy="20" r="10" fill="none" stroke="currentColor" stroke-opacity=".55"/><circle cx="20" cy="20" r="2.5" fill="currentColor"/><path d="M20 20 L34 9" stroke="currentColor" stroke-width="1.6"/></svg>
+      </span>
+      <span class="brand-text">WATCHBILL<br/><small>MAKER</small></span>
+    </div>
+    <nav class="nav">
+      <button class="nav-btn active" data-tab="guide"><span class="nav-num">00</span>How It Works</button>
+      <button class="nav-btn" data-tab="roster"><span class="nav-num">01</span>Roster</button>
+      <button class="nav-btn" data-tab="stations"><span class="nav-num">02</span>Watch Stations</button>
+      <button class="nav-btn" data-tab="watchbill"><span class="nav-num">03</span>Watchbill</button>
+      <button class="nav-btn" data-tab="swap"><span class="nav-num">04</span>Swap / Sick</button>
+    </nav>
+    <div class="sidebar-footer">
+      <p class="sidebar-note">All data stays in this browser. Nothing leaves your machine. Back it up now and then.</p>
+      <button class="btn btn--ghost btn--block" id="exportJsonBtn">Export Backup</button>
+      <button class="btn btn--ghost btn--block" id="importJsonBtn">Import Backup</button>
+      <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
+      <button class="btn btn--ghost btn--block btn--quiet" id="resetDataBtn">Reset All Data</button>
+    </div>
+  </aside>
+
+  <main class="content">
+    <header class="masthead no-print">
+      <div class="masthead-field">
+        <label for="unitName">Unit</label>
+        <input id="unitName" type="text" />
+      </div>
+      <div class="masthead-field">
+        <label for="billDate">First day</label>
+        <input id="billDate" type="date" />
+      </div>
+    </header>
+
+    <!-- GUIDE -->
+    <section id="tab-guide" class="tab-panel active">
+      <div class="hero">
+        <span class="classification-tag">Unclassified // Quick Start</span>
+        <h1>Build a fair watchbill in five steps</h1>
+        <p class="lede">Tell it who you have and what they're qualified on. It fills every watch, spreads the hours evenly, rotates who gets stuck with the mid, and makes sure people get rest. You can change anything by hand.</p>
+        <div class="cta-group">
+          <button class="btn btn--primary" data-example-crew>Try it with an example crew</button>
+          <button class="btn" data-goto="roster">Start with my own crew →</button>
+        </div>
+      </div>
+
+      <div class="section-header"><h2>How to use it</h2></div>
+      <ol class="steps">
+        <li class="step">
+          <span class="step-num">1</span>
+          <div>
+            <h3>Add your people <a href="#" data-goto="roster">Roster</a></h3>
+            <p>Type each name and rank. Then for every station pick one:</p>
+            <ul class="ticks">
+              <li><b class="q">Qualified</b> — can stand it alone.</li>
+              <li><b class="ui">Under Instruction</b> — a trainee who sits next to a qualified person.</li>
+              <li><b class="ex">Exempt</b> — qualified, but the tool won't schedule them on its own (department heads, for example). You can still put them in by hand.</li>
+              <li><b>—</b> — not on this station.</li>
+            </ul>
+          </div>
+        </li>
+        <li class="step">
+          <span class="step-num">2</span>
+          <div>
+            <h3>Check the stations <a href="#" data-goto="stations">Watch Stations</a></h3>
+            <p>These are the spots that need a person every watch. Rename, add or remove them. Tick "Allow UI seat" where a trainee can sit in.</p>
+          </div>
+        </li>
+        <li class="step">
+          <span class="step-num">3</span>
+          <div>
+            <h3>Pick the days and watches <a href="#" data-goto="watchbill">Watchbill</a></h3>
+            <p>Choose how many days the bill covers and the minimum rest between watches (4 hours to start). The standard Navy watches are already set up; change them if you stand a different rotation.</p>
+          </div>
+        </li>
+        <li class="step">
+          <span class="step-num">4</span>
+          <div>
+            <h3>Press Auto-Rotate</h3>
+            <p>Every watch gets filled. For each one, the tool picks someone who:</p>
+            <ul class="ticks">
+              <li>is available and qualified on that station,</li>
+              <li>isn't already on another watch at the same time,</li>
+              <li>still gets the minimum rest before and after, even across midnight,</li>
+              <li>has stood the fewest night watches (so the mid rotates day to day),</li>
+              <li>has stood the fewest hours so far (a 2-hour dog watch counts as 2, not 4).</li>
+            </ul>
+            <p>Red cells are unfilled. Amber means someone is short on rest because there weren't enough people. The <b>Watch load</b> table shows everyone's hours.</p>
+          </div>
+        </li>
+        <li class="step">
+          <span class="step-num">5</span>
+          <div>
+            <h3>Adjust, handle sick calls, print</h3>
+            <p>Change any seat with its dropdown. If someone goes sick, use <a href="#" data-goto="swap">Swap / Sick</a> and their watches get handed to the next best person. When they're back, mark them available and press <b>Fill Empty Watches</b>. Use <b>Save as PDF</b> to print or send it.</p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>▸ Your data stays here</h3>
+          <p>No server, no login, no tracking. Everything is saved in this browser on this device only. Clearing your browser data erases it, so use <b>Export Backup</b> to keep a copy or move it to another computer.</p>
+        </div>
+        <div class="card">
+          <h3>▸ Who never gets auto-picked</h3>
+          <p>People marked Sick, Limited, or Exempt. The Watchbill tab lists them so nobody wonders where a name went. Limited and Exempt people can still be hand-picked.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROSTER -->
+    <section id="tab-roster" class="tab-panel">
+      <div class="section-header"><span class="sh-num">01</span><h1>Roster</h1></div>
+      <p class="lede">Add every person who can stand a watch, then set what they're qualified on for each station. <b class="ex">Exempt</b> people are only scheduled when you pick them by hand.</p>
+
+      <div id="rosterTableWrap" class="table-scroll"></div>
+
+      <form id="addCrewForm" class="inline-form">
+        <input id="newCrewName" type="text" placeholder="Name" required />
+        <input id="newCrewRank" type="text" placeholder="Rank / Rate" />
+        <button type="submit" class="btn btn--primary">+ Add Crew Member</button>
+        <button type="button" class="btn btn--ghost" data-example-crew>Load example crew</button>
+      </form>
+    </section>
+
+    <!-- STATIONS -->
+    <section id="tab-stations" class="tab-panel">
+      <div class="section-header"><span class="sh-num">02</span><h1>Watch Stations</h1></div>
+      <p class="lede">The stations that need to be manned every watch. Turn on "Allow UI seat" where a trainee can stand watch alongside a qualified watchstander.</p>
+
+      <div id="stationsTableWrap" class="table-scroll"></div>
+
+      <form id="addStationForm" class="inline-form">
+        <input id="newStationName" type="text" placeholder="Station name" required />
+        <button type="submit" class="btn btn--primary">+ Add Station</button>
+      </form>
+    </section>
+
+    <!-- WATCHBILL -->
+    <section id="tab-watchbill" class="tab-panel">
+      <div class="section-header no-print"><span class="sh-num">03</span><h1>Watchbill</h1></div>
+
+      <div class="panel no-print">
+        <div class="settings-row">
+          <label class="setting">
+            <span>Days on this bill</span>
+            <input id="billDays" type="number" min="1" max="14" step="1" />
+          </label>
+          <label class="setting">
+            <span>Minimum rest between watches (hours)</span>
+            <input id="minRest" type="number" min="0" max="24" step="0.5" />
+          </label>
+        </div>
+        <details class="periods-details">
+          <summary>Watch periods <span class="dim">(edit the times of day)</span></summary>
+          <div id="periodsWrap" class="table-scroll"></div>
+          <form id="addPeriodForm" class="inline-form">
+            <input id="newPeriodLabel" type="text" placeholder="Watch name" required />
+            <input id="newPeriodStart" type="time" required />
+            <input id="newPeriodEnd" type="time" required />
+            <button type="submit" class="btn btn--primary">+ Add Watch Period</button>
+          </form>
+        </details>
+      </div>
+
+      <div class="toolbar no-print">
+        <button id="autoRotateAllBtn" class="btn btn--accent">▶ Auto-Rotate</button>
+        <button id="autoRotateEmptyBtn" class="btn">Fill Empty Watches</button>
+        <button id="clearWatchbillBtn" class="btn btn--danger">Clear</button>
+        <span class="toolbar-spacer"></span>
+        <button id="exportPdfBtn" class="btn btn--ghost">Save as PDF</button>
+      </div>
+
+      <div id="skipNotice" class="no-print" hidden></div>
+
+      <div id="watchbillGridWrap"></div>
+
+      <div class="panel no-print">
+        <h2>Watch load</h2>
+        <p class="lede lede--tight">Hours stood by each person across the whole bill. Bars should be close to even.</p>
+        <div id="loadTableWrap" class="table-scroll"></div>
+      </div>
+    </section>
+
+    <!-- SWAP -->
+    <section id="tab-swap" class="tab-panel">
+      <div class="section-header"><span class="sh-num">04</span><h1>Swap / Sick</h1></div>
+      <p class="lede">Mark someone sick or on limited duty and their watches get handed to the best qualified, available, rested replacement. Marking them available again keeps the bill as it is.</p>
+
+      <div class="panel">
+        <div id="swapPersonSelect"></div>
+        <div id="swapResult" class="swap-result"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Current gaps</h2>
+        <div id="gapSummary"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/rotator.js"></script>
+<script src="js/roster.js"></script>
+<script src="js/stations.js"></script>
+<script src="js/watchbill.js"></script>
+<script src="js/swap.js"></script>
+<script src="js/export.js"></script>
+<script src="js/app.js"></script>
+<script>
+  (function tick() {
+    const el = document.getElementById('zuluClock');
+    if (el) {
+      const d = new Date();
+      el.textContent = String(d.getUTCHours()).padStart(2, '0') + String(d.getUTCMinutes()).padStart(2, '0') + 'Z';
+    }
+    setTimeout(tick, 15000);
+  })();
+</script>
+</body>
+</html>
