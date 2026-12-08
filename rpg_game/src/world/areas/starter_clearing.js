@@ -3,6 +3,7 @@ import * as THREE from 'three';
 export function build(areaGroup, spawnId = 'default') {
   const disposables = [];
   const obstacles = [];
+  const resourceNodes = [];
   const boundsRadius = 40;
 
   const groundGeo = new THREE.CircleGeometry(boundsRadius, 48);
@@ -24,14 +25,34 @@ export function build(areaGroup, spawnId = 'default') {
     [-7, 8, 1.2],
   ];
 
-  for (const [x, z, radius] of rockCoords) {
+  rockCoords.forEach(([x, z, radius], idx) => {
     const rock = new THREE.Mesh(rockGeo, rockMat);
     rock.position.set(x, 1.1, z);
     rock.castShadow = true;
     rock.receiveShadow = true;
     areaGroup.add(rock);
     obstacles.push({ x, z, radius });
-  }
+
+    if (idx < 2) {
+      resourceNodes.push({
+        id: `copper_rock_${idx}`,
+        label: 'Copper Rock',
+        skillId: 'mining',
+        position: new THREE.Vector3(x, 0, z),
+        radius,
+        depleted: false,
+        respawnTimer: 0,
+        setDepleted(isDepleted) {
+          rock.scale.set(
+            isDepleted ? 0.75 : 1,
+            isDepleted ? 0.45 : 1,
+            isDepleted ? 0.75 : 1
+          );
+          rock.position.y = isDepleted ? 0.5 : 1.1;
+        },
+      });
+    }
+  });
 
   // Portal leading to Meadow at (0, -18)
   const portalPos = new THREE.Vector3(0, 0, -18);
@@ -65,6 +86,7 @@ export function build(areaGroup, spawnId = 'default') {
     skyColor: '#7ca3b8',
     spawn: (spawnPoints[spawnId] || spawnPoints.default).clone(),
     obstacles,
+    resourceNodes,
     portals,
     boundsRadius,
     unload() {
@@ -73,6 +95,7 @@ export function build(areaGroup, spawnId = 'default') {
       }
       disposables.length = 0;
       obstacles.length = 0;
+      resourceNodes.length = 0;
       portals.length = 0;
     },
   };
