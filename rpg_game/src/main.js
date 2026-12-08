@@ -3,6 +3,7 @@ import { createPlayer } from './entities/player.js';
 import { createAreaLoader } from './world/areaLoader.js';
 import { createInventory } from './systems/inventory.js';
 import { createSkillsSystem } from './systems/skills.js';
+import { createCombatSystem } from './systems/combat.js';
 import { createHud } from './ui/hud.js';
 import * as starterClearing from './world/areas/starter_clearing.js';
 import * as meadow from './world/areas/meadow.js';
@@ -25,13 +26,24 @@ const skills = createSkillsSystem({
 
 const player = createPlayer(scene, canvas);
 
+const combat = createCombatSystem({
+  playerState: player.state,
+  inventory,
+  onLog: (msg) => hud.pushLog(msg),
+  onStateChange: (s) => hud.updateCombat(s),
+});
+
 let activeArea = areaLoader.load('starter_clearing', 'default');
 player.state.position.copy(activeArea.spawn);
-hud.pushLog('Entered Starter Clearing. Walk near a rock or head north to the Meadow portal.');
+hud.pushLog(
+  'Entered Starter Clearing. Press E near a rock to mine, F to attack enemies, I for bag.'
+);
 
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyE') {
     skills.tryStartGather(player.state.position, activeArea?.resourceNodes);
+  } else if (e.code === 'KeyF') {
+    combat.engageNearest(activeArea?.mobs);
   } else if (e.code === 'KeyI') {
     hud.toggleBag();
   }
@@ -55,6 +67,7 @@ function checkPortals(dt) {
     const r = portal.radius + player.state.radius;
     if (dx * dx + dz * dz <= r * r) {
       skills.cancelGather();
+      combat.clearTarget();
       portalCooldown = 1.0;
       activeArea = areaLoader.load(portal.targetArea, portal.targetSpawn);
       player.state.position.copy(activeArea.spawn);
@@ -71,13 +84,14 @@ function loop(now) {
   lastTime = now;
   const dt = Math.min(rawDt, 0.05);
 
+  player.update(dt, camera, activeArea);
+  skills.update(dt, player.state.position, activeArea?.resourceNodes);
+
   for (const mob of activeArea?.mobs || []) {
     mob.update(dt, player.state.position, activeArea, camera);
   }
   combat.update(dt, activeArea?.mobs);
 
-  player.update(dt, camera, activeArea);
-  skills.update(dt, player.state.position, activeArea?.resourceNodes);
   checkPortals(dt);
   render();
   requestAnimationFrame(loop);
