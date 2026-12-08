@@ -2,6 +2,8 @@
    Adds a foil layer to every .note-card (including cards added later, like
    on /games/). Hovering moves the light; pressing and holding a card (mouse
    or finger) tilts it toward the light and makes the glitter sparkle.
+   Each growth stage gets its own foil tier (data-status on the card):
+   seedling = plain sheen, budding = rainbow + glitter, evergreen = cosmos.
    Styles live in style.css under "HOLO FOIL". */
 (() => {
   const CARD = 'article.note-card';
@@ -49,7 +51,7 @@
     const foil = document.createElement('span');
     foil.className = 'foil';
     foil.setAttribute('aria-hidden', 'true');
-    foil.innerHTML = '<i class="foil-holo"></i><i class="foil-glitter"></i><i class="foil-glare"></i>';
+    foil.innerHTML = '<i class="foil-holo"></i><i class="foil-cosmos"></i><i class="foil-glitter"></i><i class="foil-glare"></i>';
     card.appendChild(foil);
   }
 
@@ -122,6 +124,8 @@
       if (!press || press.card !== card) return;
       press.holding = true;
       card.classList.add('is-holding');
+      const sel = window.getSelection && window.getSelection();
+      if (sel && !sel.isCollapsed && card.contains(sel.anchorNode)) sel.removeAllRanges();
       light(card, press.x, press.y, true);
     }, HOLD_MS[e.pointerType] ?? 150);
   });
@@ -163,6 +167,12 @@
       swallowClick = null;
     }
   }, true);
+
+  // Dragging across a card moves the light; it shouldn't highlight the text
+  document.addEventListener('selectstart', e => {
+    const t = e.target.nodeType === 1 ? e.target : e.target.parentElement;
+    if (press && t && t.closest(CARD) === press.card) e.preventDefault();
+  });
 
   document.addEventListener('dragstart', e => {
     if (press && e.target.closest && e.target.closest(CARD) === press.card) e.preventDefault();
