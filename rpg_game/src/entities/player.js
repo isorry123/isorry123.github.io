@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { resolveMovement } from '../engine/collision.js';
+import { ITEMS } from '../data/items.js';
 
 export function createPlayer(scene, canvas) {
   const state = {
@@ -29,15 +30,14 @@ export function createPlayer(scene, canvas) {
   nose.position.set(0, 1.35, -0.42);
   mesh.add(nose);
 
-  // Sword in the right hand: hidden until the quest reward is equipped
+  // Sword in the right hand: shown and restyled to match the equipped weapon
   const swordPivot = new THREE.Group();
   swordPivot.position.set(0.55, 1.0, -0.1);
   swordPivot.rotation.y = -0.25;
   swordPivot.visible = false;
-  const bladeGeo = new THREE.BoxGeometry(0.1, 0.05, 1.2);
+  const bladeGeo = new THREE.BoxGeometry(0.1, 0.05, 1); // length set via scale.z
   const bladeMat = new THREE.MeshStandardMaterial({ color: '#d5dde8', metalness: 0.8, roughness: 0.35 });
   const blade = new THREE.Mesh(bladeGeo, bladeMat);
-  blade.position.z = -0.7;
   blade.castShadow = true;
   const guardGeo = new THREE.BoxGeometry(0.34, 0.06, 0.07);
   const guardMat = new THREE.MeshStandardMaterial({ color: '#c9a24a', metalness: 0.6, roughness: 0.4 });
@@ -46,6 +46,19 @@ export function createPlayer(scene, canvas) {
   swordPivot.add(blade, guard);
   mesh.add(swordPivot);
   let swingT = 1; // 0..1 swing progress, 1 = idle
+
+  function setWeapon(itemId) {
+    const model = ITEMS[itemId]?.equip?.model;
+    swordPivot.visible = !!model;
+    if (!model) return;
+    bladeMat.color.set(model.blade);
+    bladeMat.metalness = model.metalness;
+    bladeMat.roughness = model.roughness;
+    guardMat.color.set(model.guard);
+    guardMat.metalness = model.metalness * 0.75;
+    blade.scale.z = model.length;
+    blade.position.z = -0.1 - model.length / 2;
+  }
 
   scene.add(mesh);
 
@@ -137,7 +150,7 @@ export function createPlayer(scene, canvas) {
     state,
     mesh,
     update,
-    setSword: (on) => (swordPivot.visible = on),
+    setWeapon,
     swing: () => (swingT = 0),
   };
 }

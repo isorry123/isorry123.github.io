@@ -46,8 +46,8 @@ export function createQuestSystem({ inventory, onLog, onTracker, onDialogue, onR
       }
       p.status = 'complete';
       const item = ITEMS[q.rewardItemId];
-      onReward?.(q.rewardItemId);
       onLog?.(`Quest complete: ${q.name}! You received ${item.name} (+${item.equip.damageBonus} damage).`);
+      onReward?.(q.rewardItemId);
     }
     refreshTracker();
   }

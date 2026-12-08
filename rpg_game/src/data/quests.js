@@ -12,7 +12,7 @@ export const QUESTS = {
       available:
         'Traveler! Goblins keep raiding my crops. Slay 3 of them in the meadow (take the blue portal) and my old sword is yours.',
       active: 'Still {remaining} goblin(s) to go. They live in the meadow, through the blue portal.',
-      ready: 'You did it! Take this sword. It will hit a lot harder than your bare hands.',
+      ready: 'You did it! Take this sword. It will hit a lot harder than that wooden toy of yours.',
       complete: 'Thank you again, hero. That sword suits you.',
     },
     hints: {

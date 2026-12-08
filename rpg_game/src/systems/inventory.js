@@ -41,10 +41,16 @@ export function createInventory(capacity = 28) {
     );
   }
 
+  function setSlot(idx, entry) {
+    slots[idx] = entry;
+    emit();
+  }
+
   return {
     slots,
     addItem,
     countItem,
+    setSlot,
     subscribe(fn) {
       listeners.add(fn);
       fn(slots);

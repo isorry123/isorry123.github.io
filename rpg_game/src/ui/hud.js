@@ -1,6 +1,6 @@
 import { ITEMS } from '../data/items.js';
 
-export function createHud(inventory) {
+export function createHud(inventory, equipment) {
   const root = document.createElement('div');
   root.id = 'rpg-hud';
   root.style.cssText = `
@@ -66,7 +66,7 @@ export function createHud(inventory) {
   bagPanel.style.cssText = `
     position: absolute;
     right: 12px;
-    top: 154px;
+    top: 166px;
     width: 244px;
     display: grid;
     grid-template-columns: repeat(7, 1fr);
@@ -79,7 +79,44 @@ export function createHud(inventory) {
     border-radius: 8px;
   `;
 
-  const slotEls = inventory.slots.map(() => {
+  // Equipped weapon row, spanning the top of the backpack grid
+  const equipRow = document.createElement('div');
+  equipRow.style.cssText = `
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 6px;
+    margin-bottom: 2px;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    font-size: 12px;
+  `;
+  const weaponCell = document.createElement('div');
+  weaponCell.style.cssText = `
+    width: 30px;
+    height: 30px;
+    flex: none;
+    border-radius: 4px;
+    border: 1px solid rgba(240,195,106,0.6);
+    background: rgba(255,255,255,0.06);
+    cursor: pointer;
+  `;
+  const weaponLabel = document.createElement('div');
+  equipRow.append(weaponCell, weaponLabel);
+  bagPanel.appendChild(equipRow);
+
+  weaponCell.addEventListener('click', () => equipment.unequip('weapon'));
+
+  equipment.subscribe((slots) => {
+    const item = ITEMS[slots.weapon];
+    weaponCell.style.background = item?.color || 'rgba(255,255,255,0.06)';
+    weaponCell.title = item ? `${item.name} (click to unequip)` : 'Weapon slot (empty)';
+    weaponLabel.innerHTML = item
+      ? `Weapon: <strong>${item.name}</strong> <span style="color:#9fb0c3">+${item.equip.damageBonus} dmg</span>`
+      : 'Weapon: <span style="color:#9fb0c3">none</span>';
+  });
+
+  const slotEls = inventory.slots.map((_, idx) => {
     const cell = document.createElement('div');
     cell.style.cssText = `
       aspect-ratio: 1;
@@ -94,6 +131,7 @@ export function createHud(inventory) {
       padding: 2px;
       overflow: hidden;
     `;
+    cell.addEventListener('click', () => equipment.equipFromBag(idx));
     bagPanel.appendChild(cell);
     return cell;
   });
@@ -105,12 +143,16 @@ export function createHud(inventory) {
         el.textContent = '';
         el.style.background = 'rgba(255,255,255,0.06)';
         el.title = `Slot ${idx + 1}`;
+        el.style.cursor = 'default';
         return;
       }
       const item = ITEMS[slot.itemId];
       el.textContent = item ? item.name.split(' ')[0] : slot.itemId;
       el.style.background = item?.color || '#556';
-      el.title = `${item?.name || slot.itemId}${slot.count > 1 ? ` x${slot.count}` : ''}`;
+      el.title = `${item?.name || slot.itemId}${slot.count > 1 ? ` x${slot.count}` : ''}${
+        item?.equip ? ` (+${item.equip.damageBonus} dmg, click to equip)` : ''
+      }`;
+      el.style.cursor = item?.equip ? 'pointer' : 'default';
     });
   }
 

@@ -5,6 +5,7 @@ import { createInventory } from './systems/inventory.js';
 import { createSkillsSystem } from './systems/skills.js';
 import { createCombatSystem } from './systems/combat.js';
 import { createQuestSystem } from './systems/quests.js';
+import { createEquipment } from './systems/equipment.js';
 import { createHud } from './ui/hud.js';
 import * as starterClearing from './world/areas/starter_clearing.js';
 import * as meadow from './world/areas/meadow.js';
@@ -17,7 +18,11 @@ areaLoader.register('starter_clearing', starterClearing);
 areaLoader.register('meadow', meadow);
 
 const inventory = createInventory(28);
-const hud = createHud(inventory);
+const equipment = createEquipment({
+  inventory,
+  onLog: (msg) => hud.pushLog(msg),
+});
+const hud = createHud(inventory, equipment);
 
 const skills = createSkillsSystem({
   inventory,
@@ -33,8 +38,9 @@ const quests = createQuestSystem({
   onTracker: (lines) => hud.setQuestTracker(lines),
   onDialogue: (d) => (d ? hud.showDialogue(d) : hud.hideDialogue()),
   onReward: (itemId) => {
-    combat.equipWeapon(itemId);
-    player.setSword(true);
+    // Auto-equip the reward; the old weapon swaps into its backpack slot.
+    const idx = inventory.slots.findIndex((s) => s && s.itemId === itemId);
+    if (idx !== -1) equipment.equipFromBag(idx);
   },
 });
 
@@ -46,6 +52,13 @@ const combat = createCombatSystem({
   onMobKilled: (mob) => quests.onMobKilled(mob.mobId),
   onPlayerHit: () => player.swing(),
 });
+
+// Keep combat stats and the held sword in sync with worn gear.
+equipment.subscribe((slots) => {
+  combat.equipWeapon(slots.weapon);
+  player.setWeapon(slots.weapon);
+});
+equipment.equip('wooden_sword'); // starting gear
 
 let activeArea = areaLoader.load('starter_clearing', 'default');
 player.state.position.copy(activeArea.spawn);
