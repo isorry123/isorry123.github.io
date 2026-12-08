@@ -46,6 +46,20 @@
         <label for="unitName">Unit</label>
         <input id="unitName" type="text" />
       </div>
+      <div class="masthead-field masthead-field--bill">
+        <label for="billSelect">Bill</label>
+        <div class="bill-picker">
+          <select id="billSelect"></select>
+          <button type="button" class="icon-btn" id="renameBillBtn" title="Rename this bill">✎</button>
+          <button type="button" class="icon-btn danger" id="deleteBillBtn" title="Delete this bill">✕</button>
+          <select id="newBillSelect" class="new-bill" title="Start another bill with the same roster">
+            <option value="">+ New bill…</option>
+            <option value="duty24">24-hour duty, whole month</option>
+            <option value="shift8">8-hour shifts, whole month</option>
+            <option value="watches">Standard watches (4-hour + dogs)</option>
+          </select>
+        </div>
+      </div>
       <div class="masthead-field">
         <label for="billDate">First day</label>
         <input id="billDate" type="date" />
@@ -90,7 +104,8 @@
           <span class="step-num">3</span>
           <div>
             <h3>Pick the days and watches <a href="#" data-goto="watchbill">Watchbill</a></h3>
-            <p>Choose how many days the bill covers and the minimum rest between watches (4 hours to start). The standard Navy watches are already set up; change them if you stand a different rotation.</p>
+            <p>Choose how many days the bill covers (up to a whole month) and the minimum rest between watches. The standard Navy watches are already set up. For other rotations, use <b>Quick setup</b> to split the day into 24-hour duty, 12s, 8s, 6s or 4s, or edit the times yourself.</p>
+            <p><b>In port or on shore duty?</b> Pick <b>+ New bill… → 24-hour duty, whole month</b> (or 8-hour shifts) at the top. You get a one-page month calendar for, say, Command Duty Officer, with weekends spread out evenly. Every bill uses the same roster, so you only type your people in once.</p>
           </div>
         </li>
         <li class="step">
@@ -103,6 +118,7 @@
               <li>isn't already on another watch at the same time,</li>
               <li>still gets the minimum rest before and after, even across midnight,</li>
               <li>has stood the fewest night watches (so the mid rotates day to day),</li>
+              <li>on Saturdays and Sundays, has had the fewest weekend shifts,</li>
               <li>has stood the fewest hours so far (a 2-hour dog watch counts as 2, not 4).</li>
             </ul>
             <p>Red cells are unfilled. Amber means someone is short on rest because there weren't enough people. The <b>Watch load</b> table shows everyone's hours.</p>
@@ -132,7 +148,7 @@
     <!-- ROSTER -->
     <section id="tab-roster" class="tab-panel">
       <div class="section-header"><span class="sh-num">01</span><h1>Roster</h1></div>
-      <p class="lede">Add every person who can stand a watch, then set what they're qualified on for each station. <b class="ex">Exempt</b> people are only scheduled when you pick them by hand.</p>
+      <p class="lede">Add every person who can stand a watch, then set what they're qualified on for each station. <b class="ex">Exempt</b> people are only scheduled when you pick them by hand. The columns are the stations on the bill picked at the top (<b id="rosterBillName"></b>); switch bills to set quals for its stations.</p>
 
       <div id="rosterTableWrap" class="table-scroll"></div>
 
@@ -165,12 +181,29 @@
         <div class="settings-row">
           <label class="setting">
             <span>Days on this bill</span>
-            <input id="billDays" type="number" min="1" max="14" step="1" />
+            <input id="billDays" type="number" min="1" max="31" step="1" />
+          </label>
+          <label class="setting">
+            <span>…or a whole month</span>
+            <input id="billMonth" type="month" />
           </label>
           <label class="setting">
             <span>Minimum rest between watches (hours)</span>
-            <input id="minRest" type="number" min="0" max="24" step="0.5" />
+            <input id="minRest" type="number" min="0" max="168" step="0.5" />
           </label>
+        </div>
+        <div class="settings-row settings-row--shifts">
+          <span class="setting-inline">Quick setup: split the day into</span>
+          <select id="shiftLen" class="mini-select">
+            <option value="24">one 24-hour duty</option>
+            <option value="12">two 12-hour shifts</option>
+            <option value="8" selected>three 8-hour shifts</option>
+            <option value="6">four 6-hour shifts</option>
+            <option value="4">six 4-hour watches</option>
+          </select>
+          <span class="setting-inline">starting at</span>
+          <input id="shiftStart" type="time" value="08:00" class="mini-select" />
+          <button type="button" class="btn" id="applyShiftsBtn">Apply</button>
         </div>
         <details class="periods-details">
           <summary>Watch periods <span class="dim">(edit the times of day)</span></summary>

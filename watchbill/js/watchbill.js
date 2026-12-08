@@ -15,6 +15,46 @@ function renderBillSettings() {
   const rest = document.getElementById('minRest');
   if (days) days.value = dayCount();
   if (rest) rest.value = App.state.meta.minRestHours;
+  const month = document.getElementById('billMonth');
+  if (month) {
+    const d = App.state.meta.date || '';
+    const whole = d.endsWith('-01') && dayCount() === daysInMonth(d);
+    month.value = whole ? d.slice(0, 7) : '';
+  }
+}
+
+/* "Whole month" picker: first day = the 1st, days = length of that month. */
+function setBillMonth(yyyyMm) {
+  if (!yyyyMm) return;
+  const date = yyyyMm + '-01';
+  App.state.meta.date = date;
+  document.getElementById('billDate').value = date;
+  setBillDays(daysInMonth(date));
+}
+
+/* Quick setup: replace the watch periods with even shifts. */
+function applyShiftPattern(hours, start) {
+  const h = parseFloat(hours);
+  if (!h || h <= 0 || h > 24 || (24 / h) % 1 !== 0) {
+    alert('Pick a shift length that divides the day evenly: 24, 12, 8, 6, 4, 3 or 2 hours.');
+    return;
+  }
+  if (!confirm(`Replace the watch periods with ${24 / h} shift${h === 24 ? '' : 's'} of ${h} hours, starting at ${start}? This clears the current assignments.`)) return;
+  const names = { 1: ['Duty Day'], 2: ['Day', 'Night'], 3: ['Day', 'Swing', 'Night'] };
+  const n = 24 / h;
+  const s0 = toMinutes(start || '08:00');
+  const fmt = (m) => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  App.state.periods = Array.from({ length: n }, (_, i) => ({
+    id: uid('pd'),
+    label: (names[n] && names[n][i]) || `Shift ${i + 1}`,
+    start: fmt(s0 + i * h * 60),
+    end: fmt(s0 + (i + 1) * h * 60),
+  }));
+  App.state.assignments = {};
+  ensureAssignmentSlots();
+  App.save();
+  renderWatchbill();
+  if (typeof renderSwap === 'function') renderSwap();
 }
 
 function renderPeriodsEditor() {
@@ -141,61 +181,20 @@ function renderWatchbillGrid() {
   const shortRest = shortRestKeys();
   const ordered = periodsByTime();
 
-  const headerCells = ordered
-    .map((p) => `<th><span class="watch-label">${escapeHtml(p.label)}</span><span class="watch-time">${p.start}–${p.end === '24:00' ? '00:00' : p.end}</span></th>`)
-    .join('');
+  // Few seats per day (24-hour duty, 8-hour shifts): one compact month
+  // calendar, days down the side. Otherwise one sheet per day.
+  if (stations.length * ordered.length <= 6) {
+    renderCalendarSheet(wrap, load, shortRest, ordered);
+  } else {
+    renderDailySheets(wrap, load, shortRest, ordered);
+  }
 
-  const sheets = dayIndexes().map((d) => {
-    const bodyRows = stations
-      .map((station) => {
-        const cells = ordered
-          .map((period) => {
-            const slot = getSlot(d, period.id, station.id);
-            const gap = !slot.primary;
-            const warnP = shortRest.has(`${d}|${period.id}|${station.id}|primary`);
-            const warnU = shortRest.has(`${d}|${period.id}|${station.id}|ui`);
-            const uiRow = station.allowUI
-              ? `<div class="seat seat--ui ${warnU ? 'seat--warn' : ''} ${slot.ui ? '' : 'seat--empty'}"><span class="seat-tag">UI</span>
-                  <select class="cell-select cell-select--ui" data-role="ui" data-day="${d}" data-period="${period.id}" data-station="${station.id}">
-                   ${personOptionsFor(d, period, station.id, 'ui', slot.ui, load)}
-                  </select></div>`
-              : '';
-            return `<td class="${gap ? 'cell-gap' : ''}">
-              <div class="seat ${warnP ? 'seat--warn' : ''}">
-                <select class="cell-select" data-role="primary" data-day="${d}" data-period="${period.id}" data-station="${station.id}">
-                  ${personOptionsFor(d, period, station.id, 'primary', slot.primary, load)}
-                </select></div>
-              ${uiRow}
-            </td>`;
-          })
-          .join('');
-        return `<tr><th class="row-label">${escapeHtml(station.name)}</th>${cells}</tr>`;
-      })
-      .join('');
-
-    return `<div class="bill-sheet">
-      <div class="bill-sheet__head">
-        <div>
-          <div class="bill-sheet__unit">${escapeHtml(App.state.meta.unit)}</div>
-          <div class="bill-sheet__title">Watch, Quarter &amp; Station Bill</div>
-        </div>
-        <div class="bill-sheet__date">${escapeHtml(dayCount() > 1 ? dayLabel(d) : dayDate(d))}</div>
-      </div>
-      <div class="grid-scroll">
-        <table class="watch-grid">
-          <thead><tr><th class="corner">Station</th>${headerCells}</tr></thead>
-          <tbody>${bodyRows}</tbody>
-        </table>
-      </div>
-    </div>`;
-  });
-
-  wrap.innerHTML = sheets.join('') + `
+  wrap.insertAdjacentHTML('beforeend', `
     <p class="legend">
       <span class="legend-item"><span class="legend-dot legend-dot--gap"></span> Unfilled — needs a qualified, available person</span>
       <span class="legend-item"><span class="legend-dot legend-dot--warn"></span> Short rest — less than ${App.state.meta.minRestHours} h off between watches</span>
       <span class="legend-item"><span class="seat-tag">UI</span> Trainee seat (under instruction)</span>
-    </p>`;
+    </p>`);
 
   wrap.querySelectorAll('.cell-select').forEach((el) => {
     el.addEventListener('change', (e) => {
@@ -210,6 +209,97 @@ function renderWatchbillGrid() {
 
   renderSkipNotice();
   renderLoadTable();
+}
+
+/* One seat cell: main-seat dropdown plus the trainee seat if allowed. */
+function seatCellHtml(d, period, station, load, shortRest) {
+  const slot = getSlot(d, period.id, station.id);
+  const warnP = shortRest.has(`${d}|${period.id}|${station.id}|primary`);
+  const warnU = shortRest.has(`${d}|${period.id}|${station.id}|ui`);
+  const uiRow = station.allowUI
+    ? `<div class="seat seat--ui ${warnU ? 'seat--warn' : ''} ${slot.ui ? '' : 'seat--empty'}"><span class="seat-tag">UI</span>
+        <select class="cell-select cell-select--ui" data-role="ui" data-day="${d}" data-period="${period.id}" data-station="${station.id}">
+         ${personOptionsFor(d, period, station.id, 'ui', slot.ui, load)}
+        </select></div>`
+    : '';
+  return `<td class="${slot.primary ? '' : 'cell-gap'}">
+    <div class="seat ${warnP ? 'seat--warn' : ''}">
+      <select class="cell-select" data-role="primary" data-day="${d}" data-period="${period.id}" data-station="${station.id}">
+        ${personOptionsFor(d, period, station.id, 'primary', slot.primary, load)}
+      </select></div>
+    ${uiRow}
+  </td>`;
+}
+
+function sheetHead(dateText) {
+  return `<div class="bill-sheet__head">
+    <div>
+      <div class="bill-sheet__unit">${escapeHtml(App.state.meta.unit)}</div>
+      <div class="bill-sheet__title">${escapeHtml(App.state.meta.billName || 'Watch, Quarter & Station Bill')}</div>
+    </div>
+    <div class="bill-sheet__date">${escapeHtml(dateText)}</div>
+  </div>`;
+}
+
+function fmtTime(t) { return t === '24:00' ? '00:00' : t; }
+
+function renderCalendarSheet(wrap, load, shortRest, ordered) {
+  const { stations } = App.state;
+  const multiSt = stations.length > 1;
+  const cols = [];
+  stations.forEach((st) => ordered.forEach((p) => cols.push({ st, p })));
+  const head = cols
+    .map(({ st, p }) => `<th>${multiSt ? `<span class="watch-label">${escapeHtml(st.name)}</span>` : ''}
+      <span class="${multiSt ? 'watch-sub' : 'watch-label'}">${escapeHtml(ordered.length > 1 || !multiSt ? p.label : '')}</span>
+      <span class="watch-time">${p.start}–${fmtTime(p.end)}</span></th>`)
+    .join('');
+  const rows = dayIndexes()
+    .map((d) => {
+      const dt = dayDateObj(d);
+      const wk = isWeekendDay(d);
+      return `<tr class="${wk ? 'row-weekend' : ''}">
+        <th class="row-label row-date"><span class="date-wd">${dt.toLocaleDateString(undefined, { weekday: 'short' })}</span> ${dt.getDate()} ${dt.toLocaleDateString(undefined, { month: 'short' })}</th>
+        ${cols.map(({ st, p }) => seatCellHtml(d, p, st, load, shortRest)).join('')}
+      </tr>`;
+    })
+    .join('');
+  const first = dayDateObj(0);
+  const last = dayDateObj(dayCount() - 1);
+  const range = `${first.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} – ${last.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  wrap.innerHTML = `<div class="bill-sheet bill-sheet--calendar">
+    ${sheetHead(range)}
+    <div class="grid-scroll">
+      <table class="watch-grid watch-grid--calendar">
+        <thead><tr><th class="corner">${multiSt ? 'Day' : escapeHtml(stations[0].name)}</th>${head}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function renderDailySheets(wrap, load, shortRest, ordered) {
+  const { stations } = App.state;
+  const headerCells = ordered
+    .map((p) => `<th><span class="watch-label">${escapeHtml(p.label)}</span><span class="watch-time">${p.start}–${fmtTime(p.end)}</span></th>`)
+    .join('');
+
+  const sheets = dayIndexes().map((d) => {
+    const bodyRows = stations
+      .map((station) => `<tr><th class="row-label">${escapeHtml(station.name)}</th>${ordered
+        .map((period) => seatCellHtml(d, period, station, load, shortRest))
+        .join('')}</tr>`)
+      .join('');
+    return `<div class="bill-sheet">
+      ${sheetHead(dayCount() > 1 ? dayLabel(d) : dayDate(d))}
+      <div class="grid-scroll">
+        <table class="watch-grid">
+          <thead><tr><th class="corner">Station</th>${headerCells}</tr></thead>
+          <tbody>${bodyRows}</tbody>
+        </table>
+      </div>
+    </div>`;
+  });
+  wrap.innerHTML = sheets.join('');
 }
 
 /* Plain-English list of who the auto-rotate is leaving out, and why. */
@@ -243,14 +333,14 @@ function renderLoadTable() {
   const shortRest = shortRestKeys();
   const rows = crew
     .map((p) => {
-      const L = load[p.id] || { hours: 0, watches: 0, nights: 0, shifts: [] };
+      const L = load[p.id] || { hours: 0, watches: 0, nights: 0, weekends: 0, shifts: [] };
       const shorts = L.shifts.filter((s) => shortRest.has(s.key)).length;
       return { p, L, shorts };
     })
     .sort((a, b) => b.L.hours - a.L.hours || a.p.name.localeCompare(b.p.name));
   const max = Math.max(1, ...rows.map((r) => r.L.hours));
   wrap.innerHTML = `<table class="data-table data-table--compact">
-    <thead><tr><th>Name</th><th>Status</th><th>Hours</th><th></th><th>Watches</th><th>Night watches</th><th>Short rest</th></tr></thead>
+    <thead><tr><th>Name</th><th>Status</th><th>Hours</th><th></th><th>Watches</th><th>Night watches</th><th>Weekend</th><th>Short rest</th></tr></thead>
     <tbody>${rows
       .map(
         ({ p, L, shorts }) => `<tr>
@@ -260,6 +350,7 @@ function renderLoadTable() {
         <td class="bar-cell"><span class="bar" style="width:${(L.hours / max) * 100}%"></span></td>
         <td class="mono">${L.watches}</td>
         <td class="mono">${L.nights}</td>
+        <td class="mono">${L.weekends || 0}</td>
         <td class="mono ${shorts ? 'warn-txt' : 'dim'}">${shorts || '—'}</td>
       </tr>`
       )

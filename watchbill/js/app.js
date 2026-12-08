@@ -74,6 +74,41 @@ function wireForms() {
     }
   });
 
+  document.getElementById('billMonth').addEventListener('change', (e) => setBillMonth(e.target.value));
+  document.getElementById('applyShiftsBtn').addEventListener('click', () => {
+    applyShiftPattern(document.getElementById('shiftLen').value, document.getElementById('shiftStart').value);
+  });
+
+  document.getElementById('billSelect').addEventListener('change', (e) => {
+    switchBill(e.target.value);
+    renderAll();
+  });
+  document.getElementById('newBillSelect').addEventListener('change', (e) => {
+    const key = e.target.value;
+    e.target.value = '';
+    if (!key) return;
+    createBill(key);
+    renderAll();
+    switchTab(App.state.crew.length ? 'stations' : 'roster');
+  });
+  document.getElementById('renameBillBtn').addEventListener('click', () => {
+    const name = prompt('Name this bill:', App.state.meta.billName);
+    if (name && name.trim()) {
+      App.state.meta.billName = name.trim();
+      App.save();
+      renderAll();
+    }
+  });
+  document.getElementById('deleteBillBtn').addEventListener('click', () => {
+    if (listBills().length < 2) {
+      alert('This is your only bill. Use Clear on the Watchbill tab to empty it, or start a new bill first.');
+      return;
+    }
+    if (!confirm(`Delete "${App.state.meta.billName}"? Its stations, watches and assignments are removed. Your roster is kept.`)) return;
+    deleteActiveBill();
+    renderAll();
+  });
+
   document.getElementById('billDays').addEventListener('change', (e) => setBillDays(e.target.value));
   document.getElementById('minRest').addEventListener('change', (e) => setMinRest(e.target.value));
 
@@ -122,6 +157,10 @@ function wireNav() {
 function renderAll() {
   document.getElementById('unitName').value = App.state.meta.unit;
   document.getElementById('billDate').value = App.state.meta.date;
+  document.getElementById('rosterBillName').textContent = App.state.meta.billName;
+  document.getElementById('billSelect').innerHTML = listBills()
+    .map((b) => `<option value="${b.id}" ${b.active ? 'selected' : ''}>${escapeHtml(b.name)}</option>`)
+    .join('');
   renderRoster();
   renderStations();
   renderWatchbill();

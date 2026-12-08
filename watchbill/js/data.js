@@ -3,7 +3,7 @@
    ============================================================ */
 
 const STORAGE_KEY = 'watchbillMaker.v1';
-const MAX_DAYS = 14;
+const MAX_DAYS = 31;
 
 function uid(prefix) {
   return prefix + '_' + Math.random().toString(36).slice(2, 9);
@@ -40,8 +40,11 @@ function defaultState() {
 
   return {
     version: 2,
+    activeBillId: uid('bl'),
+    bills: {}, // inactive bills, stored whole; the active one lives at the top level
     meta: {
       unit: 'USS EXAMPLE',
+      billName: 'Underway watchbill',
       date: todayIso(), // first day of the bill
       days: 1,          // how many days the bill covers
       minRestHours: 4,  // minimum off-watch time between two watches
@@ -61,6 +64,9 @@ function migrateState(s) {
   if (s.meta.minRestHours == null) s.meta.minRestHours = 4;
   if (!s.meta.date) s.meta.date = todayIso();
   if (!s.crew) s.crew = [];
+  if (!s.activeBillId) s.activeBillId = uid('bl');
+  if (!s.bills) s.bills = {};
+  if (!s.meta.billName) s.meta.billName = 'Underway watchbill';
   if (!s.assignments) s.assignments = {};
   if (s.version !== 2) {
     // v1 stored assignments[periodId][stationId]; wrap it as day 0.
@@ -107,6 +113,127 @@ window.App = {
     this.save();
   },
 };
+
+/* ---------- Multiple bills sharing one roster ----------
+   The active bill's stations/periods/assignments live at the top of
+   App.state (so every other module just reads App.state.stations etc).
+   Inactive bills are parked whole in App.state.bills[id]. */
+
+const BILL_META_FIELDS = ['billName', 'date', 'days', 'minRestHours'];
+
+function packActiveBill() {
+  const s = App.state;
+  const meta = {};
+  BILL_META_FIELDS.forEach((k) => { meta[k] = s.meta[k]; });
+  return { stations: s.stations, periods: s.periods, assignments: s.assignments, meta };
+}
+
+function unpackBill(id, bill) {
+  const s = App.state;
+  s.stations = bill.stations;
+  s.periods = bill.periods;
+  s.assignments = bill.assignments || {};
+  BILL_META_FIELDS.forEach((k) => { s.meta[k] = bill.meta[k]; });
+  s.activeBillId = id;
+}
+
+function listBills() {
+  const s = App.state;
+  const list = [{ id: s.activeBillId, name: s.meta.billName, active: true }];
+  Object.entries(s.bills).forEach(([id, b]) => list.push({ id, name: b.meta.billName, active: false }));
+  return list;
+}
+
+function switchBill(id) {
+  const s = App.state;
+  if (id === s.activeBillId || !s.bills[id]) return;
+  s.bills[s.activeBillId] = packActiveBill();
+  const next = s.bills[id];
+  delete s.bills[id];
+  unpackBill(id, next);
+  ensureAssignmentSlots();
+  App.save();
+}
+
+function firstOfMonth(offsetMonths) {
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + (offsetMonths || 0));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+}
+
+function daysInMonth(isoDate) {
+  const [y, m] = isoDate.split('-').map(Number);
+  return new Date(y, m, 0).getDate();
+}
+
+/* Starting points for a new bill. */
+const BILL_TEMPLATES = {
+  watches: {
+    label: 'Standard watches (4-hour + dog watches)',
+    make() {
+      const def = defaultState();
+      return { name: 'Underway watchbill', stations: def.stations, periods: def.periods, days: 7, minRest: 4, date: todayIso() };
+    },
+  },
+  duty24: {
+    label: '24-hour duty, whole month',
+    make() {
+      const date = firstOfMonth(1);
+      return {
+        name: 'Duty bill (24-hour)',
+        stations: [{ id: uid('st'), name: 'Command Duty Officer', allowUI: true }],
+        periods: [{ id: uid('pd'), label: 'Duty Day', start: '08:00', end: '08:00' }],
+        days: daysInMonth(date), minRest: 48, date,
+      };
+    },
+  },
+  shift8: {
+    label: '8-hour shifts, whole month',
+    make() {
+      const date = firstOfMonth(1);
+      return {
+        name: 'Shift bill (8-hour)',
+        stations: [{ id: uid('st'), name: 'Quarterdeck', allowUI: true }],
+        periods: [
+          { id: uid('pd'), label: 'Day', start: '07:00', end: '15:00' },
+          { id: uid('pd'), label: 'Swing', start: '15:00', end: '23:00' },
+          { id: uid('pd'), label: 'Night', start: '23:00', end: '07:00' },
+        ],
+        days: daysInMonth(date), minRest: 16, date,
+      };
+    },
+  },
+};
+
+function createBill(templateKey) {
+  const t = BILL_TEMPLATES[templateKey];
+  if (!t) return;
+  const b = t.make();
+  const s = App.state;
+  s.bills[s.activeBillId] = packActiveBill();
+  unpackBill(uid('bl'), {
+    stations: b.stations, periods: b.periods, assignments: {},
+    meta: { billName: b.name, date: b.date, days: b.days, minRestHours: b.minRest },
+  });
+  ensureAssignmentSlots();
+  App.save();
+}
+
+function deleteActiveBill() {
+  const s = App.state;
+  const others = Object.keys(s.bills);
+  if (!others.length) return false;
+  // Drop quals for stations that only this bill had.
+  s.stations.forEach((st) => s.crew.forEach((c) => { if (c.quals) delete c.quals[st.id]; }));
+  const id = others[0];
+  const next = s.bills[id];
+  delete s.bills[id];
+  unpackBill(id, next);
+  ensureAssignmentSlots();
+  App.save();
+  return true;
+}
 
 function dayCount() {
   return Math.max(1, Math.min(MAX_DAYS, parseInt(App.state.meta.days, 10) || 1));
@@ -189,6 +316,8 @@ function periodHours(period) {
 /* A "night" watch is any watch that touches 0000-0400. */
 function isNightPeriod(period) {
   const w = shiftWindow(0, period);
+  if (w.end - w.start >= 12 * 60) return false; // long duty days aren't "night watches"
+
   const overlaps = (a, b) => w.start < b && w.end > a;
   return overlaps(0, 240) || overlaps(1440, 1680);
 }
@@ -198,6 +327,17 @@ function dayDate(dayIdx) {
   if (isNaN(base)) return '';
   base.setDate(base.getDate() + dayIdx);
   return base.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function dayDateObj(dayIdx) {
+  const base = new Date((App.state.meta.date || todayIso()) + 'T12:00:00');
+  base.setDate(base.getDate() + dayIdx);
+  return base;
+}
+
+function isWeekendDay(dayIdx) {
+  const wd = dayDateObj(dayIdx).getDay();
+  return wd === 0 || wd === 6;
 }
 
 function dayLabel(dayIdx) {

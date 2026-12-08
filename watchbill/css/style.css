@@ -443,6 +443,34 @@ select option { background: var(--bg-panel); color: var(--text-primary); }
 .periods-details summary .dim { text-transform: none; letter-spacing: 0; }
 .periods-details[open] summary { margin-bottom: 10px; }
 
+.bill-picker { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.bill-picker .icon-btn { width: 32px; height: 34px; }
+#billSelect, .new-bill, .mini-select {
+  background: var(--bg-input);
+  border: 1px solid var(--border-grid);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  padding: 7px 8px;
+  border-radius: 4px;
+  color-scheme: dark;
+}
+#billSelect { min-width: 200px; color: var(--sonar-green); font-weight: 700; }
+.new-bill { color: var(--sonar-green); border-style: dashed; cursor: pointer; }
+.settings-row--shifts { align-items: center; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--border-grid); }
+.setting-inline { font-size: 13px; color: var(--text-muted); }
+
+/* Month calendar layout (24-hour duty, shifts) */
+.watch-grid--calendar { width: auto; min-width: 420px; }
+#billMonth { width: 180px; }
+.watch-grid--calendar td { min-width: 160px; }
+.watch-grid--calendar .row-date { font-family: var(--font-mono); font-size: 12px; font-weight: 400; width: 110px; }
+.date-wd { display: inline-block; width: 3.2em; color: var(--text-muted); }
+.row-weekend .row-date { color: var(--radar-amber); }
+.row-weekend .row-date .date-wd { color: var(--radar-amber); }
+.row-weekend td { background: rgba(245, 166, 35, 0.04); }
+.watch-sub { display: block; font-size: 11px; color: var(--text-muted); }
+
 /* ---------- Notices ---------- */
 
 .notice {
@@ -608,6 +636,14 @@ td.cell-gap .seat:first-child .cell-select { color: var(--alert-red); }
   .seat-tag { color: #555; border-color: #999; }
   td.cell-gap { background: #f6dede !important; box-shadow: none; }
   .legend { color: #333; }
+  .row-weekend .row-date, .row-weekend .row-date .date-wd { color: #000; font-weight: 700; }
+  .row-weekend td { background: #f4f4f4 !important; }
+  .watch-grid--calendar { width: 100%; font-size: 10.5px; }
+  .watch-grid--calendar th, .watch-grid--calendar td { padding: 1px 6px; }
+  .watch-grid--calendar .seat { display: inline-flex; margin: 0 10px 0 0 !important; }
+  .watch-grid--calendar .cell-select { width: auto; font-size: 10.5px; }
+  .bill-sheet--calendar { page-break-after: auto; page: portrait-page; }
+  @page portrait-page { size: portrait; margin: 10mm; }
   .legend-item:nth-child(2) { display: none; }
   .seat--empty { display: none; }
 }

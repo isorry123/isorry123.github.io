@@ -21,6 +21,16 @@ Live at **https://isorry123.github.io/watchbill/**. The app opens on a short **H
 
 Exempt and Limited people can always be hand-picked from a seat's dropdown.
 
+### Monthly duty and shift bills (in port, shore duty)
+
+Use **Bill → + New bill…** at the top to start another bill that shares the same roster:
+
+- **24-hour duty, whole month** — e.g. Command Duty Officer, 0800 to 0800, with 48 hours' rest between duties by default.
+- **8-hour shifts, whole month** — Day / Swing / Night.
+- **Standard watches** — the 4-hour + dog watch rotation.
+
+Everything is adjustable: **Quick setup** splits the day into 24, 12, 8, 6 or 4-hour shifts from any start time, the **whole month** picker sets the dates, and the periods can be edited by hand. Bills with only a few seats a day show as a one-page month calendar (weekends highlighted) that prints on a single sheet. Weekend shifts are rotated so the same people don't get every Saturday. Switch bills from the same dropdown; set each person's quals for a bill's stations on the Roster tab while that bill is selected.
+
 ## Your data never leaves your device
 
 This app has no server, no database, and no login. Everything you type — names, qualifications, the watchbill itself — is saved using your browser's built-in **local storage**, a small storage space every website has that only that website, in that specific browser, can read.

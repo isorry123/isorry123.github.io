@@ -11,8 +11,10 @@
         nobody rested is left. The trainee (UI) seat stays empty instead.
      4. For night watches (anything touching 0000-0400), prefers the
         people who've stood the fewest of them, so the mid rotates.
-     5. Prefers whoever has stood the fewest HOURS so far.
-     6. Random tie-break so results aren't always alphabetical.
+     5. For Saturday/Sunday shifts, prefers whoever has had the fewest
+        weekend shifts, so weekend duty rotates on monthly bills.
+     6. Prefers whoever has stood the fewest HOURS so far.
+     7. Random tie-break so results aren't always alphabetical.
    ============================================================ */
 
 function minRestMinutes() {
@@ -37,12 +39,13 @@ function buildLoad() {
 }
 
 function addToLoad(load, personId, day, period, key) {
-  if (!load[personId]) load[personId] = { hours: 0, watches: 0, nights: 0, shifts: [] };
+  if (!load[personId]) load[personId] = { hours: 0, watches: 0, nights: 0, weekends: 0, shifts: [] };
   const L = load[personId];
   const w = shiftWindow(day, period);
   L.hours += (w.end - w.start) / 60;
   L.watches += 1;
   if (isNightPeriod(period)) L.nights += 1;
+  if (isWeekendDay(day)) L.weekends += 1;
   L.shifts.push({ start: w.start, end: w.end, key });
 }
 
@@ -79,14 +82,15 @@ function rankedCandidates(day, period, stationId, level, load, excludeIds) {
   const win = shiftWindow(day, period);
   const need = minRestMinutes();
   const night = isNightPeriod(period);
+  const weekend = isWeekendDay(day);
   const skip = new Set(excludeIds || []);
 
   return availableCrew()
     .filter((p) => !skip.has(p.id) && qualLevel(p, stationId) === level)
     .map((p) => {
       const gap = restGap(load, p.id, win);
-      const L = load[p.id] || { hours: 0, nights: 0 };
-      return { person: p, gap, shortRest: gap < need, hours: L.hours, nights: L.nights, jitter: Math.random() };
+      const L = load[p.id] || { hours: 0, nights: 0, weekends: 0 };
+      return { person: p, gap, shortRest: gap < need, hours: L.hours, nights: L.nights, weekends: L.weekends, jitter: Math.random() };
     })
     .filter((c) => c.gap >= 0) // never double-book overlapping watches
     .filter((c) => !(restIsHard && c.shortRest))
@@ -94,6 +98,7 @@ function rankedCandidates(day, period, stationId, level, load, excludeIds) {
       if (a.shortRest !== b.shortRest) return a.shortRest ? 1 : -1;
       if (a.shortRest && b.shortRest && a.gap !== b.gap) return b.gap - a.gap; // least-bad rest
       if (night && a.nights !== b.nights) return a.nights - b.nights;
+      if (weekend && a.weekends !== b.weekends) return a.weekends - b.weekends;
       if (a.hours !== b.hours) return a.hours - b.hours;
       return a.jitter - b.jitter;
     })

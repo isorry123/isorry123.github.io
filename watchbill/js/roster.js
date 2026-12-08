@@ -142,6 +142,8 @@ function loadExampleCrew() {
   ];
   const st = App.state.stations;
   const n = st.length || 1;
+  // Stations on the other bills (duty, shifts) get quals too.
+  const otherStations = Object.values(App.state.bills || {}).flatMap((b) => b.stations || []);
   names.forEach(([name, rank], i) => {
     const quals = {};
     if (st.length) {
@@ -149,6 +151,11 @@ function loadExampleCrew() {
       if (i % 2 === 0) quals[st[(i + 2) % n].id] = 'Q';   // half are dual-qualified
       if (i % 3 === 1) quals[st[(i + 1) % n].id] = 'UI';  // some are breaking in
     }
+    otherStations.forEach((os, j) => {
+      const r = (i + j * 5) % 18;
+      if (r < 10) quals[os.id] = 'Q';
+      else if (r < 12) quals[os.id] = 'UI';
+    });
     App.state.crew.push({ id: uid('cr'), name, rank, status: 'available', quals });
   });
   // One department head, to show how Exempt works.
