@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Games — Field Notes &amp; Workbench</title>
   <meta name="description" content="Small browser games and prototypes Spencer has tinkered with, all playable in the browser." />
+  <!-- three.js for the arcade view; only downloaded when you open it -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
   <link rel="stylesheet" href="/style.css" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>" />
   <style>
@@ -15,6 +24,166 @@
       color: var(--text-muted);
     }
     .breadcrumb a { text-decoration: none; }
+
+    /* ---- View switch: cards / arcade ---- */
+    .view-toggle {
+      display: inline-flex;
+      gap: 0;
+      margin: 0 0 1.25rem;
+      border: 1px solid var(--green-sage);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      font-family: var(--font-mono);
+    }
+    .view-toggle button {
+      background: transparent;
+      color: var(--text-muted);
+      border: 0;
+      padding: 0.5rem 0.95rem;
+      font: inherit;
+      font-size: 0.9rem;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+    .view-toggle button + button { border-left: 1px solid var(--green-sage); }
+    .view-toggle button[aria-pressed="true"] {
+      color: var(--bg-paper);
+      background: var(--green-deep);
+      box-shadow: var(--glow-cyan);
+    }
+    .view-toggle button[data-view="arcade"]:not([aria-pressed="true"]):hover {
+      color: var(--accent-rust);
+      text-shadow: var(--glow-magenta);
+    }
+
+    /* ---- Arcade view (full screen) ---- */
+    body.arcade-open { overflow: hidden; }
+    #arcade-root {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: #07060b;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    #arcade-root[hidden] { display: none; }
+    .arcade-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .arcade-hud { position: absolute; inset: 0; pointer-events: none; font-family: var(--font-mono); color: var(--text-ink); }
+    .arcade-hud > * { pointer-events: auto; }
+    .arcade-hud .arcade-help, .arcade-hud .arcade-hint { pointer-events: none; }
+    .arcade-top {
+      position: absolute;
+      top: max(0.75rem, env(safe-area-inset-top));
+      left: max(0.75rem, env(safe-area-inset-left));
+      right: max(0.75rem, env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+    .arcade-top > * { pointer-events: auto; }
+    .arcade-title {
+      font-family: var(--font-sans);
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      color: var(--accent-rust);
+      text-shadow: var(--glow-magenta);
+      font-size: 0.85rem;
+    }
+    .arcade-btn {
+      background: rgba(7, 6, 11, 0.72);
+      color: var(--green-deep);
+      border: 1px solid var(--green-sage);
+      border-radius: var(--radius-md);
+      padding: 0.55rem 0.85rem;
+      font: inherit;
+      font-size: 0.88rem;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .arcade-btn:hover { border-color: var(--green-deep); box-shadow: var(--glow-cyan); }
+    .arcade-btn[aria-pressed="true"] { color: var(--accent-acid); border-color: var(--accent-acid); }
+    .arcade-help, .arcade-hint {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: max(1.25rem, env(safe-area-inset-bottom));
+      background: rgba(7, 6, 11, 0.75);
+      border: 1px solid var(--border-hairline);
+      padding: 0.5rem 0.9rem;
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      width: max-content;
+      max-width: calc(100vw - 2rem);
+      text-align: center;
+      transition: opacity 0.8s ease;
+    }
+    .arcade-help.fade { opacity: 0; }
+    .arcade-hint { bottom: max(4rem, calc(env(safe-area-inset-bottom) + 3rem)); color: var(--accent-acid); border-color: var(--accent-acid); }
+    .arcade-hint b { color: #fff; font-weight: 400; }
+    .arcade-panel {
+      --neon: var(--green-deep);
+      position: absolute;
+      right: max(1rem, env(safe-area-inset-right));
+      bottom: max(1rem, env(safe-area-inset-bottom));
+      width: min(22rem, calc(100vw - 2rem));
+      background: rgba(10, 8, 18, 0.88);
+      border: 1px solid var(--neon);
+      box-shadow: 0 0 18px color-mix(in srgb, var(--neon) 45%, transparent);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.1rem 1.1rem;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .arcade-panel[hidden] { display: none; }
+    .arcade-panel-meta { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .arcade-panel-title { font-family: var(--font-sans); margin: 0.25rem 0 0.4rem; font-size: 1.35rem; color: #fff; text-shadow: 0 0 10px var(--neon); }
+    .arcade-panel-excerpt { margin: 0 0 0.9rem; font-family: var(--font-sans); font-size: 0.95rem; color: var(--text-ink); line-height: 1.45; }
+    .arcade-panel-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .arcade-play { color: #07060b; background: var(--accent-acid); border-color: var(--accent-acid); font-weight: 700; }
+    .arcade-play:hover { box-shadow: 0 0 14px rgba(232, 255, 58, 0.6); }
+    .arcade-hold {
+      position: absolute;
+      left: max(1rem, env(safe-area-inset-left));
+      bottom: max(1rem, env(safe-area-inset-bottom));
+      display: flex; gap: 0.5rem;
+    }
+    .arcade-hold[hidden] { display: none; }
+    .arcade-help small { color: var(--accent-rust); font-size: 0.8rem; }
+    .arcade-stick {
+      position: absolute;
+      width: 110px; height: 110px;
+      margin: -55px 0 0 -55px;
+      border-radius: 50%;
+      border: 1px solid rgba(61, 242, 255, 0.5);
+      background: radial-gradient(circle, rgba(61, 242, 255, 0.12), rgba(61, 242, 255, 0.02));
+      pointer-events: none;
+    }
+    .arcade-stick[hidden] { display: none; }
+    .arcade-knob {
+      position: absolute; left: 50%; top: 50%;
+      width: 46px; height: 46px;
+      border-radius: 50%;
+      background: rgba(255, 62, 200, 0.55);
+      box-shadow: var(--glow-magenta);
+      transform: translate(-50%, -50%);
+    }
+    .arcade-sr-list {
+      position: absolute; width: 1px; height: 1px; overflow: hidden;
+      clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; margin: 0; padding: 0;
+    }
+    .arcade-loading, .arcade-nogl {
+      position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 2rem; text-align: center;
+      font-family: var(--font-mono); color: var(--green-deep); text-shadow: var(--glow-cyan); letter-spacing: 0.15em;
+    }
+    @media (max-width: 520px) {
+      .arcade-title { display: none; }
+      .arcade-panel { left: 1rem; right: 1rem; width: auto; }
+    }
   </style>
 </head>
 <body>
@@ -33,6 +202,11 @@
     </header>
 
     <main>
+      <div class="view-toggle" role="group" aria-label="How to show the games">
+        <button type="button" data-view="cards" aria-pressed="true">&#9638; Cards</button>
+        <button type="button" data-view="arcade" aria-pressed="false">&#128377; Arcade</button>
+      </div>
+
       <!-- Cards are pulled from the garden on the homepage (any card with
            data-topic="game" or a #game tag), so the homepage stays the one
            place to add a new game. -->
@@ -47,8 +221,11 @@
     </footer>
   </div>
 
+  <!-- Arcade view: a walkable 3D arcade (games/arcade.js), one cabinet per card. -->
+  <div id="arcade-root" hidden></div>
+
   <script>
-    (async () => {
+    const gamesLoaded = (async () => {
       const grid = document.getElementById('games-grid');
       try {
         const res = await fetch('/', { cache: 'no-cache' });
@@ -62,6 +239,72 @@
       } catch (err) {
         console.warn('Could not load games from the garden:', err);
       }
+    })();
+
+    /* ---- Cards / Arcade switch. ?view=arcade opens straight into the arcade. ---- */
+    (() => {
+      const root = document.getElementById('arcade-root');
+      const buttons = document.querySelectorAll('.view-toggle button');
+      let stop = null, opening = false;
+
+      function gameList() {
+        return [...document.querySelectorAll('#games-grid .note-card')].map(card => {
+          const link = card.querySelector('h3 a');
+          return {
+            title: link?.textContent.trim() || 'Untitled',
+            href: link?.getAttribute('href') || '#',
+            excerpt: card.querySelector('.card-excerpt')?.textContent.trim() || '',
+            tags: card.querySelector('.card-tags')?.textContent.trim() || '',
+            status: card.querySelector('.stage-badge')?.textContent.trim() || '',
+          };
+        }).filter(g => g.href !== '#');
+      }
+
+      function mark(view) {
+        buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+      }
+
+      async function openArcade() {
+        if (stop || opening) return;
+        opening = true;
+        mark('arcade');
+        root.hidden = false;
+        document.body.classList.add('arcade-open');
+        root.innerHTML = '<p class="arcade-loading">BOOTING ARCADE&hellip;</p>';
+        try {
+          await gamesLoaded;
+          const games = gameList();
+          const { startArcade } = await import('/games/arcade.js');
+          if (!opening) return; // closed while loading
+          stop = startArcade({ root, games, onExit: () => setView('cards') });
+        } catch (err) {
+          console.error('Arcade failed to load:', err);
+          root.innerHTML = '<p class="arcade-nogl">The arcade couldn\'t load (' + (err.message || err) + '). <button type="button" class="arcade-btn">Back to cards</button></p>';
+          root.querySelector('button').onclick = () => setView('cards');
+        } finally {
+          opening = false;
+        }
+      }
+
+      function closeArcade() {
+        opening = false;
+        if (stop) { stop(); stop = null; }
+        root.innerHTML = '';
+        root.hidden = true;
+        document.body.classList.remove('arcade-open');
+        mark('cards');
+      }
+
+      function setView(view, push = true) {
+        const url = new URL(location.href);
+        if (view === 'arcade') url.searchParams.set('view', 'arcade'); else url.searchParams.delete('view');
+        if (push && url.href !== location.href) history.pushState({ view }, '', url);
+        view === 'arcade' ? openArcade() : closeArcade();
+      }
+
+      buttons.forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+      addEventListener('popstate', () => setView(new URLSearchParams(location.search).get('view') === 'arcade' ? 'arcade' : 'cards', false));
+      if (new URLSearchParams(location.search).get('view') === 'arcade') openArcade();
     })();
   </script>
   <script src="/assets/foil.js" defer></script>
