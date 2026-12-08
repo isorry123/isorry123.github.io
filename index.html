@@ -36,10 +36,11 @@
       width: 100%;
       height: 340px;
       margin-bottom: 1.25rem;
-      border: 1px solid var(--border-hairline, #ccc);
-      border-radius: var(--radius-md, 8px);
+      border: 1px solid var(--green-sage, #1f6f7a);
+      border-radius: var(--radius-md, 3px);
       overflow: hidden;
-      background: radial-gradient(circle at center, rgba(120, 130, 115, 0.09) 0%, transparent 75%);
+      background: #05040a;
+      box-shadow: 0 0 24px rgba(61, 242, 255, 0.14), inset 0 0 60px rgba(255, 62, 200, 0.06);
     }
 
     #garden-canvas {
@@ -57,10 +58,12 @@
       position: absolute;
       pointer-events: none;
       padding: 0.4rem 0.65rem;
-      background: var(--bg-card, #1e1e1e);
-      color: var(--text-ink, #f4f4f0);
-      border: 1px solid var(--border-hairline, #555);
-      border-radius: 4px;
+      background: rgba(7, 6, 11, 0.92);
+      color: var(--green-deep, #3df2ff);
+      border: 1px solid var(--green-deep, #3df2ff);
+      border-radius: 2px;
+      box-shadow: 0 0 12px rgba(61, 242, 255, 0.35);
+      text-shadow: 0 0 6px rgba(61, 242, 255, 0.6);
       font-family: var(--font-mono, monospace);
       font-size: 0.78rem;
       opacity: 0;
@@ -75,8 +78,11 @@
       bottom: 0.5rem;
       right: 0.75rem;
       font-family: var(--font-mono, monospace);
-      font-size: 0.7rem;
-      opacity: 0.65;
+      font-size: 0.72rem;
+      color: var(--accent-acid, #e8ff3a);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.7;
       pointer-events: none;
     }
   </style>
@@ -414,6 +420,10 @@
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
     const wrap = document.getElementById('garden-3d-wrap');
     const canvas = document.getElementById('garden-canvas');
@@ -421,15 +431,24 @@
 
     if (wrap && canvas && window.WebGLRenderingContext) {
       const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x05040a);
+      scene.fog = new THREE.FogExp2(0x05040a, 0.045);
       const width = Math.max(wrap.clientWidth, 1);
       const height = Math.max(wrap.clientHeight, 1);
 
       const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
       camera.position.set(0, 2.2, 8.8);
 
-      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
       renderer.setSize(width, height);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      // Bloom post-processing gives the nodes and links a neon glow
+      const composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      const bloom = new UnrealBloomPass(new THREE.Vector2(width, height), 0.9, 0.5, 0.15);
+      composer.addPass(bloom);
+      composer.addPass(new OutputPass());
 
       const controls = new OrbitControls(camera, canvas);
       controls.enableDamping = true;
@@ -438,15 +457,15 @@
       controls.autoRotateSpeed = 0.85;
 
       const topicColors = {
-        writing:  0xd97706,
-        craft:    0xc2410c,
-        recipes:  0x65a30d,
-        books:    0x0284c7,
-        firearms: 0x57534e,
-        music:    0x7c3aed,
-        navy:     0x1d4ed8,
-        game:     0x0d9488,
-        tech:     0x16a34a
+        writing:  0xffb020,
+        craft:    0xff5a2a,
+        recipes:  0x9dff3a,
+        books:    0x2aa8ff,
+        firearms: 0xb8b0c8,
+        music:    0xb04bff,
+        navy:     0x3d6bff,
+        game:     0x3df2ff,
+        tech:     0x39ff88
       };
 
       const stageRadii = {
@@ -462,10 +481,10 @@
       const coreMesh = new THREE.Mesh(
         new THREE.IcosahedronGeometry(1.05, 1),
         new THREE.MeshBasicMaterial({
-          color: 0x888888,
+          color: 0xff3ec8,
           wireframe: true,
           transparent: true,
-          opacity: 0.16
+          opacity: 0.35
         })
       );
       constellationGroup.add(coreMesh);
@@ -491,10 +510,13 @@
           ? new THREE.OctahedronGeometry(radiusSize, 1)
           : new THREE.IcosahedronGeometry(radiusSize, 0);
 
+        const nodeColor = topicColors[topic] || 0xb8b0c8;
         const mat = new THREE.MeshStandardMaterial({
-          color: topicColors[topic] || 0x888888,
-          roughness: 0.45,
-          metalness: 0.15,
+          color: nodeColor,
+          emissive: nodeColor,
+          emissiveIntensity: 0.55,
+          roughness: 0.35,
+          metalness: 0.4,
           flatShading: true
         });
 
@@ -513,9 +535,9 @@
       });
 
       const lineMat = new THREE.LineBasicMaterial({
-        color: 0x888888,
+        color: 0x3df2ff,
         transparent: true,
-        opacity: 0.24
+        opacity: 0.22
       });
 
       const links = [];
@@ -545,8 +567,11 @@
       });
 
       // Lighting
-      scene.add(new THREE.AmbientLight(0xffffff, 1.45));
-      const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+      scene.add(new THREE.AmbientLight(0x8a7fb0, 0.9));
+      const rimLight = new THREE.PointLight(0xff3ec8, 30, 20);
+      rimLight.position.set(-5, -2, 4);
+      scene.add(rimLight);
+      const keyLight = new THREE.DirectionalLight(0x9ff6ff, 1.6);
       keyLight.position.set(5, 8, 6);
       scene.add(keyLight);
 
@@ -581,6 +606,7 @@
         pointer.set(-99, -99);
         if (hoveredNode) {
           hoveredNode.scale.setScalar(1);
+          hoveredNode.material.emissiveIntensity = 0.55;
           hoveredNode = null;
         }
         if (tooltip) tooltip.style.opacity = '0';
@@ -599,6 +625,8 @@
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
+        composer.setSize(w, h);
+        bloom.setSize(w, h);
       });
 
       function animate() {
@@ -617,9 +645,10 @@
         if (hits.length > 0) {
           const hit = hits[0].object;
           if (hoveredNode !== hit) {
-            if (hoveredNode) hoveredNode.scale.setScalar(1);
+            if (hoveredNode) { hoveredNode.scale.setScalar(1); hoveredNode.material.emissiveIntensity = 0.55; }
             hoveredNode = hit;
             hoveredNode.scale.setScalar(1.35);
+            hoveredNode.material.emissiveIntensity = 1.4;
             if (tooltip) {
               tooltip.textContent = `${hit.userData.title} • ${hit.userData.status}`;
               tooltip.style.opacity = '1';
@@ -628,12 +657,13 @@
           }
         } else if (hoveredNode) {
           hoveredNode.scale.setScalar(1);
+          hoveredNode.material.emissiveIntensity = 0.55;
           hoveredNode = null;
           if (tooltip) tooltip.style.opacity = '0';
           controls.autoRotate = true;
         }
 
-        renderer.render(scene, camera);
+        composer.render();
       }
 
       animate();
