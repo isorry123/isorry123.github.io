@@ -22,7 +22,24 @@ const equipment = createEquipment({
   inventory,
   onLog: (msg) => hud.pushLog(msg),
 });
-const hud = createHud(inventory, equipment);
+// Bag open = free cursor for clicking; bag closed = mouse locked for combat.
+function lockMouse() {
+  if (document.pointerLockElement === canvas) return;
+  try {
+    canvas.requestPointerLock?.()?.catch?.(() => {}); // can be refused briefly after Esc
+  } catch {}
+}
+const hud = createHud(inventory, equipment, {
+  onBagToggle: (open) => {
+    if (open) document.exitPointerLock?.();
+    else lockMouse();
+  },
+});
+
+// Clicking back into the world while the bag is open closes it (and re-locks).
+canvas.addEventListener('click', () => {
+  if (hud.isBagOpen()) hud.setBagOpen(false);
+});
 
 const skills = createSkillsSystem({
   inventory,
@@ -62,7 +79,7 @@ equipment.equip('wooden_sword'); // starting gear
 
 let activeArea = areaLoader.load('starter_clearing', 'default');
 player.state.position.copy(activeArea.spawn);
-hud.pushLog('Entered Starter Clearing. E: mine / talk, F: attack, I: bag. Aldric has work for you.');
+hud.pushLog('Entered Starter Clearing. Click to start. E: mine / talk, F: attack, I: bag (frees mouse). Aldric has work for you.');
 
 const TALK_RANGE = 3.2;
 

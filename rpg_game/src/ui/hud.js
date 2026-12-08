@@ -1,6 +1,6 @@
 import { ITEMS } from '../data/items.js';
 
-export function createHud(inventory, equipment) {
+export function createHud(inventory, equipment, { onBagToggle } = {}) {
   const root = document.createElement('div');
   root.id = 'rpg-hud';
   root.style.cssText = `
@@ -158,11 +158,14 @@ export function createHud(inventory, equipment) {
 
   inventory.subscribe(renderSlots);
 
-  let bagOpen = true;
+  let bagOpen = false;
   function setBagOpen(open) {
+    if (open === bagOpen) return;
     bagOpen = open;
     bagPanel.style.display = bagOpen ? 'grid' : 'none';
+    onBagToggle?.(bagOpen);
   }
+  bagPanel.style.display = 'none';
   bagBtn.addEventListener('click', () => setBagOpen(!bagOpen));
 
   // Center-bottom gathering progress bar
@@ -342,6 +345,8 @@ export function createHud(inventory, equipment) {
     hideDialogue,
     updateSkills,
     updateCombat,
+    isBagOpen: () => bagOpen,
+    setBagOpen,
     toggleBag() {
       setBagOpen(!bagOpen);
     },
