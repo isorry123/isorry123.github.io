@@ -71,6 +71,11 @@ function loop(now) {
   lastTime = now;
   const dt = Math.min(rawDt, 0.05);
 
+  for (const mob of activeArea?.mobs || []) {
+    mob.update(dt, player.state.position, activeArea, camera);
+  }
+  combat.update(dt, activeArea?.mobs);
+
   player.update(dt, camera, activeArea);
   skills.update(dt, player.state.position, activeArea?.resourceNodes);
   checkPortals(dt);
