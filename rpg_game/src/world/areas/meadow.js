@@ -20,6 +20,16 @@ export function build(areaGroup, spawnId = 'default') {
   const canopyMat = new THREE.MeshStandardMaterial({ color: '#2d6a4f' });
   disposables.push(trunkGeo, trunkMat, canopyGeo, canopyMat);
 
+  const mobs = [
+      createMobInstance({
+        id: 'goblin_1',
+        mobId: 'goblin',
+        position: new THREE.Vector3(5, 0, -4),
+        areaGroup,
+        disposables,
+      }),
+    ];
+  
   const treeCoords = [
     [-7, -6, 0.6],
     [8, -8, 0.6],
