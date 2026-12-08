@@ -1,6 +1,9 @@
 import { createGameScene } from './engine/scene.js';
 import { createPlayer } from './entities/player.js';
 import { createAreaLoader } from './world/areaLoader.js';
+import { createInventory } from './systems/inventory.js';
+import { createSkillsSystem } from './systems/skills.js';
+import { createHud } from './ui/hud.js';
 import * as starterClearing from './world/areas/starter_clearing.js';
 import * as meadow from './world/areas/meadow.js';
 
@@ -11,10 +14,28 @@ const areaLoader = createAreaLoader(areaGroup, scene, renderer);
 areaLoader.register('starter_clearing', starterClearing);
 areaLoader.register('meadow', meadow);
 
+const inventory = createInventory(28);
+const hud = createHud(inventory);
+
+const skills = createSkillsSystem({
+  inventory,
+  onLog: (msg) => hud.pushLog(msg),
+  onStateChange: (s) => hud.updateSkills(s),
+});
+
 const player = createPlayer(scene, canvas);
 
 let activeArea = areaLoader.load('starter_clearing', 'default');
 player.state.position.copy(activeArea.spawn);
+hud.pushLog('Entered Starter Clearing. Walk near a rock or head north to the Meadow portal.');
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyE') {
+    skills.tryStartGather(player.state.position, activeArea?.resourceNodes);
+  } else if (e.code === 'KeyI') {
+    hud.toggleBag();
+  }
+});
 
 let portalCooldown = 0;
 
@@ -33,9 +54,11 @@ function checkPortals(dt) {
     const dz = pz - portal.position.z;
     const r = portal.radius + player.state.radius;
     if (dx * dx + dz * dz <= r * r) {
-      portalCooldown = 1.0; // prevents immediate re-trigger on arrival
+      skills.cancelGather();
+      portalCooldown = 1.0;
       activeArea = areaLoader.load(portal.targetArea, portal.targetSpawn);
       player.state.position.copy(activeArea.spawn);
+      hud.pushLog(`Traveled to ${activeArea.id.replace('_', ' ')}.`);
       break;
     }
   }
@@ -49,6 +72,7 @@ function loop(now) {
   const dt = Math.min(rawDt, 0.05);
 
   player.update(dt, camera, activeArea);
+  skills.update(dt, player.state.position, activeArea?.resourceNodes);
   checkPortals(dt);
   render();
   requestAnimationFrame(loop);
