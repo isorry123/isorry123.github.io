@@ -146,6 +146,22 @@
     .arcade-panel-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
     .arcade-play { color: #07060b; background: var(--accent-acid); border-color: var(--accent-acid); font-weight: 700; }
     .arcade-play:hover { box-shadow: 0 0 14px rgba(232, 255, 58, 0.6); }
+    .arcade-music {
+      position: absolute;
+      top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.1rem);
+      right: max(0.75rem, env(safe-area-inset-right));
+      display: flex; align-items: center; gap: 0.4rem;
+    }
+    .arcade-music[hidden] { display: none; }
+    .arcade-np {
+      font-size: 0.8rem; color: var(--accent-rust); text-shadow: var(--glow-magenta);
+      max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .arcade-music .arcade-btn { padding: 0.4rem 0.65rem; font-size: 0.8rem; }
+    .arcade-btn kbd {
+      font-family: var(--font-mono); font-size: 0.72rem; padding: 0.05rem 0.35rem; margin-left: 0.25rem;
+      border: 1px solid currentColor; border-radius: 3px; opacity: 0.8; background: transparent;
+    }
     .arcade-hold {
       position: absolute;
       left: max(1rem, env(safe-area-inset-left));

@@ -18,6 +18,7 @@ import { pointerLook } from '/assets/pointer-look.js';
 const NEON = ['#3df2ff', '#ff3ec8', '#e8ff3a', '#9b6bff', '#ff8a3d', '#3dff9a'];
 const EYE = 1.6;
 const SOUND_KEY = 'arcade-sound';
+const MUSIC_KEY = 'arcade-music';
 const FONT = '"Chakra Petch", system-ui, sans-serif';
 const MONO = '"Share Tech Mono", ui-monospace, monospace';
 
@@ -65,24 +66,7 @@ class Sfx {
 
   startAmbience() {
     const c = this.ctx;
-    // Rain on the window and the room's air handling.
-    const rain = c.createBufferSource();
-    rain.buffer = this.noise; rain.loop = true;
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
-    const rg = c.createGain(); rg.gain.value = 0.22;
-    rain.connect(lp).connect(rg).connect(this.master); rain.start();
-    // Low synth drone, two detuned saws.
-    const dg = c.createGain(); dg.gain.value = 0.025;
-    const dlp = c.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 220;
-    dlp.connect(dg).connect(this.master);
-    [55, 55.6, 82.4].forEach(f => {
-      const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
-      o.connect(dlp); o.start();
-    });
-    // Slow swell on the drone.
-    const lfo = c.createOscillator(); lfo.frequency.value = 0.07;
-    const lg = c.createGain(); lg.gain.value = 120;
-    lfo.connect(lg).connect(dlp.frequency); lfo.start();
+    // The jukebox carries the music now; the room itself just has a neon buzz.
     // Neon tube buzz.
     const hum = c.createOscillator(); hum.type = 'square'; hum.frequency.value = 120;
     const hb = c.createBiquadFilter(); hb.type = 'bandpass'; hb.frequency.value = 240; hb.Q.value = 8;
@@ -690,6 +674,319 @@ function makePizza() {
 }
 
 /* -------------------------------------------------------------------------
+   Jukebox: synthwave written on the fly by a little Web Audio sequencer.
+   Four original tracks, each a chord loop with drums, bass, pads, an arp and
+   a lead line. Nothing is downloaded.
+   ------------------------------------------------------------------------- */
+const TRACKS = [
+  { name: 'Insert Coin Forever', bpm: 100, root: 57, prog: [[0, 'm'], [-4, 'M'], [3, 'M'], [-2, 'M']], seed: 3 },
+  { name: 'Midnight Garden', bpm: 84, root: 50, prog: [[0, 'm'], [5, 'm'], [-4, 'M'], [-2, 'M']], seed: 8, halfTime: true },
+  { name: 'Rain on Chrome', bpm: 112, root: 52, prog: [[0, 'm'], [-4, 'M'], [-2, 'M'], [-5, 'm']], seed: 21 },
+  { name: 'Pixel Bloom', bpm: 122, root: 54, prog: [[0, 'm'], [-4, 'M'], [3, 'M'], [-2, 'M']], seed: 34 },
+];
+const MINOR = [0, 2, 3, 5, 7, 8, 10];
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const BARS_PER_TRACK = 32;
+
+class Jukebox {
+  constructor(sfx) { this.sfx = sfx; this.playing = false; this.track = 0; this.timer = 0; this.level = 0; }
+
+  setup() {
+    if (this.bus) return;
+    const c = this.sfx.ctx;
+    this.bus = c.createGain(); this.bus.gain.value = 0;
+    this.panner = c.createPanner();
+    // Gentle falloff: you hear it across the room, louder as you walk up to it.
+    this.panner.panningModel = 'HRTF'; this.panner.distanceModel = 'inverse';
+    this.panner.refDistance = 2.5; this.panner.rolloffFactor = 0.7;
+    this.delay = c.createDelay(1); this.fb = c.createGain(); this.fb.gain.value = 0.32;
+    this.delaySend = c.createGain(); this.delaySend.gain.value = 0.45;
+    this.delaySend.connect(this.delay); this.delay.connect(this.fb).connect(this.delay); this.delay.connect(this.bus);
+    this.analyser = c.createAnalyser(); this.analyser.fftSize = 64; this.analyser.smoothingTimeConstant = 0.7;
+    this.freq = new Uint8Array(this.analyser.frequencyBinCount);
+    this.bus.connect(this.panner).connect(this.sfx.master);
+    this.bus.connect(this.analyser);
+    if (this.where) setPos(this.panner, this.where);
+  }
+
+  place(v) { this.where = v.clone(); if (this.panner) setPos(this.panner, v); }
+
+  start(index = this.track) {
+    if (!this.sfx.ctx) return;
+    this.setup();
+    this.track = ((index % TRACKS.length) + TRACKS.length) % TRACKS.length;
+    const T = TRACKS[this.track];
+    this.T = T;
+    this.stepDur = 60 / T.bpm / 4;
+    this.delay.delayTime.value = this.stepDur * 3;
+    this.lead = this.makeLead(T.seed);
+    this.step = 0;
+    const c = this.sfx.ctx;
+    this.nextTime = c.currentTime + 0.12;
+    this.bus.gain.cancelScheduledValues(c.currentTime);
+    this.bus.gain.setTargetAtTime(0.34, c.currentTime, 0.2);
+    this.playing = true;
+    clearInterval(this.timer);
+    this.timer = setInterval(() => this.schedule(), 25);
+    this.onChange?.();
+  }
+
+  next() { this.start(this.track + 1); }
+
+  stop() {
+    this.playing = false;
+    clearInterval(this.timer);
+    if (this.bus) this.bus.gain.setTargetAtTime(0, this.sfx.ctx.currentTime, 0.15);
+    this.onChange?.();
+  }
+
+  // A two-bar melody from the track's seed: same tune every time you play it.
+  makeLead(seed) {
+    let s = seed * 9301 + 49297;
+    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    const notes = [];
+    let deg = 4, st = 0;
+    while (st < 32) {
+      const len = [2, 2, 4, 4, 6, 8][Math.floor(r() * 6)];
+      if (r() < 0.8) {
+        deg = Math.max(0, Math.min(9, deg + Math.floor(r() * 5) - 2));
+        notes.push({ st, deg, len: Math.min(len, 32 - st) });
+      }
+      st += len;
+    }
+    return notes;
+  }
+
+  schedule() {
+    const c = this.sfx.ctx;
+    if (!c || !this.playing) return;
+    while (this.nextTime < c.currentTime + 0.12) {
+      this.playStep(this.step, this.nextTime);
+      this.nextTime += this.stepDur;
+      this.step++;
+      if (this.step >= BARS_PER_TRACK * 16) { this.start(this.track + 1); return; }
+    }
+  }
+
+  playStep(step, t) {
+    const T = this.T, sd = this.stepDur;
+    const bar = Math.floor(step / 16), s = step % 16;
+    const [off, q] = T.prog[bar % 4];
+    const chordRoot = T.root + off;
+    const tones = [0, q === 'm' ? 3 : 4, 7];
+    const intro = bar < 4, outro = bar >= BARS_PER_TRACK - 2;
+    const breakdown = bar >= 20 && bar < 22;
+    const drums = !intro && !breakdown && !outro;
+
+    if (s === 0) this.pad(t, tones.map(x => mtof(chordRoot + 12 + x)), sd * 16);
+    if (drums) {
+      if (s === 0 || (!T.halfTime && s === 8) || (T.bpm > 105 && s === 10)) this.kick(t);
+      if (T.halfTime ? s === 8 : (s === 4 || s === 12)) this.snare(t);
+      if (s % 2 === 0) this.hat(t, s % 4 === 2 ? 0.12 : 0.06);
+    }
+    if (!intro && !outro && s % 2 === 0) {
+      const oct = s % 4 === 2 ? 12 : 0;
+      this.bass(t, mtof(chordRoot - 12 + oct), sd * 1.8);
+    }
+    const arpEvery = T.halfTime ? 2 : 1;
+    if (s % arpEvery === 0 && !outro) {
+      const seq = [0, 1, 2, 3, 2, 1];
+      const k = seq[(s / arpEvery) % seq.length];
+      const note = chordRoot + 12 + (k === 3 ? 12 : tones[k]);
+      this.arp(t, mtof(note), sd * arpEvery * 0.9);
+    }
+    if (bar >= 8 && bar < 20 || bar >= 24 && bar < BARS_PER_TRACK - 2) {
+      const ph = (bar % 2) * 16 + s;
+      for (const n of this.lead) if (n.st === ph) {
+        const d = n.deg, octave = Math.floor(d / 7);
+        this.leadNote(t, mtof(T.root + 12 + MINOR[d % 7] + 12 * octave), sd * n.len);
+      }
+    }
+  }
+
+  env(g, t, a, peak, dur, rel = 0.05) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + a);
+    g.gain.setValueAtTime(peak, t + Math.max(a, dur - rel));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur + rel);
+  }
+
+  kick(t) {
+    const c = this.sfx.ctx, o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+    g.gain.setValueAtTime(1.0, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+    o.connect(g).connect(this.bus); o.start(t); o.stop(t + 0.34);
+  }
+
+  snare(t) {
+    const c = this.sfx.ctx;
+    const n = c.createBufferSource(); n.buffer = this.sfx.noise;
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+    const g = c.createGain(); g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    n.connect(hp).connect(g); g.connect(this.bus); g.connect(this.delaySend);
+    n.start(t, Math.random()); n.stop(t + 0.24);
+    const o = c.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(120, t + 0.08);
+    const og = c.createGain(); og.gain.setValueAtTime(0.35, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    o.connect(og).connect(this.bus); o.start(t); o.stop(t + 0.12);
+  }
+
+  hat(t, vol) {
+    const c = this.sfx.ctx, n = c.createBufferSource(); n.buffer = this.sfx.noise;
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7000;
+    const g = c.createGain(); g.gain.setValueAtTime(vol * 4, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+    n.connect(hp).connect(g).connect(this.bus); n.start(t, Math.random()); n.stop(t + 0.05);
+  }
+
+  bass(t, f, dur) {
+    const c = this.sfx.ctx, o = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.value = f;
+    lp.type = 'lowpass'; lp.Q.value = 6;
+    lp.frequency.setValueAtTime(1400, t); lp.frequency.exponentialRampToValueAtTime(260, t + dur);
+    this.env(g, t, 0.005, 0.22, dur, 0.03);
+    o.connect(lp).connect(g).connect(this.bus); o.start(t); o.stop(t + dur + 0.1);
+  }
+
+  pad(t, freqs, dur) {
+    const c = this.sfx.ctx, lp = c.createBiquadFilter(), g = c.createGain();
+    lp.type = 'lowpass'; lp.frequency.value = 1100;
+    this.env(g, t, dur * 0.25, 0.05, dur, dur * 0.2);
+    lp.connect(g).connect(this.bus);
+    for (const f of freqs) for (const det of [-7, 7]) {
+      const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det;
+      o.connect(lp); o.start(t); o.stop(t + dur * 1.25);
+    }
+  }
+
+  arp(t, f, dur) {
+    const c = this.sfx.ctx, o = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'square'; o.frequency.value = f;
+    lp.type = 'lowpass'; lp.frequency.value = 2400;
+    this.env(g, t, 0.004, 0.05, dur * 0.6, 0.04);
+    o.connect(lp).connect(g); g.connect(this.bus); g.connect(this.delaySend);
+    o.start(t); o.stop(t + dur + 0.1);
+  }
+
+  leadNote(t, f, dur) {
+    const c = this.sfx.ctx, g = c.createGain(), lp = c.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 3000;
+    const vib = c.createOscillator(), vg = c.createGain();
+    vib.frequency.value = 5.5; vg.gain.value = 6;
+    vib.connect(vg);
+    for (const [type, det] of [['sawtooth', -6], ['sawtooth', 6], ['square', 0]]) {
+      const o = c.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det;
+      vg.connect(o.detune);
+      o.connect(lp); o.start(t); o.stop(t + dur + 0.2);
+    }
+    this.env(g, t, 0.02, 0.06, dur, 0.12);
+    lp.connect(g); g.connect(this.bus); g.connect(this.delaySend);
+    vib.start(t); vib.stop(t + dur + 0.2);
+  }
+
+  /* 0..1 loudness of the low end, for pulsing the lights. */
+  pulse() {
+    if (!this.playing || !this.analyser) { this.level *= 0.9; return this.level; }
+    this.analyser.getByteFrequencyData(this.freq);
+    const v = (this.freq[1] + this.freq[2] + this.freq[3]) / (3 * 255);
+    this.level = Math.max(v, this.level * 0.85);
+    return this.level;
+  }
+
+  close() { clearInterval(this.timer); this.playing = false; }
+}
+
+function jukeDisplayTexture() {
+  const c = canvas(256, 160);
+  return { c, g: c.getContext('2d'), tex: texture(c) };
+}
+
+function drawJukeDisplay(d, juke, t) {
+  const { g } = d, W = 256, H = 160;
+  g.fillStyle = '#07040e'; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (juke.playing) {
+    g.font = `400 14px ${MONO}`; g.fillStyle = '#ff3ec8'; g.fillText('NOW PLAYING', W / 2, 18);
+    const name = TRACKS[juke.track].name.toUpperCase();
+    fitFont(g, name, 236, 22); g.fillStyle = '#ffffff'; g.shadowColor = '#3df2ff'; g.shadowBlur = 10;
+    g.fillText(name, W / 2, 44); g.shadowBlur = 0;
+    juke.analyser?.getByteFrequencyData(juke.freq);
+    const bars = 16;
+    for (let i = 0; i < bars; i++) {
+      const v = juke.freq ? juke.freq[Math.min(juke.freq.length - 1, i + 1)] / 255 : 0;
+      const h = 6 + v * 82;
+      const grad = g.createLinearGradient(0, H - 8, 0, H - 8 - 88);
+      grad.addColorStop(0, '#3df2ff'); grad.addColorStop(0.6, '#ff3ec8'); grad.addColorStop(1, '#e8ff3a');
+      g.fillStyle = grad; g.fillRect(14 + i * 14.4, H - 8 - h, 10, h);
+    }
+  } else {
+    g.font = `700 26px ${FONT}`; g.fillStyle = '#ff3ec8'; g.shadowColor = '#ff3ec8'; g.shadowBlur = 12;
+    g.fillText('JUKEBOX', W / 2, 52); g.shadowBlur = 0;
+    g.font = `400 15px ${MONO}`;
+    if (Math.floor(t * 1.5) % 2) { g.fillStyle = '#e8ff3a'; g.fillText('PRESS TO PLAY', W / 2, 100); }
+    g.fillStyle = '#8e88a3'; g.fillText(`${TRACKS.length} SYNTH TRACKS`, W / 2, 130);
+  }
+  g.fillStyle = 'rgba(0,0,0,0.3)'; for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
+  d.tex.needsUpdate = true;
+}
+
+function recordTexture() {
+  const c = canvas(256, 256), g = c.getContext('2d');
+  g.fillStyle = '#0a0a0e'; g.beginPath(); g.arc(128, 128, 126, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.07)';
+  for (let r = 50; r < 124; r += 4) { g.beginPath(); g.arc(128, 128, r, 0, Math.PI * 2); g.stroke(); }
+  // A light streak so you can see it spin.
+  g.fillStyle = 'rgba(190,170,255,0.18)'; g.beginPath(); g.moveTo(128, 128); g.arc(128, 128, 124, -0.3, 0.1); g.fill();
+  g.fillStyle = '#ff3ec8'; g.beginPath(); g.arc(128, 128, 40, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#ffd6f4'; g.font = `700 16px ${FONT}`; g.textAlign = 'center'; g.fillText('GARDEN', 128, 122); g.font = `400 11px ${MONO}`; g.fillText('RECORDS', 128, 140);
+  g.fillStyle = '#000'; g.beginPath(); g.arc(128, 128, 4, 0, Math.PI * 2); g.fill();
+  return texture(c);
+}
+
+function grilleTexture() {
+  const c = canvas(256, 128), g = c.getContext('2d');
+  g.fillStyle = '#120a1c'; g.fillRect(0, 0, 256, 128);
+  for (let y = 10; y < 128; y += 12) for (let x = 10 + ((y / 12) % 2) * 6; x < 256; x += 12) {
+    g.fillStyle = '#050208'; g.beginPath(); g.arc(x, y, 3.5, 0, Math.PI * 2); g.fill();
+  }
+  return texture(c);
+}
+
+function makeJukeboxModel() {
+  const group = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2a1838, metalness: 0.5, roughness: 0.35 });
+  const W = 0.9, D = 0.55, H = 1.0, R = W / 2;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), bodyMat); body.position.y = H / 2; group.add(body);
+  const arch = new THREE.Mesh(new THREE.CylinderGeometry(R, R, D, 32, 1, false, Math.PI / 2, Math.PI), bodyMat);
+  arch.rotation.x = Math.PI / 2; arch.position.y = H; group.add(arch);
+  // Glass arch with a spinning record behind it.
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(R - 0.05, 32, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x1a0c2a }));
+  glass.position.set(0, H, D / 2 + 0.002); group.add(glass);
+  const record = new THREE.Mesh(new THREE.CircleGeometry(0.2, 40), new THREE.MeshBasicMaterial({ map: recordTexture() }));
+  record.position.set(0, H + 0.14, D / 2 + 0.006); group.add(record);
+  // Neon tubes following the arch, plus two up the sides.
+  const tubes = [0.43, 0.36].map((r, k) => {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.014, 8, 48, Math.PI), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    m.position.set(0, H, D / 2 + 0.01 + k * 0.004); group.add(m); return m;
+  });
+  for (const sx of [-1, 1]) for (const r of [0.43, 0.36]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.028, H - 0.05, 0.028), tubes[r === 0.43 ? 0 : 1].material);
+    m.position.set(sx * r, (H - 0.05) / 2 + 0.05, D / 2 + 0.01); group.add(m);
+  }
+  const display = jukeDisplayTexture();
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.39), new THREE.MeshBasicMaterial({ map: display.tex }));
+  screen.position.set(0, 0.74, D / 2 + 0.003); group.add(screen);
+  const grille = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.31), new THREE.MeshStandardMaterial({ map: grilleTexture(), roughness: 0.7 }));
+  grille.position.set(0, 0.3, D / 2 + 0.003); group.add(grille);
+  // A row of selector buttons.
+  const btnMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#e8ff3a').multiplyScalar(1.2) });
+  for (let i = 0; i < 6; i++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.02), btnMat);
+    b.position.set(-0.2 + i * 0.08, 0.5, D / 2 + 0.01); group.add(b);
+  }
+  group.traverse(o => { o.userData.jukebox = true; });
+  return { group, tubes, record, display, depth: D };
+}
+
+/* -------------------------------------------------------------------------
    Main
    ------------------------------------------------------------------------- */
 export function startArcade({ root, games, onExit }) {
@@ -698,6 +995,7 @@ export function startArcade({ root, games, onExit }) {
   const touchFirst = matchMedia('(pointer: coarse)').matches;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sfx = new Sfx();
+  const juke = new Jukebox(sfx);
 
   /* ---- HUD ---- */
   root.innerHTML = `
@@ -710,7 +1008,12 @@ export function startArcade({ root, games, onExit }) {
       </div>
       <div class="arcade-help">${touchFirst
         ? 'Left thumb to walk &middot; right thumb to look &middot; tap a machine'
-        : 'WASD to walk &middot; mouse to look &middot; click a machine or press E &middot; Esc frees the mouse'}<br><small>Hungry? There's pizza at the back.</small></div>
+        : 'WASD to walk &middot; mouse to look &middot; click a machine or press E &middot; Esc frees the mouse'}<br><small>Hungry? There's pizza at the back, next to the jukebox.</small></div>
+      <div class="arcade-music" hidden>
+        <span class="arcade-np">&#9835; <span class="arcade-np-name"></span></span>
+        <button type="button" class="arcade-btn" data-act="nextsong" title="Next song (N)">&#9197; ${touchFirst ? 'Next' : 'Next song <kbd>N</kbd>'}</button>
+        <button type="button" class="arcade-btn" data-act="music" aria-label="Stop the jukebox">&#9632;</button>
+      </div>
       <div class="arcade-crosshair" hidden></div>
       <div class="arcade-resume" hidden><b>Click to play</b><span>WASD to walk &middot; mouse to look &middot; Esc again to leave</span></div>
       <div class="arcade-hint" hidden></div>
@@ -735,6 +1038,7 @@ export function startArcade({ root, games, onExit }) {
   const holdEl = $('.arcade-hold');
   const stickEl = $('.arcade-stick'), knob = $('.arcade-knob'), soundBtn = $('[data-act="sound"]');
   const crosshair = $('.arcade-crosshair'), resumeEl = $('.arcade-resume');
+  const musicEl = $('.arcade-music'), npName = $('.arcade-np-name');
   // Plain links for screen readers and keyboard users who skip the 3D part.
   $('.arcade-sr-list').innerHTML = games.map(gm => `<li><a href="${gm.href}">${escapeHtml(gm.title)}</a></li>`).join('');
   setTimeout(() => help.classList.add('fade'), 6000);
@@ -893,7 +1197,19 @@ export function startArcade({ root, games, onExit }) {
   };
   neonSign('pizza', -HALF_W + 0.02, 2.15, Z_FAR + 1.4, Math.PI / 2, 1.0);
   neonSign('leaf', -HALF_W + 0.02, 1.9, Z_FAR + 3.4, Math.PI / 2, 1.2);
-  const bolt = neonSign('bolt', HALF_W - 0.02, 2.1, Z_FAR + 3.4, -Math.PI / 2, 1.1);
+  const bolt = neonSign('bolt', HALF_W - 0.02, 2.45, Z_FAR + 3.4, -Math.PI / 2, 0.9);
+
+  // Jukebox against the right wall, under the lightning bolt.
+  const jukeModel = makeJukeboxModel();
+  const jx = HALF_W - 0.3, jz = Z_FAR + 3.4;
+  jukeModel.group.position.set(jx, 0, jz); jukeModel.group.rotation.y = -Math.PI / 2;
+  scene.add(jukeModel.group);
+  box(jx, jz, 0.3, 0.47);
+  jukeModel.group.updateMatrixWorld(true);
+  juke.place(jukeModel.group.localToWorld(new THREE.Vector3(0, 1.0, 0.4)));
+  const jukeLight = new THREE.PointLight(0xff3ec8, 3, 3.5, 1.6);
+  jukeLight.position.set(jx - 0.9, 1.2, jz); scene.add(jukeLight);
+  const jukeHue = new THREE.Color();
   neonSign('open', -1.9, 1.9, Z_NEAR - 0.02, Math.PI, 1.0);
   const greenGlow = new THREE.PointLight(0x3dff9a, 3, 3, 1.8); greenGlow.position.set(-HALF_W + 0.6, 1.9, Z_FAR + 3.4); scene.add(greenGlow);
 
@@ -1042,7 +1358,7 @@ export function startArcade({ root, games, onExit }) {
   const keys = new Set();
   const move = { x: 0, y: 0 }; // virtual stick
   let mode = 'walk'; // walk | focus | launching
-  let focused = null, hovered = null, hoveredPizza = false;
+  let focused = null, hovered = null, hoveredPizza = false, hoverKind = null;
   let tween = null;
   let stepDist = 0, bob = 0;
 
@@ -1073,6 +1389,9 @@ export function startArcade({ root, games, onExit }) {
     if (k === 'escape') { if (!mouse.justUnlocked()) onExit(); return; }
     if ((k === 'e' || k === 'enter') && hovered) { e.preventDefault(); focus(hovered); return; }
     if ((k === 'e' || k === 'enter') && hoveredPizza) { e.preventDefault(); pickUpPizza(); return; }
+    if ((k === 'e' || k === 'enter') && hoverKind === 'juke') { e.preventDefault(); useJukebox(); return; }
+    if ((k === 'e' || k === 'enter') && hoverKind === 'exit') { e.preventDefault(); onExit(); return; }
+    if (k === 'n') { e.preventDefault(); if (juke.playing) juke.next(); else useJukebox(); return; }
     if ((k === 'e' || k === 'b') && pizzaState === 'held') { e.preventDefault(); bitePizza(); return; }
     if (k === 'q' && pizzaState === 'held') { e.preventDefault(); putBackPizza(); return; }
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) {
@@ -1160,7 +1479,7 @@ export function startArcade({ root, games, onExit }) {
     ndc.set(((x - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     ray.far = 7;
-    const hit = ray.intersectObjects([...cabinets.map(c => c.group), door, exitSign, plateTarget, pizza.group], true)[0];
+    const hit = ray.intersectObjects([...cabinets.map(c => c.group), door, exitSign, plateTarget, pizza.group, jukeModel.group], true)[0];
     return hit ? hit.object.userData : null;
   }
 
@@ -1175,6 +1494,7 @@ export function startArcade({ root, games, onExit }) {
     const d = pick(x, y);
     if (d?.cab) focus(d.cab);
     else if (d?.exit) onExit();
+    else if (d?.jukebox) useJukebox();
     else if (d?.pizza && pizzaState === 'plate') {
       if (camera.position.distanceTo(platePos) < 3.2) pickUpPizza();
       else flashHint('Walk over to the table to grab the pizza');
@@ -1185,6 +1505,8 @@ export function startArcade({ root, games, onExit }) {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'exit') onExit();
     else if (act === 'sound') toggleSound();
+    else if (act === 'nextsong') juke.next();
+    else if (act === 'music') { juke.stop(); localStorage.setItem(MUSIC_KEY, 'off'); }
     else if (act === 'play') play();
     else if (act === 'back') unfocus();
     else if (act === 'bite') bitePizza();
@@ -1196,17 +1518,35 @@ export function startArcade({ root, games, onExit }) {
     soundBtn.innerHTML = sfx.on ? '&#128266; Sound on' : '&#128263; Sound off';
   }
   function toggleSound() {
-    if (sfx.on) { sfx.disable(); localStorage.setItem(SOUND_KEY, 'off'); }
-    else if (sfx.enable()) { localStorage.setItem(SOUND_KEY, 'on'); sfx.powerUp(); }
+    if (sfx.on) { sfx.disable(); juke.stop(); localStorage.setItem(SOUND_KEY, 'off'); }
+    else if (sfx.enable()) {
+      localStorage.setItem(SOUND_KEY, 'on'); sfx.powerUp();
+      if (localStorage.getItem(MUSIC_KEY) !== 'off') juke.start();
+    }
     setSoundUi();
   }
+
+  /* ---- Jukebox ---- */
+  function useJukebox() {
+    localStorage.setItem(MUSIC_KEY, 'on');
+    if (!sfx.on) { toggleSound(); if (!juke.playing) juke.start(); }
+    else if (juke.playing) juke.next();
+    else juke.start();
+  }
+  juke.onChange = () => {
+    musicEl.hidden = !juke.playing || mode !== 'walk';
+    if (juke.playing) {
+      npName.textContent = TRACKS[juke.track].name;
+      flashHint(`&#9835; <b>${TRACKS[juke.track].name}</b> &middot; ${touchFirst ? 'tap the jukebox or Next' : 'click the jukebox or press N'} for the next song`, 3200);
+    }
+  };
 
   /* ---- Pizza ---- */
   let hintTimer = 0;
   function flashHint(html, ms = 2200) {
     hint.innerHTML = html; hint.hidden = false;
     clearTimeout(hintTimer);
-    hintTimer = setTimeout(() => { if (!hovered && !hoveredPizza) hint.hidden = true; }, ms);
+    hintTimer = setTimeout(() => { if (!hovered && !hoverKind) hint.hidden = true; }, ms);
   }
 
   function pickUpPizza() {
@@ -1247,7 +1587,7 @@ export function startArcade({ root, games, onExit }) {
   /* ---- Focus and launch ---- */
   function focus(cab) {
     focused = cab; mode = 'focus';
-    holdEl.hidden = true;
+    holdEl.hidden = true; musicEl.hidden = true;
     if (hovered) { hovered.marqueeMat.color.setScalar(0.85); hovered = null; }
     keys.clear(); move.x = move.y = 0; stickEl.hidden = true;
     mouse.unlock(); syncLockUi();
@@ -1285,7 +1625,7 @@ export function startArcade({ root, games, onExit }) {
       t: 0, dur: 0.35,
       from: { x: player.x, z: player.z, yaw: player.yaw, pitch: player.pitch, y: camera.position.y },
       to: { x: blocked(back.x, back.z) ? player.x : back.x, z: blocked(back.x, back.z) ? player.z : back.z, yaw: player.yaw, pitch: -0.04, y: EYE },
-      after: () => { mode = 'walk'; holdEl.hidden = pizzaState !== 'held'; syncLockUi(); },
+      after: () => { mode = 'walk'; holdEl.hidden = pizzaState !== 'held'; musicEl.hidden = !juke.playing; syncLockUi(); },
     };
     focused = null; panel.hidden = true;
     mouse.lock(); // grab the mouse again (works when this came from a click or key)
@@ -1351,16 +1691,25 @@ export function startArcade({ root, games, onExit }) {
 
       // What is the player looking at?
       ray.setFromCamera(centre, camera); ray.far = 3;
-      const targets = cabinets.map(c => c.group);
+      const targets = [...cabinets.map(c => c.group), jukeModel.group, door, exitSign];
       if (pizzaState === 'plate') targets.push(pizza.group, plateTarget);
+      ray.far = 3.6;
       const hit = ray.intersectObjects(targets, true)[0];
-      const next = hit ? hit.object.userData.cab || null : null;
-      const nextPizza = !!hit?.object.userData.pizza && pizzaState === 'plate';
-      if (nextPizza !== hoveredPizza) {
-        hoveredPizza = nextPizza;
-        if (hoveredPizza) { hint.innerHTML = `<b>Pizza slice</b> &middot; ${touchFirst ? 'tap it to pick it up' : 'press E or click to pick it up'}`; hint.hidden = false; sfx.hover(); }
+      const ud = hit ? hit.object.userData : {};
+      const next = ud.cab || null;
+      const kind = ud.cab ? 'cab' : ud.pizza && pizzaState === 'plate' ? 'pizza' : ud.jukebox ? 'juke' : ud.exit ? 'exit' : null;
+      const nextPizza = kind === 'pizza';
+      const verb = touchFirst ? 'tap' : 'press E or click';
+      if (kind !== hoverKind && kind !== 'cab') {
+        hoverKind = kind; hoveredPizza = nextPizza;
+        if (kind === 'pizza') hint.innerHTML = `<b>Pizza slice</b> &middot; ${verb} to pick it up`;
+        else if (kind === 'juke') hint.innerHTML = juke.playing
+          ? `<b>Jukebox</b> &middot; ${verb} (or ${touchFirst ? 'Next' : 'N'}) for the next song`
+          : `<b>Jukebox</b> &middot; ${verb} to play some synthwave`;
+        else if (kind === 'exit') hint.innerHTML = `<b>Exit</b> &middot; ${verb} to go back to the cards`;
+        if (kind) { hint.hidden = false; sfx.hover(); }
         else if (!next) hint.hidden = true;
-      }
+      } else if (kind === 'cab') { hoverKind = 'cab'; hoveredPizza = false; }
       if (next !== hovered) {
         if (hovered) hovered.marqueeMat.color.setScalar(0.85);
         hovered = next;
@@ -1369,7 +1718,7 @@ export function startArcade({ root, games, onExit }) {
           hint.innerHTML = `<b>${escapeHtml(hovered.game.title)}</b> &middot; ${touchFirst ? 'tap the machine to play' : 'press E or click to play'}`;
           hint.hidden = false;
           sfx.hover();
-        } else if (!hoveredPizza) hint.hidden = true;
+        } else if (!hoverKind) hint.hidden = true;
       }
     }
 
@@ -1380,6 +1729,15 @@ export function startArcade({ root, games, onExit }) {
       pizza.setBites(0); pizzaOnPlate(); pizzaState = 'plate';
       if (camera.position.distanceTo(platePos) < 6) sfx.ding();
     }
+
+    // Jukebox: record spins and the neon pulses with the beat.
+    const beat = juke.pulse();
+    if (juke.playing) jukeModel.record.rotation.z -= dt * 3.5;
+    jukeHue.setHSL((t * 0.05) % 1, 1, 0.5).multiplyScalar(0.7 + beat * 0.6);
+    jukeModel.tubes[0].material.color.copy(jukeHue);
+    jukeModel.tubes[1].material.color.setHSL((t * 0.05 + 0.5) % 1, 1, 0.5).multiplyScalar(0.7 + beat * 0.6);
+    jukeLight.color.setHSL((t * 0.05) % 1, 1, 0.6);
+    jukeLight.intensity = 2.5 + beat * 6;
 
     // Move the light pool to the machines nearest you.
     lightTimer -= dt;
@@ -1392,6 +1750,7 @@ export function startArcade({ root, games, onExit }) {
       for (const c of cabinets) {
         if (c === focused || camera.position.distanceTo(c.screenWorld) < 9) drawScreen(c.screen, t);
       }
+      if (camera.position.distanceTo(jukeModel.group.position) < 11) drawJukeDisplay(jukeModel.display, juke, t);
     }
 
     // A nearby machine plays a little jingle now and then.
@@ -1436,6 +1795,7 @@ export function startArcade({ root, games, onExit }) {
   // browsers still need a tap before audio plays, so resume on the first one.
   if (localStorage.getItem(SOUND_KEY) === 'on' && sfx.enable()) {
     setSoundUi();
+    if (localStorage.getItem(MUSIC_KEY) !== 'off') juke.start();
     on(window, 'pointerdown', () => { if (sfx.on) sfx.ctx.resume(); }, { once: true, capture: true });
   }
 
@@ -1458,6 +1818,7 @@ export function startArcade({ root, games, onExit }) {
     mouse.unlock();
     ac.abort();
     cancelAnimationFrame(raf);
+    juke.close();
     sfx.close();
     scene.traverse(o => {
       o.geometry?.dispose();
