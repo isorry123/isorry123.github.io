@@ -248,7 +248,28 @@ export function createHud(inventory, equipment, { onBagToggle } = {}) {
   dlgHint.style.cssText = 'color: #9fb0c3; font-size: 12px; margin-top: 8px;';
   dialogueBox.append(dlgName, dlgText, dlgHint);
 
-  root.append(topRight, bagPanel, gatherBarWrap, logBox, questBox, promptBox, dialogueBox);
+  // Red vignette when the player takes damage
+  const hurtFlash = document.createElement('div');
+  hurtFlash.style.cssText = `
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 120px 30px rgba(220, 38, 38, 0.65);
+    opacity: 0;
+    transition: opacity 0.35s ease-out;
+  `;
+
+  // Floating combat numbers
+  const fxStyle = document.createElement('style');
+  fxStyle.textContent = `
+    @keyframes rpg-float {
+      0%   { transform: translate(-50%, -50%) scale(1.35); opacity: 1; }
+      20%  { transform: translate(-50%, -70%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -190%) scale(0.9); opacity: 0; }
+    }
+  `;
+  document.head.appendChild(fxStyle);
+
+  root.append(hurtFlash, topRight, bagPanel, gatherBarWrap, logBox, questBox, promptBox, dialogueBox);
   document.body.appendChild(root);
 
   const hpValEl = combatBox.querySelector('#hp-val');
@@ -337,8 +358,37 @@ export function createHud(inventory, equipment, { onBagToggle } = {}) {
     dialogueBox.style.display = 'none';
   }
 
+  function floatText(x, y, text, color = '#fde68a') {
+    const el = document.createElement('div');
+    el.textContent = text;
+    el.style.cssText = `
+      position: absolute;
+      left: ${x + (Math.random() - 0.5) * 30}px;
+      top: ${y}px;
+      color: ${color};
+      font: 700 20px/1 system-ui, sans-serif;
+      text-shadow: 0 2px 0 #000, 0 0 6px rgba(0,0,0,0.6);
+      animation: rpg-float 0.8s ease-out forwards;
+    `;
+    root.appendChild(el);
+    setTimeout(() => el.remove(), 820);
+  }
+
+  let hurtTimeout = 0;
+  function flashHurt() {
+    hurtFlash.style.transition = 'none';
+    hurtFlash.style.opacity = '1';
+    clearTimeout(hurtTimeout);
+    hurtTimeout = setTimeout(() => {
+      hurtFlash.style.transition = 'opacity 0.35s ease-out';
+      hurtFlash.style.opacity = '0';
+    }, 60);
+  }
+
   return {
     pushLog,
+    floatText,
+    flashHurt,
     setQuestTracker,
     setPrompt,
     showDialogue,

@@ -6,7 +6,9 @@ export function createCombatSystem({
   onLog,
   onStateChange,
   onMobKilled,
-  onPlayerHit,
+  onPlayerSwing,
+  onHitMob,
+  onPlayerDamaged,
 }) {
   const combatState = {
     hp: 30,
@@ -14,8 +16,8 @@ export function createCombatSystem({
     baseAttackDamage: 8,
     weaponBonus: 0,
     attackDamage: 8,
-    attackSpeed: 1.4,
-    attackRange: 2.6,
+    attackSpeed: 0.55, // seconds between swings
+    attackRange: 2.4, // reach in front of the player (plus the mob's radius)
     playerCooldown: 0,
     combatXp: 0,
     engagedMob: null,
@@ -46,32 +48,49 @@ export function createCombatSystem({
     onStateChange?.(payload);
   }
 
-  function findNearestTarget(mobs) {
-    let best = null;
-    let bestDist = Infinity;
-    for (const mob of mobs || []) {
-      if (mob.state.mode === 'dead') continue;
-      const d = Math.hypot(
-        playerState.position.x - mob.state.position.x,
-        playerState.position.z - mob.state.position.z
-      );
-      if (d <= combatState.attackRange && d < bestDist) {
-        best = mob;
-        bestDist = d;
-      }
-    }
-    return best;
+  const SWING_ARC_COS = Math.cos((65 * Math.PI) / 180); // hits within ±65° of facing
+
+  function killMob(m) {
+    m.setDead();
+    combatState.combatXp += m.state.xpReward;
+    const gotDrop = inventory.addItem(m.state.dropItemId, 1);
+    onLog?.(
+      `${m.state.name} is defeated! (+${m.state.xpReward} Combat XP${
+        gotDrop ? `, looted ${ITEMS[m.state.dropItemId]?.name ?? m.state.dropItemId}` : ', backpack full'
+      })`
+    );
+    if (combatState.engagedMob === m) combatState.engagedMob = null;
+    onMobKilled?.(m.state);
   }
 
-  function engageNearest(mobs) {
-    const target = findNearestTarget(mobs);
-    if (!target) {
-      onLog?.('No enemy within melee range (walk up to a Goblin and press F).');
-      return;
+  // One swing in the direction the camera faces. Hits every living mob in the arc.
+  function trySwing(mobs) {
+    if (combatState.playerCooldown > 0) return false;
+    combatState.playerCooldown = combatState.attackSpeed;
+    onPlayerSwing?.();
+
+    const fx = -Math.sin(playerState.yaw);
+    const fz = -Math.cos(playerState.yaw);
+
+    for (const mob of mobs || []) {
+      const s = mob.state;
+      if (s.mode === 'dead') continue;
+      const dx = s.position.x - playerState.position.x;
+      const dz = s.position.z - playerState.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > combatState.attackRange + s.radius) continue;
+      if (dist > 0.6 && (dx * fx + dz * fz) / dist < SWING_ARC_COS) continue;
+
+      const hit = Math.max(1, Math.round(combatState.attackDamage * (0.75 + Math.random() * 0.5)));
+      s.hp = Math.max(0, s.hp - hit);
+      combatState.engagedMob = mob;
+      combatState.outOfCombatTimer = 0;
+      mob.hit(dist > 0.01 ? dx / dist : fx, dist > 0.01 ? dz / dist : fz);
+      onHitMob?.(mob, hit);
+      if (s.hp <= 0) killMob(mob);
     }
-    combatState.engagedMob = target;
-    onLog?.(`You attack ${target.state.name}!`);
     emit();
+    return true;
   }
 
   function clearTarget() {
@@ -84,40 +103,15 @@ export function createCombatSystem({
       combatState.playerCooldown = Math.max(0, combatState.playerCooldown - dt);
     }
 
-    // Drop target if dead or out of range
+    // Forget the last-hit target (shown in the HUD) once it's dead or far away
     if (combatState.engagedMob) {
       const m = combatState.engagedMob;
       const dist = Math.hypot(
         playerState.position.x - m.state.position.x,
         playerState.position.z - m.state.position.z
       );
-      if (m.state.mode === 'dead' || dist > combatState.attackRange + 0.8) {
+      if (m.state.mode === 'dead' || dist > combatState.attackRange + 4) {
         combatState.engagedMob = null;
-      }
-    }
-
-    // Player attack swing on cooldown
-    if (combatState.engagedMob && combatState.playerCooldown <= 0) {
-      const m = combatState.engagedMob;
-      combatState.playerCooldown = combatState.attackSpeed;
-      combatState.outOfCombatTimer = 0;
-
-      const hit = Math.max(1, Math.round(combatState.attackDamage * (0.75 + Math.random() * 0.5)));
-      m.state.hp = Math.max(0, m.state.hp - hit);
-      onPlayerHit?.();
-      onLog?.(`You hit ${m.state.name} for ${hit} damage.`);
-
-      if (m.state.hp <= 0) {
-        m.setDead();
-        combatState.combatXp += m.state.xpReward;
-        const gotDrop = inventory.addItem(m.state.dropItemId, 1);
-        onLog?.(
-          `${m.state.name} is defeated! (+${m.state.xpReward} Combat XP${
-            gotDrop ? `, looted ${m.state.dropItemId.replace('_', ' ')}` : ', backpack full'
-          })`
-        );
-        combatState.engagedMob = null;
-        onMobKilled?.(m.state);
       }
     }
 
@@ -134,7 +128,7 @@ export function createCombatSystem({
 
           const dmg = Math.max(1, Math.round(s.damage * (0.75 + Math.random() * 0.5)));
           combatState.hp = Math.max(0, combatState.hp - dmg);
-          onLog?.(`${s.name} hits you for ${dmg} damage!`);
+          onPlayerDamaged?.(dmg);
 
           if (combatState.hp <= 0) {
             combatState.hp = combatState.maxHp;
@@ -167,7 +161,7 @@ export function createCombatSystem({
   return {
     state: combatState,
     equipWeapon,
-    engageNearest,
+    trySwing,
     clearTarget,
     update,
   };

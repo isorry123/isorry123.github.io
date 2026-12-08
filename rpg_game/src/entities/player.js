@@ -46,6 +46,7 @@ export function createPlayer(scene, canvas) {
   swordPivot.add(blade, guard);
   mesh.add(swordPivot);
   let swingT = 1; // 0..1 swing progress, 1 = idle
+  let attackFaceT = 0; // while > 0, body turns to face where the camera points
 
   function setWeapon(itemId) {
     const model = ITEMS[itemId]?.equip?.model;
@@ -119,6 +120,11 @@ export function createPlayer(scene, canvas) {
 
     mesh.position.copy(state.position);
 
+    if (attackFaceT > 0) {
+      attackFaceT -= dt;
+      mesh.rotation.y = state.yaw;
+    }
+
     if (swordPivot.visible) {
       if (swingT < 1) {
         swingT = Math.min(1, swingT + dt / 0.25);
@@ -151,6 +157,9 @@ export function createPlayer(scene, canvas) {
     mesh,
     update,
     setWeapon,
-    swing: () => (swingT = 0),
+    swing: () => {
+      swingT = 0;
+      attackFaceT = 0.3;
+    },
   };
 }
