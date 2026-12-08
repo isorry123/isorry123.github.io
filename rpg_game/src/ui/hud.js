@@ -48,6 +48,14 @@ export function createHud(inventory) {
     font: inherit;
   `;
 
+  const combatBox = document.createElement('div');
+    combatBox.style.cssText = 'padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.12);';
+    combatBox.innerHTML = `
+      <div>HP: <strong id="hp-val">30</strong> / <span id="hp-max">30</span> | Combat XP: <span id="cmb-xp">0</span></div>
+      <div id="target-row" style="display:none; color:#fca5a5;">Target: <strong id="tgt-name"></strong> (<span id="tgt-hp"></span>)</div>
+    `;
+    topRight.insertBefore(combatBox, bagBtn);
+  
   topRight.append(skillsBox, bagBtn);
 
   // Backpack panel (7x4 = 28 slots)
