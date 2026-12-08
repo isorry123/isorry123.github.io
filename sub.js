@@ -19,7 +19,7 @@
    Usage: startSub({ root, notes, from, chart }) -> returns a stop() function.
    notes: [{ title, href, topic, status, tags: [] }] from /garden.json.
    chart: { open(), isOpen(), onToggle } the page's plain-HTML list of notes.
-   from: 'arcade' | 'pub' | '' puts you next to the hatch you came through. */
+   from: 'arcade' | 'pub' | 'now' | '' puts you next to the hatch you came through. */
 
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -1368,6 +1368,7 @@ export function startSub({ root, notes = [], from = '', chart }) {
   const spawn = {
     arcade: { x: ROOM.minX + 1.2, z: 0, yaw: -Math.PI / 2 + 0.5 },
     pub: { x: ROOM.maxX - 1.2, z: 0, yaw: Math.PI / 2 - 0.5 },
+    now: { x: 2.7, z: ROOM.maxZ - 1.4, yaw: 0 },
   }[from] || { x: -1.5, z: 4.5, yaw: -0.24 };
   const player = { x: spawn.x, z: spawn.z, yaw: spawn.yaw, pitch: -0.02 };
   const keys = new Set();

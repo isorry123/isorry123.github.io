@@ -1,8 +1,14 @@
 {
-  "_readme": "The one list of notes, games and tools. The submarine (/), its chart, and the arcade (/games/) all read from this file. Add an entry here to plant a new note. topic: writing, craft, recipes, books, firearms, music, navy, game or tech. status: seedling, budding or evergreen. Anything tagged game shows up as an arcade cabinet.",
+  "_readme": "The one list of notes, games and tools. The submarine (/), its chart, the arcade (/games/) and the island's book (/now/) all read from this file. now.text is the one-line summary; now.items are the lines in the book. Add an entry here to plant a new note. topic: writing, craft, recipes, books, firearms, music, navy, game or tech. status: seedling, budding or evergreen. Anything tagged game shows up as an arcade cabinet.",
   "now": {
     "updated": "2026-11-30",
-    "text": "Settling back into technical instruction, carving two-color linocut blocks for winter cards, practicing folk tunes on the accordion, and organizing field notes into this garden."
+    "text": "Settling back into technical instruction, carving two-color linocut blocks for winter cards, practicing folk tunes on the accordion, and organizing field notes into this garden.",
+    "items": [
+      { "label": "Work", "text": "Settling back into technical instruction." },
+      { "label": "Making", "text": "Carving two-color linocut blocks for winter cards." },
+      { "label": "Music", "text": "Practicing folk tunes on the accordion." },
+      { "label": "The garden", "text": "Organizing field notes into this site." }
+    ]
   },
   "notes": [
     {
