@@ -11,4 +11,11 @@ export const ITEMS = {
     color: '#b87333',
     stackable: false,
   },
+  aldric_sword: {
+    id: 'aldric_sword',
+    name: "Aldric's Sword",
+    color: '#cbd5e1',
+    stackable: false,
+    equip: { slot: 'weapon', damageBonus: 6 },
+  },
 };

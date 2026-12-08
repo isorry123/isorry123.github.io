@@ -1,7 +1,18 @@
-export function createCombatSystem({ playerState, inventory, onLog, onStateChange }) {
+import { ITEMS } from '../data/items.js';
+
+export function createCombatSystem({
+  playerState,
+  inventory,
+  onLog,
+  onStateChange,
+  onMobKilled,
+  onPlayerHit,
+}) {
   const combatState = {
     hp: 30,
     maxHp: 30,
+    baseAttackDamage: 8,
+    weaponBonus: 0,
     attackDamage: 8,
     attackSpeed: 1.4,
     attackRange: 2.6,
@@ -11,9 +22,13 @@ export function createCombatSystem({ playerState, inventory, onLog, onStateChang
     outOfCombatTimer: 0,
   };
 
+  // Only push to the HUD when something actually changed (was: every frame)
+  let lastEmitKey = '';
+
   function emit() {
-    onStateChange?.({
+    const payload = {
       hp: combatState.hp,
+      attackDamage: combatState.attackDamage,
       maxHp: combatState.maxHp,
       combatXp: combatState.combatXp,
       target:
@@ -24,7 +39,11 @@ export function createCombatSystem({ playerState, inventory, onLog, onStateChang
               maxHp: combatState.engagedMob.state.maxHp,
             }
           : null,
-    });
+    };
+    const key = JSON.stringify(payload);
+    if (key === lastEmitKey) return;
+    lastEmitKey = key;
+    onStateChange?.(payload);
   }
 
   function findNearestTarget(mobs) {
@@ -85,6 +104,7 @@ export function createCombatSystem({ playerState, inventory, onLog, onStateChang
 
       const hit = Math.max(1, Math.round(combatState.attackDamage * (0.75 + Math.random() * 0.5)));
       m.state.hp = Math.max(0, m.state.hp - hit);
+      onPlayerHit?.();
       onLog?.(`You hit ${m.state.name} for ${hit} damage.`);
 
       if (m.state.hp <= 0) {
@@ -97,6 +117,7 @@ export function createCombatSystem({ playerState, inventory, onLog, onStateChang
           })`
         );
         combatState.engagedMob = null;
+        onMobKilled?.(m.state);
       }
     }
 
@@ -137,8 +158,15 @@ export function createCombatSystem({ playerState, inventory, onLog, onStateChang
     emit();
   }
 
+  function equipWeapon(itemId) {
+    combatState.weaponBonus = ITEMS[itemId]?.equip?.damageBonus ?? 0;
+    combatState.attackDamage = combatState.baseAttackDamage + combatState.weaponBonus;
+    emit();
+  }
+
   return {
     state: combatState,
+    equipWeapon,
     engageNearest,
     clearTarget,
     update,

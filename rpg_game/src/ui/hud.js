@@ -34,6 +34,7 @@ export function createHud(inventory) {
     'padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.12);';
   combatBox.innerHTML = `
     <div>HP: <strong id="hp-val">30</strong> / <span id="hp-max">30</span> | Combat XP: <span id="cmb-xp">0</span></div>
+    <div>Damage: <strong id="dmg-val">8</strong></div>
     <div id="target-row" style="display:none; color:#fca5a5; margin-top:2px;">
       Target: <strong id="tgt-name"></strong> (<span id="tgt-hp"></span>)
     </div>
@@ -175,12 +176,40 @@ export function createHud(inventory) {
     font-size: 12px;
   `;
 
-  root.append(topRight, bagPanel, gatherBarWrap, logBox);
+  const PANEL = `
+    position: absolute;
+    background: rgba(14, 19, 27, 0.8);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    display: none;
+  `;
+
+  // Quest tracker (top-left, under the controls hint)
+  const questBox = document.createElement('div');
+  questBox.style.cssText = `${PANEL} left: 12px; top: 58px; max-width: 260px; padding: 8px 12px; border-left: 3px solid #f0c36a;`;
+
+  // "Press E to talk" prompt
+  const promptBox = document.createElement('div');
+  promptBox.style.cssText = `${PANEL} left: 50%; bottom: 190px; transform: translateX(-50%); padding: 6px 12px;`;
+
+  // NPC dialogue
+  const dialogueBox = document.createElement('div');
+  dialogueBox.style.cssText = `${PANEL} left: 50%; bottom: 150px; transform: translateX(-50%); width: min(480px, 40vw); padding: 12px 16px; font-size: 14px;`;
+  const dlgName = document.createElement('div');
+  dlgName.style.cssText = 'color: #f0c36a; font-weight: 600; margin-bottom: 4px;';
+  const dlgText = document.createElement('div');
+  const dlgHint = document.createElement('div');
+  dlgHint.style.cssText = 'color: #9fb0c3; font-size: 12px; margin-top: 8px;';
+  dialogueBox.append(dlgName, dlgText, dlgHint);
+
+  root.append(topRight, bagPanel, gatherBarWrap, logBox, questBox, promptBox, dialogueBox);
   document.body.appendChild(root);
 
   const hpValEl = combatBox.querySelector('#hp-val');
   const hpMaxEl = combatBox.querySelector('#hp-max');
   const cmbXpEl = combatBox.querySelector('#cmb-xp');
+  const dmgValEl = combatBox.querySelector('#dmg-val');
   const targetRowEl = combatBox.querySelector('#target-row');
   const tgtNameEl = combatBox.querySelector('#tgt-name');
   const tgtHpEl = combatBox.querySelector('#tgt-hp');
@@ -216,8 +245,9 @@ export function createHud(inventory) {
     }
   }
 
-  function updateCombat({ hp, maxHp, combatXp, target }) {
+  function updateCombat({ hp, maxHp, combatXp, target, attackDamage }) {
     hpValEl.textContent = hp;
+    if (attackDamage != null) dmgValEl.textContent = attackDamage;
     hpMaxEl.textContent = maxHp;
     cmbXpEl.textContent = combatXp;
 
@@ -230,8 +260,44 @@ export function createHud(inventory) {
     }
   }
 
+  function setQuestTracker(lines) {
+    questBox.style.display = lines ? 'block' : 'none';
+    if (!lines) return;
+    questBox.replaceChildren();
+    lines.forEach((text, i) => {
+      const row = document.createElement('div');
+      row.textContent = text;
+      if (i === 0) row.style.cssText = 'font-weight: 600; color: #f0c36a;';
+      questBox.appendChild(row);
+    });
+  }
+
+  let lastPrompt = null;
+  function setPrompt(text) {
+    if (text === lastPrompt) return;
+    lastPrompt = text;
+    promptBox.style.display = text ? 'block' : 'none';
+    if (text) promptBox.textContent = text;
+  }
+
+  function showDialogue({ name, text, hint }) {
+    dlgName.textContent = name;
+    dlgText.textContent = text;
+    dlgHint.textContent = hint;
+    dialogueBox.style.display = 'block';
+    setPrompt(null);
+  }
+
+  function hideDialogue() {
+    dialogueBox.style.display = 'none';
+  }
+
   return {
     pushLog,
+    setQuestTracker,
+    setPrompt,
+    showDialogue,
+    hideDialogue,
     updateSkills,
     updateCombat,
     toggleBag() {

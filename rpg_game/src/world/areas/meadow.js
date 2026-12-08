@@ -73,6 +73,20 @@ export function build(areaGroup, spawnId = 'default') {
       areaGroup,
       disposables,
     }),
+    createMobInstance({
+      id: 'goblin_2',
+      mobId: 'goblin',
+      position: new THREE.Vector3(-8, 0, -1),
+      areaGroup,
+      disposables,
+    }),
+    createMobInstance({
+      id: 'goblin_3',
+      mobId: 'goblin',
+      position: new THREE.Vector3(11, 0, 3),
+      areaGroup,
+      disposables,
+    }),
   ];
 
   // Portal back to Starter Clearing at (0, 18)

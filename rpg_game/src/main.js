@@ -4,6 +4,7 @@ import { createAreaLoader } from './world/areaLoader.js';
 import { createInventory } from './systems/inventory.js';
 import { createSkillsSystem } from './systems/skills.js';
 import { createCombatSystem } from './systems/combat.js';
+import { createQuestSystem } from './systems/quests.js';
 import { createHud } from './ui/hud.js';
 import * as starterClearing from './world/areas/starter_clearing.js';
 import * as meadow from './world/areas/meadow.js';
@@ -26,21 +27,60 @@ const skills = createSkillsSystem({
 
 const player = createPlayer(scene, canvas);
 
+const quests = createQuestSystem({
+  inventory,
+  onLog: (msg) => hud.pushLog(msg),
+  onTracker: (lines) => hud.setQuestTracker(lines),
+  onDialogue: (d) => (d ? hud.showDialogue(d) : hud.hideDialogue()),
+  onReward: (itemId) => {
+    combat.equipWeapon(itemId);
+    player.setSword(true);
+  },
+});
+
 const combat = createCombatSystem({
   playerState: player.state,
   inventory,
   onLog: (msg) => hud.pushLog(msg),
   onStateChange: (s) => hud.updateCombat(s),
+  onMobKilled: (mob) => quests.onMobKilled(mob.mobId),
+  onPlayerHit: () => player.swing(),
 });
 
 let activeArea = areaLoader.load('starter_clearing', 'default');
 player.state.position.copy(activeArea.spawn);
-hud.pushLog(
-  'Entered Starter Clearing. Press E near a rock to mine, F to attack enemies, I for bag.'
-);
+hud.pushLog('Entered Starter Clearing. E: mine / talk, F: attack, I: bag. Aldric has work for you.');
+
+const TALK_RANGE = 3.2;
+
+function nearestNpc() {
+  let best = null;
+  let bestDist = TALK_RANGE;
+  for (const npc of activeArea?.npcs || []) {
+    const d = Math.hypot(
+      player.state.position.x - npc.state.position.x,
+      player.state.position.z - npc.state.position.z
+    );
+    if (d <= bestDist) {
+      best = npc;
+      bestDist = d;
+    }
+  }
+  return best;
+}
 
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyE') {
+    if (e.repeat) return;
+    if (quests.isTalking()) {
+      quests.talk();
+      return;
+    }
+    const npc = nearestNpc();
+    if (npc) {
+      quests.talk(npc.state.id);
+      return;
+    }
     skills.tryStartGather(player.state.position, activeArea?.resourceNodes);
   } else if (e.code === 'KeyF') {
     combat.engageNearest(activeArea?.mobs);
@@ -68,6 +108,7 @@ function checkPortals(dt) {
     if (dx * dx + dz * dz <= r * r) {
       skills.cancelGather();
       combat.clearTarget();
+      quests.cancel();
       portalCooldown = 1.0;
       activeArea = areaLoader.load(portal.targetArea, portal.targetSpawn);
       player.state.position.copy(activeArea.spawn);
@@ -91,6 +132,13 @@ function loop(now) {
     mob.update(dt, player.state.position, activeArea, camera);
   }
   combat.update(dt, activeArea?.mobs);
+
+  for (const npc of activeArea?.npcs || []) {
+    npc.update(dt, player.state.position, quests.markerFor(npc.state.id));
+  }
+  const near = nearestNpc();
+  if (quests.isTalking() && !near) quests.cancel(); // walked away
+  hud.setPrompt(near && !quests.isTalking() ? `Press E to talk to ${near.state.name}` : null);
 
   checkPortals(dt);
   render();

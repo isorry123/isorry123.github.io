@@ -1,9 +1,11 @@
 import * as THREE from 'three';
+import { createVillager } from '../../entities/npc.js';
 
 export function build(areaGroup, spawnId = 'default') {
   const disposables = [];
   const obstacles = [];
   const resourceNodes = [];
+  const npcs = [];
   const boundsRadius = 40;
 
   const groundGeo = new THREE.CircleGeometry(boundsRadius, 48);
@@ -54,6 +56,17 @@ export function build(areaGroup, spawnId = 'default') {
     }
   });
 
+  // Quest giver (solid, so you can't walk through him)
+  const aldric = createVillager({
+    id: 'aldric',
+    name: 'Aldric',
+    position: new THREE.Vector3(-4, 0, -3.5),
+    areaGroup,
+    disposables,
+  });
+  npcs.push(aldric);
+  obstacles.push({ x: aldric.state.position.x, z: aldric.state.position.z, radius: aldric.state.radius });
+
   // Portal leading to Meadow at (0, -18)
   const portalPos = new THREE.Vector3(0, 0, -18);
   const portalGeo = new THREE.CylinderGeometry(1.6, 1.6, 0.25, 24);
@@ -87,6 +100,7 @@ export function build(areaGroup, spawnId = 'default') {
     spawn: (spawnPoints[spawnId] || spawnPoints.default).clone(),
     obstacles,
     resourceNodes,
+    npcs,
     portals,
     boundsRadius,
     unload() {
@@ -97,6 +111,7 @@ export function build(areaGroup, spawnId = 'default') {
       obstacles.length = 0;
       resourceNodes.length = 0;
       portals.length = 0;
+      npcs.length = 0;
     },
   };
 }

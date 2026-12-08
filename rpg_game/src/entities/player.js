@@ -29,6 +29,24 @@ export function createPlayer(scene, canvas) {
   nose.position.set(0, 1.35, -0.42);
   mesh.add(nose);
 
+  // Sword in the right hand: hidden until the quest reward is equipped
+  const swordPivot = new THREE.Group();
+  swordPivot.position.set(0.55, 1.0, -0.1);
+  swordPivot.rotation.y = -0.25;
+  swordPivot.visible = false;
+  const bladeGeo = new THREE.BoxGeometry(0.1, 0.05, 1.2);
+  const bladeMat = new THREE.MeshStandardMaterial({ color: '#d5dde8', metalness: 0.8, roughness: 0.35 });
+  const blade = new THREE.Mesh(bladeGeo, bladeMat);
+  blade.position.z = -0.7;
+  blade.castShadow = true;
+  const guardGeo = new THREE.BoxGeometry(0.34, 0.06, 0.07);
+  const guardMat = new THREE.MeshStandardMaterial({ color: '#c9a24a', metalness: 0.6, roughness: 0.4 });
+  const guard = new THREE.Mesh(guardGeo, guardMat);
+  guard.position.z = -0.1;
+  swordPivot.add(blade, guard);
+  mesh.add(swordPivot);
+  let swingT = 1; // 0..1 swing progress, 1 = idle
+
   scene.add(mesh);
 
   window.addEventListener('keydown', (e) => {
@@ -88,6 +106,16 @@ export function createPlayer(scene, canvas) {
 
     mesh.position.copy(state.position);
 
+    if (swordPivot.visible) {
+      if (swingT < 1) {
+        swingT = Math.min(1, swingT + dt / 0.25);
+        const ease = 1 - (1 - swingT) * (1 - swingT);
+        swordPivot.rotation.y = -1.1 + 2.2 * ease;
+      } else {
+        swordPivot.rotation.y += (-0.25 - swordPivot.rotation.y) * Math.min(1, dt * 12);
+      }
+    }
+
     // Third-person orbit behind the player based on yaw and pitch
     const horizDist = Math.cos(state.pitch) * state.cameraDistance;
     const vertDist = Math.sin(state.pitch) * state.cameraDistance;
@@ -105,5 +133,11 @@ export function createPlayer(scene, canvas) {
     camera.lookAt(targetPos);
   }
 
-  return { state, mesh, update };
+  return {
+    state,
+    mesh,
+    update,
+    setSword: (on) => (swordPivot.visible = on),
+    swing: () => (swingT = 0),
+  };
 }
