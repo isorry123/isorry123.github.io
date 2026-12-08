@@ -1,4 +1,3 @@
-// src/world/areas/starter_clearing.js
 import * as THREE from 'three';
 
 export function build(areaGroup, spawnId = 'default') {
@@ -14,7 +13,6 @@ export function build(areaGroup, spawnId = 'default') {
   areaGroup.add(ground);
   disposables.push(groundGeo, groundMat);
 
-  // Sample rocks/pillars for collision testing
   const rockGeo = new THREE.CylinderGeometry(1.1, 1.35, 2.2, 10);
   const rockMat = new THREE.MeshStandardMaterial({ color: '#6b7078' });
   disposables.push(rockGeo, rockMat);
@@ -35,14 +33,39 @@ export function build(areaGroup, spawnId = 'default') {
     obstacles.push({ x, z, radius });
   }
 
+  // Portal leading to Meadow at (0, -18)
+  const portalPos = new THREE.Vector3(0, 0, -18);
+  const portalGeo = new THREE.CylinderGeometry(1.6, 1.6, 0.25, 24);
+  const portalMat = new THREE.MeshStandardMaterial({
+    color: '#48cae4',
+    emissive: '#0077b6',
+    emissiveIntensity: 0.6,
+  });
+  const portalMesh = new THREE.Mesh(portalGeo, portalMat);
+  portalMesh.position.set(portalPos.x, 0.13, portalPos.z);
+  areaGroup.add(portalMesh);
+  disposables.push(portalGeo, portalMat);
+
+  const portals = [
+    {
+      position: portalPos,
+      radius: 1.7,
+      targetArea: 'meadow',
+      targetSpawn: 'from_clearing',
+    },
+  ];
+
   const spawnPoints = {
     default: new THREE.Vector3(0, 0, 0),
+    from_meadow: new THREE.Vector3(0, 0, -14.5),
   };
 
   return {
     id: 'starter_clearing',
-    spawn: spawnPoints[spawnId] || spawnPoints.default,
+    skyColor: '#7ca3b8',
+    spawn: (spawnPoints[spawnId] || spawnPoints.default).clone(),
     obstacles,
+    portals,
     boundsRadius,
     unload() {
       for (const item of disposables) {
@@ -50,6 +73,7 @@ export function build(areaGroup, spawnId = 'default') {
       }
       disposables.length = 0;
       obstacles.length = 0;
+      portals.length = 0;
     },
   };
 }
