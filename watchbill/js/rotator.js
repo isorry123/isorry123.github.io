@@ -4,7 +4,9 @@
    How the auto-rotate picks a person for each watch (in order):
      1. Must be Available, and qualified (or UI for the trainee seat)
         on that station. Exempt people are never auto-picked.
-     2. Can't already be on a watch that overlaps this one.
+     2. Can't already be on a watch that overlaps this one, be on
+        leave / liberty that day, or have a can't-stand time (e.g. no
+        mids) that overlaps it.
      3. Prefers people who'd still get the minimum rest
         (default 4 hours) before and after this watch, across days.
         Short rest is only allowed on the main seat, and only when
@@ -87,6 +89,7 @@ function rankedCandidates(day, period, stationId, level, load, excludeIds) {
 
   return availableCrew()
     .filter((p) => !skip.has(p.id) && qualLevel(p, stationId) === level)
+    .filter((p) => !blockedReason(p, day, period)) // leave / can't-stand times
     .map((p) => {
       const gap = restGap(load, p.id, win);
       const L = load[p.id] || { hours: 0, nights: 0, weekends: 0 };
@@ -185,6 +188,23 @@ function shortRestKeys() {
 }
 
 /**
+ * Seats held by someone who is on leave or can't stand that time
+ * (e.g. leave was added after the bill was made). Key -> reason.
+ */
+function conflictKeys() {
+  const out = new Map();
+  forEachSlot((slot, d, period, station) => {
+    ['primary', 'ui'].forEach((role) => {
+      const p = slot[role] && getCrewById(slot[role]);
+      if (!p) return;
+      const why = blockedReason(p, d, period);
+      if (why) out.set(`${d}|${period.id}|${station.id}|${role}`, why);
+    });
+  });
+  return out;
+}
+
+/**
  * People the auto-rotate will skip, and why. Used to show a plain-English
  * notice so nobody wonders why a name never shows up.
  */
@@ -195,6 +215,13 @@ function notAutoScheduled() {
     else if (p.status === 'limited') out.push({ person: p, reason: 'limited duty' });
     const ex = App.state.stations.filter((s) => qualLevel(p, s.id) === 'EX').map((s) => s.name);
     if (ex.length && p.status === 'available') out.push({ person: p, reason: `exempt at ${ex.join(', ')}` });
+    if (p.status === 'available') {
+      leaveInBill(p).forEach((l) => {
+        const range = l.to && l.to !== l.from ? `${fmtShortDate(l.from)}–${fmtShortDate(l.to)}` : fmtShortDate(l.from);
+        out.push({ person: p, reason: `leave ${range}` });
+      });
+      (p.cantStand || []).forEach((r) => out.push({ person: p, reason: `can't stand ${r.start}–${r.end}` }));
+    }
   });
   return out;
 }

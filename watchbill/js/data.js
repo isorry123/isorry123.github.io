@@ -343,3 +343,59 @@ function isWeekendDay(dayIdx) {
 function dayLabel(dayIdx) {
   return `Day ${dayIdx + 1} · ${dayDate(dayIdx)}`;
 }
+
+/* ---------- Leave / liberty and can't-stand times ----------
+   person.leave     = [{ from: 'YYYY-MM-DD', to: 'YYYY-MM-DD' }]  whole days off
+   person.cantStand = [{ start: 'HH:MM', end: 'HH:MM' }]          every day, e.g. 00:00-04:00 = no mids */
+
+function dayOffset(isoDate) {
+  const a = new Date((App.state.meta.date || todayIso()) + 'T00:00:00');
+  const b = new Date(isoDate + 'T00:00:00');
+  return Math.round((b - a) / 86400000);
+}
+
+function overlapsMin(a0, a1, b0, b1) {
+  return a0 < b1 && b0 < a1;
+}
+
+function leaveHit(person, win) {
+  return (person.leave || []).find((l) => {
+    if (!l.from) return false;
+    const from = dayOffset(l.from) * 1440;
+    const to = (dayOffset(l.to || l.from) + 1) * 1440;
+    return overlapsMin(win.start, win.end, from, to);
+  }) || null;
+}
+
+function cantStandHit(person, win) {
+  return (person.cantStand || []).find((r) => {
+    const s = toMinutes(r.start);
+    let e = toMinutes(r.end);
+    if (e <= s) e += 1440;
+    const firstDay = Math.floor(win.start / 1440) - 1;
+    const lastDay = Math.floor(win.end / 1440) + 1;
+    for (let k = firstDay; k <= lastDay; k++) {
+      if (overlapsMin(win.start, win.end, k * 1440 + s, k * 1440 + e)) return true;
+    }
+    return false;
+  }) || null;
+}
+
+/* Why this person can't take this watch, or null if they can. */
+function blockedReason(person, day, period) {
+  const win = shiftWindow(day, period);
+  if (leaveHit(person, win)) return 'on leave';
+  if (cantStandHit(person, win)) return "can't stand";
+  return null;
+}
+
+function fmtShortDate(iso) {
+  const d = new Date(iso + 'T12:00:00');
+  return isNaN(d) ? iso : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
+/* Leave ranges that touch the current bill's dates. */
+function leaveInBill(person) {
+  const end = dayCount();
+  return (person.leave || []).filter((l) => l.from && dayOffset(l.to || l.from) >= 0 && dayOffset(l.from) < end);
+}

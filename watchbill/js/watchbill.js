@@ -153,12 +153,14 @@ function personOptionsFor(day, period, stationId, role, currentValue, load) {
     const isCurrent = p.id === currentValue;
     const busy = !isCurrent && restGap(load, p.id, win, key) < 0;
     const sick = !isCurrent && p.status === 'sick';
+    const blocked = blockedReason(p, day, period);
     let tag = '';
-    if (p.status !== 'available') tag = ` (${p.status})`;
+    if (blocked) tag = ` (${blocked})`;
+    else if (p.status !== 'available') tag = ` (${p.status})`;
     else if (busy) tag = ' (on watch)';
     else if (lvl === 'EX') tag = ' (exempt)';
     options.push(
-      `<option value="${p.id}" ${isCurrent ? 'selected' : ''} ${busy || sick ? 'disabled' : ''}>${escapeHtml(p.name)}${escapeHtml(tag)}</option>`
+      `<option value="${p.id}" ${isCurrent ? 'selected' : ''} ${busy || sick || (blocked && !isCurrent) ? 'disabled' : ''}>${escapeHtml(p.name)}${escapeHtml(tag)}</option>`
     );
   });
   return options.join('');
@@ -193,6 +195,7 @@ function renderWatchbillGrid() {
     <p class="legend">
       <span class="legend-item"><span class="legend-dot legend-dot--gap"></span> Unfilled — needs a qualified, available person</span>
       <span class="legend-item"><span class="legend-dot legend-dot--warn"></span> Short rest — less than ${App.state.meta.minRestHours} h off between watches</span>
+      <span class="legend-item"><span class="legend-dot legend-dot--conflict"></span> Conflict — person is on leave or can't stand that time</span>
       <span class="legend-item"><span class="seat-tag">UI</span> Trainee seat (under instruction)</span>
     </p>`);
 
@@ -212,18 +215,20 @@ function renderWatchbillGrid() {
 }
 
 /* One seat cell: main-seat dropdown plus the trainee seat if allowed. */
-function seatCellHtml(d, period, station, load, shortRest) {
+function seatCellHtml(d, period, station, load, shortRest, conflicts) {
   const slot = getSlot(d, period.id, station.id);
-  const warnP = shortRest.has(`${d}|${period.id}|${station.id}|primary`);
-  const warnU = shortRest.has(`${d}|${period.id}|${station.id}|ui`);
+  const kP = `${d}|${period.id}|${station.id}|primary`;
+  const kU = `${d}|${period.id}|${station.id}|ui`;
+  const warnP = conflicts.has(kP) ? 'seat--conflict' : shortRest.has(kP) ? 'seat--warn' : '';
+  const warnU = conflicts.has(kU) ? 'seat--conflict' : shortRest.has(kU) ? 'seat--warn' : '';
   const uiRow = station.allowUI
-    ? `<div class="seat seat--ui ${warnU ? 'seat--warn' : ''} ${slot.ui ? '' : 'seat--empty'}"><span class="seat-tag">UI</span>
+    ? `<div class="seat seat--ui ${warnU} ${slot.ui ? '' : 'seat--empty'}"><span class="seat-tag">UI</span>
         <select class="cell-select cell-select--ui" data-role="ui" data-day="${d}" data-period="${period.id}" data-station="${station.id}">
          ${personOptionsFor(d, period, station.id, 'ui', slot.ui, load)}
         </select></div>`
     : '';
   return `<td class="${slot.primary ? '' : 'cell-gap'}">
-    <div class="seat ${warnP ? 'seat--warn' : ''}">
+    <div class="seat ${warnP}">
       <select class="cell-select" data-role="primary" data-day="${d}" data-period="${period.id}" data-station="${station.id}">
         ${personOptionsFor(d, period, station.id, 'primary', slot.primary, load)}
       </select></div>
@@ -244,6 +249,7 @@ function sheetHead(dateText) {
 function fmtTime(t) { return t === '24:00' ? '00:00' : t; }
 
 function renderCalendarSheet(wrap, load, shortRest, ordered) {
+  const conflicts = conflictKeys();
   const { stations } = App.state;
   const multiSt = stations.length > 1;
   const cols = [];
@@ -259,7 +265,7 @@ function renderCalendarSheet(wrap, load, shortRest, ordered) {
       const wk = isWeekendDay(d);
       return `<tr class="${wk ? 'row-weekend' : ''}">
         <th class="row-label row-date"><span class="date-wd">${dt.toLocaleDateString(undefined, { weekday: 'short' })}</span> ${dt.getDate()} ${dt.toLocaleDateString(undefined, { month: 'short' })}</th>
-        ${cols.map(({ st, p }) => seatCellHtml(d, p, st, load, shortRest)).join('')}
+        ${cols.map(({ st, p }) => seatCellHtml(d, p, st, load, shortRest, conflicts)).join('')}
       </tr>`;
     })
     .join('');
@@ -278,6 +284,7 @@ function renderCalendarSheet(wrap, load, shortRest, ordered) {
 }
 
 function renderDailySheets(wrap, load, shortRest, ordered) {
+  const conflicts = conflictKeys();
   const { stations } = App.state;
   const headerCells = ordered
     .map((p) => `<th><span class="watch-label">${escapeHtml(p.label)}</span><span class="watch-time">${p.start}–${fmtTime(p.end)}</span></th>`)
@@ -286,7 +293,7 @@ function renderDailySheets(wrap, load, shortRest, ordered) {
   const sheets = dayIndexes().map((d) => {
     const bodyRows = stations
       .map((station) => `<tr><th class="row-label">${escapeHtml(station.name)}</th>${ordered
-        .map((period) => seatCellHtml(d, period, station, load, shortRest))
+        .map((period) => seatCellHtml(d, period, station, load, shortRest, conflicts))
         .join('')}</tr>`)
       .join('');
     return `<div class="bill-sheet">
@@ -316,7 +323,7 @@ function renderSkipNotice() {
   wrap.innerHTML = `<div class="notice">
     <strong>Not auto-scheduled:</strong>
     ${list.map((x) => `<span class="chip">${escapeHtml(x.person.name)} <em>${escapeHtml(x.reason)}</em></span>`).join(' ')}
-    <div class="notice-sub">Auto-Rotate leaves these people out on purpose. You can still put an Exempt or Limited person on a watch by picking them from the dropdown.</div>
+    <div class="notice-sub">Auto-Rotate leaves these people out on purpose (leave and can't-stand times only for those dates and hours). You can still hand-pick an Exempt or Limited person from the dropdown.</div>
   </div>`;
 }
 

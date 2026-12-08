@@ -21,6 +21,8 @@ Live at **https://isorry123.github.io/watchbill/**. The app opens on a short **H
 
 Exempt and Limited people can always be hand-picked from a seat's dropdown.
 
+**Leave / liberty and can't-stand times:** press **Set** in a person's roster row to add whole days they're away, and times of day they can't stand (one click for "No mid watch" or "No nights", or any custom window). Auto-Rotate and sick-call backfill skip them for those dates and hours, the dropdowns grey them out, and if leave is added after a bill is built, the affected seats turn red so you know to re-fill them.
+
 ### Monthly duty and shift bills (in port, shore duty)
 
 Use **Bill → + New bill…** at the top to start another bill that shares the same roster:
