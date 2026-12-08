@@ -161,6 +161,16 @@
 
     h3 a {
       text-shadow: inherit;
+      /* Underline drawn as a background on each line box, so it always sits
+         right under the words (text-decoration drifted on mobile Safari) */
+      text-decoration: none;
+      background: linear-gradient(rgba(94, 232, 255, 0.4), rgba(94, 232, 255, 0.4)) no-repeat 0 100% / 100% 1px;
+      -webkit-box-decoration-break: clone;
+              box-decoration-break: clone;
+    }
+
+    h3 a:hover {
+      background-image: linear-gradient(var(--accent-rust), var(--accent-rust));
     }
 
     a {
@@ -370,7 +380,8 @@
       --ry: 0deg;
       --lift: 0px;
       --press: 1;
-      transform: perspective(800px) translateY(var(--lift)) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--press));
+      /* No transform at rest: a permanent 3D transform makes iOS Safari draw
+         link underlines out of line with the text. Tilt only while held. */
       -webkit-touch-callout: none;
     }
 
@@ -387,7 +398,7 @@
     }
 
     article.note-card:hover {
-      --lift: -2px;
+      transform: translateY(-2px);
       border-color: var(--green-deep);
       box-shadow: 0 0 18px rgba(61, 242, 255, 0.22), inset 0 0 24px rgba(61, 242, 255, 0.05);
     }
@@ -502,6 +513,7 @@
     article.note-card.is-holding {
       --press: 1.035;
       --lift: -4px;
+      transform: perspective(800px) translateY(var(--lift)) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--press));
       z-index: 5;
       transition: transform 0.12s ease-out, border-color 0.15s ease, box-shadow 0.2s ease;
       border-color: var(--accent-rust);
