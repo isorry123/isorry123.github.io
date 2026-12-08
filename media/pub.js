@@ -328,7 +328,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
         <span class="pub-title">THE SQUEEZEBOX</span>
         <span class="pub-top-right">
           ${hasVideo ? `<button type="button" class="pub-btn" data-act="playpause" aria-label="Pause the stage video">&#10074;&#10074;</button>
-          ${playlistId ? '<button type="button" class="pub-btn" data-act="next" aria-label="Next song">&#9197;</button>' : ''}
+          ${playlistId ? `<button type="button" class="pub-btn" data-act="next" aria-label="Next song" title="Next song (N)">&#9197; ${touchFirst ? 'Next' : 'Next song <kbd>N</kbd>'}</button>` : ''}
           <button type="button" class="pub-btn" data-act="mute" aria-pressed="false">&#128263; Unmute stage</button>` : ''}
         </span>
       </div>
@@ -899,7 +899,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
     if (!d) return '';
     if (d.photo) return `<b>Framed photo</b> &middot; ${verb} to look closer`;
     if (d.accordion) return `<b>Piano accordion</b> &middot; ${verb} to play a jig`;
-    if (d.screen) return hasVideo ? `<b>The stage</b> &middot; ${verb} to ${ytState.muted ? 'unmute' : 'mute'}` : '';
+    if (d.screen) return hasVideo ? `<b>The stage</b> &middot; ${verb} to ${ytState.muted ? 'unmute' : 'mute'}${playlistId ? (touchFirst ? ' &middot; &#9197; button up top skips a song' : ' &middot; <b>N</b> skips to the next song') : ''}` : '';
     if (d.exit) return `<b>Front door</b> &middot; ${verb} to leave`;
     return '';
   }
