@@ -10,7 +10,9 @@
    computer, thumbs on a phone, sound off until you turn it on.
 
    Usage: startIsland({ root, now, onExit }) -> returns a stop() function.
-   now: { updated: 'YYYY-MM-DD', text, items: [{ label, text }] } */
+   now: { updated: 'YYYY-MM-DD', text, letter: ['paragraph', ...], items: [{ label, text }] }
+   The letter is what the book says, split across the two pages; without one
+   the book shows text. items, if any, are listed after it. */
 
 import * as THREE from 'three';
 import { pointerLook } from '/assets/pointer-look.js';
@@ -339,6 +341,12 @@ export function startIsland({ root, now, onExit }) {
   const updated = now?.updated ? new Date(now.updated + 'T12:00:00') : null;
   const updatedText = updated ? updated.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
   const items = Array.isArray(now?.items) ? now.items : [];
+  const letter = Array.isArray(now?.letter) && now.letter.length ? now.letter : [now?.text || 'Nothing written here yet. Check back soon.'];
+  // Fill the left page first: split where about half the words have gone by.
+  const words = letter.map(p => p.split(/\s+/).length), total = words.reduce((a, b) => a + b, 0);
+  let split = 1;
+  for (let acc = words[0]; split < letter.length && acc + words[split] <= total * 0.55; acc += words[split++]);
+  const para = p => `<p>${esc(p)}</p>`;
 
   root.innerHTML = `
     <canvas class="isl-canvas" aria-label="3D desert island. A submarine moored at a wooden dock, a beach with a striped umbrella, a beach chair, a thatched hut, palm trees, and a book on a little table."></canvas>
@@ -363,12 +371,13 @@ export function startIsland({ root, now, onExit }) {
             <p class="isl-kicker">What I'm doing</p>
             <h2 id="isl-book-title">The Now</h2>
             ${updatedText ? `<p class="isl-date">Updated ${esc(updatedText)}</p>` : ''}
-            <p class="isl-lede">${esc(now?.text || 'Nothing written here yet. Check back soon.')}</p>
-            <p class="isl-about">A <a href="https://nownownow.com/about" target="_blank" rel="noopener">/now page</a> is what I'd tell a friend I hadn't seen in a year.</p>
+            <div class="isl-letter">${letter.slice(0, split).map(para).join('')}</div>
           </section>
           <section class="isl-page isl-page-right">
+            <div class="isl-letter">${letter.slice(split).map(para).join('')}</div>
             ${items.length ? `<ul class="isl-list">${items.map(it => `<li><b>${esc(it.label)}</b><span>${esc(it.text)}</span></li>`).join('')}</ul>` : ''}
-            <p class="isl-sig">&mdash; written on the beach</p>
+            <p class="isl-sig">&mdash; Spencer, on the beach</p>
+            <p class="isl-about">A <a href="https://nownownow.com/about" target="_blank" rel="noopener">/now page</a> is what you'd tell a friend you hadn't seen in a year.</p>
           </section>
           <div class="isl-cover" aria-hidden="true"><span>THE<br />NOW</span><small>notes from topside</small></div>
         </div>

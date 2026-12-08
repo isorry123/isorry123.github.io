@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>/now — Field Notes &amp; Workbench</title>
-  <meta name="description" content="What Spencer is doing now: technical instruction, two-color linocuts, folk tunes on the accordion, and tending this digital garden. Read it in a book on a desert island." />
+  <meta name="description" content="What Spencer is doing now: at a crossroads between network engineering and a return to active duty, with accordion, video games, dog walks and building this site with AI. Read it in a book on a desert island." />
   <!-- three.js for the island; only downloaded when you climb topside -->
   <script type="importmap">
   {
@@ -45,7 +45,7 @@
       border-radius: var(--radius-md); padding: clamp(1.5rem, 4vw, 2.5rem); margin-bottom: 2.5rem;
     }
     .now-body .now-date { font-family: var(--font-mono); font-size: 0.82rem; color: var(--text-muted); }
-    .now-body .now-lede { font-size: 1.12rem; }
+    .now-body .now-sig { font-style: italic; color: var(--text-muted); }
     .now-body ul { padding-left: 1.2rem; }
     .now-body li { margin-bottom: 0.5rem; }
 
@@ -140,12 +140,13 @@
     .isl-page a { color: #2f5a3f; }
     .isl-kicker { font-variant: small-caps; letter-spacing: 0.12em; color: #8a6a3a; margin: 0; }
     .isl-date { font-style: italic; color: #8a6a3a; margin: 0 0 1.2rem; font-size: 0.92rem; }
-    .isl-lede { font-size: 1.08rem; margin: 0 0 1.2rem; }
+    .isl-letter p { font-size: 1.02rem; margin: 0 0 0.9rem; }
     .isl-about { font-size: 0.88rem; color: #6a5434; margin: 0; }
     .isl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
     .isl-list li { display: grid; gap: 0.15rem; padding-bottom: 0.9rem; border-bottom: 1px dashed #cbb68a; }
     .isl-list b { font-variant: small-caps; letter-spacing: 0.1em; color: #2f5a3f; font-weight: 700; }
-    .isl-sig { margin-top: auto; padding-top: 1rem; text-align: right; font-style: italic; color: #8a6a3a; }
+    .isl-sig { margin-top: auto; padding-top: 0.5rem; text-align: right; font-style: italic; color: #8a6a3a; }
+    .isl-page-right .isl-about { margin-top: 0.8rem; text-align: right; }
     .isl-cover {
       position: absolute; top: 0; bottom: 0; left: 50%; width: 50%;
       transform-origin: left center; transform: rotateY(0deg); backface-visibility: hidden; -webkit-backface-visibility: hidden;
@@ -205,14 +206,15 @@
            can't be read; edit garden.json to change /now. -->
       <article class="now-body" aria-labelledby="now-heading">
         <h2 id="now-heading">The Now</h2>
-        <p class="now-date" id="now-date">Updated <time datetime="2026-11-30">November 30, 2026</time></p>
-        <p class="now-lede" id="now-text">Settling back into technical instruction, carving two-color linocut blocks for winter cards, practicing folk tunes on the accordion, and organizing field notes into this garden.</p>
-        <ul id="now-items">
-          <li><strong>Work:</strong> Settling back into technical instruction.</li>
-          <li><strong>Making:</strong> Carving two-color linocut blocks for winter cards.</li>
-          <li><strong>Music:</strong> Practicing folk tunes on the accordion.</li>
-          <li><strong>The garden:</strong> Organizing field notes into this site.</li>
-        </ul>
+        <p class="now-date" id="now-date">Updated <time datetime="2026-12-08">December 8, 2026</time></p>
+        <div id="now-letter">
+          <p>Hello, thank you for finding this book. I am at a crossroads in my life. My corporate job as a network engineer is coming to an end, and I hope to return to active duty as an information technology engineer.</p>
+          <p>I spend most of my days playing accordion, playing video games, walking my dog, taking my wife out on dates, and most recently - using AI to create this website.</p>
+          <p>This website is a ‘mind garden’ which is an unstructured blog. But I’ve taken that mind garden and reimagined it.</p>
+          <p>I think what I am building here is what the internet may return to - fully interactive websites built custom by anyone with a vision.</p>
+          <p>So enjoy your stay, and please click around if you haven’t checked out the ship.</p>
+        </div>
+        <p class="now-sig">&mdash; Spencer</p>
         <p><small>A <a href="https://nownownow.com/about">/now page</a> is what I'd tell a friend I hadn't seen in a year.</small></p>
       </article>
     </main>
@@ -231,23 +233,20 @@
     /* What's in the book: "now" from garden.json, falling back to the page text. */
     let now = {
       updated: document.querySelector('#now-date time').getAttribute('datetime'),
-      text: document.getElementById('now-text').textContent.trim(),
-      items: [...document.querySelectorAll('#now-items li')].map(li => ({
-        label: li.querySelector('strong').textContent.replace(/:$/, ''),
-        text: li.textContent.replace(li.querySelector('strong').textContent, '').trim(),
-      })),
+      letter: [...document.querySelectorAll('#now-letter p')].map(p => p.textContent.trim()),
+      items: [],
     };
     try {
       const res = await fetch('/garden.json', { cache: 'no-cache' });
       if (res.ok) {
         const g = await res.json();
-        if (g.now?.text) now = { ...now, ...g.now, items: Array.isArray(g.now.items) ? g.now.items : [] };
+        if (g.now?.text || g.now?.letter) now = { ...g.now, letter: Array.isArray(g.now.letter) ? g.now.letter : [g.now.text], items: Array.isArray(g.now.items) ? g.now.items : [] };
       }
     } catch (err) { /* keep the page text */ }
     const d = now.updated ? new Date(now.updated + 'T12:00:00') : null;
     document.getElementById('now-date').innerHTML = d ? `Updated <time datetime="${esc(now.updated)}">${d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</time>` : '';
-    document.getElementById('now-text').textContent = now.text;
-    document.getElementById('now-items').innerHTML = now.items.map(i => `<li><strong>${esc(i.label)}:</strong> ${esc(i.text)}</li>`).join('');
+    document.getElementById('now-letter').innerHTML = now.letter.map(p => `<p>${esc(p)}</p>`).join('')
+      + (now.items.length ? `<ul>${now.items.map(i => `<li><strong>${esc(i.label)}:</strong> ${esc(i.text)}</li>`).join('')}</ul>` : '');
 
     /* The island opens straight away. The page underneath is what screen
        readers and browsers without WebGL get. */
