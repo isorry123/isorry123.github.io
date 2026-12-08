@@ -25,36 +25,8 @@
     }
     .breadcrumb a { text-decoration: none; }
 
-    /* ---- View switch: cards / arcade ---- */
-    .view-toggle {
-      display: inline-flex;
-      gap: 0;
-      margin: 0 0 1.25rem;
-      border: 1px solid var(--green-sage);
-      border-radius: var(--radius-md);
-      overflow: hidden;
-      font-family: var(--font-mono);
-    }
-    .view-toggle button {
-      background: transparent;
-      color: var(--text-muted);
-      border: 0;
-      padding: 0.5rem 0.95rem;
-      font: inherit;
-      font-size: 0.9rem;
-      letter-spacing: 0.04em;
-      cursor: pointer;
-    }
-    .view-toggle button + button { border-left: 1px solid var(--green-sage); }
-    .view-toggle button[aria-pressed="true"] {
-      color: var(--bg-paper);
-      background: var(--green-deep);
-      box-shadow: var(--glow-cyan);
-    }
-    .view-toggle button[data-view="arcade"]:not([aria-pressed="true"]):hover {
-      color: var(--accent-rust);
-      text-shadow: var(--glow-magenta);
-    }
+    .games-list { display: grid; gap: 0.6rem; padding-left: 1.1rem; }
+    .games-list a { font-weight: 600; }
 
     /* ---- Arcade view (full screen) ---- */
     body.arcade-open { overflow: hidden; }
@@ -225,126 +197,80 @@
   </style>
 </head>
 <body>
-  <div class="container">
+  <!-- The arcade opens straight away. This plain list is what screen readers,
+       browsers without WebGL, and anyone who skips the 3D part get. -->
+  <div class="container" id="plain">
     <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="/">&larr; Home</a> &nbsp;/&nbsp;
-      <a href="/#garden">/garden</a> &nbsp;&middot;&nbsp;
-      <a href="/notes/">/notes</a>
+      <a href="/?from=arcade">&larr; Back to the submarine</a> &nbsp;&middot;&nbsp;
+      <a href="/media/">the pub</a> &nbsp;&middot;&nbsp;
+      <a href="/now/">/now</a>
     </nav>
-
     <header class="site-header">
-      <h1>Games</h1>
-      <p class="site-tagline">
-        Small browser games and prototypes. Everything here runs in the browser, so click a card to play.
-      </p>
+      <h1>The arcade</h1>
+      <p class="site-tagline">Small browser games and prototypes. Each one is a cabinet in the 3D arcade.</p>
     </header>
-
     <main>
-      <div class="view-toggle" role="group" aria-label="How to show the games">
-        <button type="button" data-view="cards" aria-pressed="true">&#9638; Cards</button>
-        <button type="button" data-view="arcade" aria-pressed="false">&#128377; Arcade</button>
-      </div>
-
-      <!-- Cards are pulled from the garden on the homepage (any card with
-           data-topic="game" or a #game tag), so the homepage stays the one
-           place to add a new game. -->
-      <div class="garden-grid" id="games-grid">
-        <p class="card-excerpt">Loading games&hellip; If nothing shows up, <a href="/?tag=game">see them in the garden</a>.</p>
-      </div>
+      <p><button type="button" class="arcade-btn" id="enter-arcade">&#128377; Walk into the arcade</button></p>
+      <!-- Games come from /garden.json: anything with topic "game" or the tag "game". -->
+      <ul class="games-list" id="games-list"><li>Loading games&hellip;</li></ul>
     </main>
-
     <footer class="site-footer">
       <span>Plain HTML &amp; CSS • Hosted on GitHub Pages</span>
-      <span><a href="/">home</a> • <a href="/now/">/now</a></span>
+      <span><a href="/">the sub</a> • <a href="/now/">/now</a></span>
     </footer>
   </div>
 
-  <!-- Arcade view: a walkable 3D arcade (games/arcade.js), one cabinet per card. -->
   <div id="arcade-root" hidden></div>
 
   <script>
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const gamesLoaded = (async () => {
-      const grid = document.getElementById('games-grid');
+      const list = document.getElementById('games-list');
       try {
-        const res = await fetch('/', { cache: 'no-cache' });
-        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
-        const games = [...doc.querySelectorAll('.note-card')].filter(card => {
-          const tags = (card.querySelector('.card-tags')?.textContent || '').toLowerCase().split(/\s+/);
-          return card.dataset.topic === 'game' || tags.includes('#game');
-        });
-        if (!games.length) return;
-        grid.replaceChildren(...games.map(card => document.importNode(card, true)));
+        const res = await fetch('/garden.json', { cache: 'no-cache' });
+        const notes = (await res.json()).notes || [];
+        const games = notes.filter(n => n.topic === 'game' || (n.tags || []).includes('game'));
+        list.innerHTML = games.map(g => `<li><a href="${esc(g.href)}">${esc(g.title)}</a> &middot; ${esc(g.excerpt)}</li>`).join('') || '<li>No games yet.</li>';
+        return games.map(g => ({
+          title: g.title, href: g.href, excerpt: g.excerpt || '',
+          tags: (g.tags || []).map(t => '#' + t).join(' '),
+          status: g.status ? g.status[0].toUpperCase() + g.status.slice(1) : '',
+        }));
       } catch (err) {
-        console.warn('Could not load games from the garden:', err);
+        console.warn('Could not read garden.json:', err);
+        list.innerHTML = '<li>The game list couldn\'t load. <a href="/">Back to the submarine</a>.</li>';
+        return [];
       }
     })();
 
-    /* ---- Cards / Arcade switch. ?view=arcade opens straight into the arcade. ---- */
     (() => {
       const root = document.getElementById('arcade-root');
-      const buttons = document.querySelectorAll('.view-toggle button');
+      const hasGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } })();
       let stop = null, opening = false;
-
-      function gameList() {
-        return [...document.querySelectorAll('#games-grid .note-card')].map(card => {
-          const link = card.querySelector('h3 a');
-          return {
-            title: link?.textContent.trim() || 'Untitled',
-            href: link?.getAttribute('href') || '#',
-            excerpt: card.querySelector('.card-excerpt')?.textContent.trim() || '',
-            tags: card.querySelector('.card-tags')?.textContent.trim() || '',
-            status: card.querySelector('.stage-badge')?.textContent.trim() || '',
-          };
-        }).filter(g => g.href !== '#');
-      }
-
-      function mark(view) {
-        buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
-      }
+      const toSub = () => { location.href = '/?from=arcade'; };
 
       async function openArcade() {
-        if (stop || opening) return;
+        if (stop || opening || !hasGL) return;
         opening = true;
-        mark('arcade');
         root.hidden = false;
         document.body.classList.add('arcade-open');
         root.innerHTML = '<p class="arcade-loading">BOOTING ARCADE&hellip;</p>';
         try {
-          await gamesLoaded;
-          const games = gameList();
+          const games = await gamesLoaded;
           const { startArcade } = await import('/games/arcade.js');
-          if (!opening) return; // closed while loading
-          stop = startArcade({ root, games, onExit: () => setView('cards') });
+          stop = startArcade({ root, games, onExit: toSub });
         } catch (err) {
           console.error('Arcade failed to load:', err);
-          root.innerHTML = '<p class="arcade-nogl">The arcade couldn\'t load (' + (err.message || err) + '). <button type="button" class="arcade-btn">Back to cards</button></p>';
-          root.querySelector('button').onclick = () => setView('cards');
+          root.innerHTML = ''; root.hidden = true;
+          document.body.classList.remove('arcade-open');
         } finally {
           opening = false;
         }
       }
-
-      function closeArcade() {
-        opening = false;
-        if (stop) { stop(); stop = null; }
-        root.innerHTML = '';
-        root.hidden = true;
-        document.body.classList.remove('arcade-open');
-        mark('cards');
-      }
-
-      function setView(view, push = true) {
-        const url = new URL(location.href);
-        if (view === 'arcade') url.searchParams.set('view', 'arcade'); else url.searchParams.delete('view');
-        if (push && url.href !== location.href) history.pushState({ view }, '', url);
-        view === 'arcade' ? openArcade() : closeArcade();
-      }
-
-      buttons.forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
-      addEventListener('popstate', () => setView(new URLSearchParams(location.search).get('view') === 'arcade' ? 'arcade' : 'cards', false));
-      if (new URLSearchParams(location.search).get('view') === 'arcade') openArcade();
+      document.getElementById('enter-arcade').addEventListener('click', openArcade);
+      // Coming back with the Back button from a game: the arcade is still there.
+      openArcade();
     })();
   </script>
-  <script src="/assets/foil.js" defer></script>
 </body>
 </html>

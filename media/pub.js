@@ -324,7 +324,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
     <canvas class="pub-canvas" aria-label="3D Irish pub. A stage with a video screen, a bar, booths with framed photos, and an accordion on a table."></canvas>
     <div class="pub-hud">
       <div class="pub-top">
-        <button type="button" class="pub-btn" data-act="exit">&larr; Media</button>
+        <button type="button" class="pub-btn" data-act="exit">&#9875; To the sub</button>
         <span class="pub-title">THE SQUEEZEBOX</span>
         <span class="pub-top-right">
           ${hasVideo ? `<button type="button" class="pub-btn" data-act="playpause" aria-label="Pause the stage video">&#10074;&#10074;</button>
@@ -337,7 +337,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
         : `WASD to walk &middot; mouse to look &middot; click or E to use &middot; M mutes the stage${playlistId ? ' &middot; N skips a song' : ''} &middot; Esc frees the mouse`}</div>
       <div class="pub-hint" hidden></div>
       <div class="pub-crosshair" hidden></div>
-      <div class="pub-resume" hidden><b>Click to walk in</b><span>WASD to walk &middot; mouse to look &middot; Esc again to leave</span></div>
+      <div class="pub-resume" hidden><b>Click to walk in</b><span>WASD to walk &middot; mouse to look &middot; the front door goes back to the sub</span></div>
       <div class="pub-photo" hidden role="dialog" aria-label="Photo">
         <figure><img alt="" /><figcaption></figcaption></figure>
         <button type="button" class="pub-btn" data-act="closephoto">Back to the pub</button>
@@ -811,7 +811,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
       if (['escape', 'e', 'enter', ' ', 'backspace'].includes(k)) { e.preventDefault(); closePhoto(); }
       return;
     }
-    if (k === 'escape') { if (!mouse.justUnlocked()) onExit(); return; }
+    if (k === 'escape') return; // Esc only frees the mouse; leave by the front door or the To the sub button
     if (k === 'e' || k === 'enter') { e.preventDefault(); use(); return; }
     if (k === 'm') { toggleMute(); return; }
     if (k === 'p') { togglePlay(); return; }
@@ -910,7 +910,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
       const dur = box.play();
       if (dur) { squeezeUntil = performance.now() + dur * 1000; flashHint('&#127925; A wee jig in D'); }
     } else if (d.screen) toggleMute();
-    else if (d.exit) { mouse.unlock(); location.href = '/hub/?from=pub'; }
+    else if (d.exit) { mouse.unlock(); onExit(); }
   }
 
   let hintTimer = 0;

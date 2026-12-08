@@ -997,14 +997,14 @@ export function startArcade({ root, games, onExit }) {
   const sfx = new Sfx();
   const juke = new Jukebox(sfx);
   // The door at the entrance leads back to the submarine hub room.
-  const toSub = () => { document.exitPointerLock?.(); location.href = '/hub/?from=arcade'; };
+  const toSub = () => { document.exitPointerLock?.(); location.href = '/?from=arcade'; };
 
   /* ---- HUD ---- */
   root.innerHTML = `
     <canvas class="arcade-canvas" aria-label="3D arcade. Each arcade machine is one of the games listed in card view."></canvas>
     <div class="arcade-hud">
       <div class="arcade-top">
-        <button type="button" class="arcade-btn" data-act="exit">&larr; Cards</button>
+        <button type="button" class="arcade-btn" data-act="exit">&#9875; To the sub</button>
         <span class="arcade-title">ARCADE MODE</span>
         <button type="button" class="arcade-btn" data-act="sound" aria-pressed="false">&#128263; Sound off</button>
       </div>
@@ -1017,7 +1017,7 @@ export function startArcade({ root, games, onExit }) {
         <button type="button" class="arcade-btn" data-act="music" aria-label="Stop the jukebox">&#9632;</button>
       </div>
       <div class="arcade-crosshair" hidden></div>
-      <div class="arcade-resume" hidden><b>Click to play</b><span>WASD to walk &middot; mouse to look &middot; Esc again to leave</span></div>
+      <div class="arcade-resume" hidden><b>Click to play</b><span>WASD to walk &middot; mouse to look &middot; the hatch by the entrance goes back to the sub</span></div>
       <div class="arcade-hint" hidden></div>
       <div class="arcade-panel" hidden role="dialog" aria-live="polite">
         <div class="arcade-panel-meta"></div>
@@ -1050,7 +1050,7 @@ export function startArcade({ root, games, onExit }) {
   try {
     renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !touchFirst, powerPreference: 'high-performance' });
   } catch (err) {
-    root.querySelector('.arcade-hud').insertAdjacentHTML('beforeend', '<p class="arcade-nogl">This browser could not start WebGL, so the arcade can\'t load. Card view still works.</p>');
+    root.querySelector('.arcade-hud').insertAdjacentHTML('beforeend', '<p class="arcade-nogl">This browser could not start WebGL, so the arcade can\'t load.</p>');
     on(root, 'click', e => { if (e.target.closest('[data-act="exit"]')) onExit(); });
     return () => { ac.abort(); root.innerHTML = ''; };
   }
@@ -1388,7 +1388,7 @@ export function startArcade({ root, games, onExit }) {
       else if (k === 'escape' || k === 'backspace') { e.preventDefault(); unfocus(); }
       return;
     }
-    if (k === 'escape') { if (!mouse.justUnlocked()) onExit(); return; }
+    if (k === 'escape') return; // Esc only frees the mouse; leave by the hatch or the To the sub button
     if ((k === 'e' || k === 'enter') && hovered) { e.preventDefault(); focus(hovered); return; }
     if ((k === 'e' || k === 'enter') && hoveredPizza) { e.preventDefault(); pickUpPizza(); return; }
     if ((k === 'e' || k === 'enter') && hoverKind === 'juke') { e.preventDefault(); useJukebox(); return; }

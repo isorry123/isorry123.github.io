@@ -5,8 +5,9 @@
    spinning garden from the homepage floats over the plotting table in the
    middle of the room, and every node on it opens its note.
 
-   Hatches: west to the arcade, east to the tavern, and a ladder up through
-   the ceiling back to the garden (the homepage).
+   This is the front door of the site (/). Hatches: west to the arcade, east
+   to the tavern, and a ladder up through the ceiling to /now. The chart on
+   the back wall (or the Chart button) opens a plain list of every note.
 
    Things to play with: the sonar (ping), the fire-control desk (torpedo), the
    floodlight switch, the dive alarm, the engine telegraph (changes how fast
@@ -15,8 +16,9 @@
    Sound is synthesized with Web Audio and stays off until you tap the sound
    button (it remembers your choice, like the arcade).
 
-   Usage: startSub({ root, notes, from, onExit }) -> returns a stop() function.
-   notes: [{ title, href, topic, status, tags: [] }] from the homepage garden.
+   Usage: startSub({ root, notes, from, chart }) -> returns a stop() function.
+   notes: [{ title, href, topic, status, tags: [] }] from /garden.json.
+   chart: { open(), isOpen(), onToggle } the page's plain-HTML list of notes.
    from: 'arcade' | 'pub' | '' puts you next to the hatch you came through. */
 
 import * as THREE from 'three';
@@ -505,7 +507,7 @@ class SubAudio {
 /* -------------------------------------------------------------------------
    Main
    ------------------------------------------------------------------------- */
-export function startSub({ root, notes = [], from = '', onExit }) {
+export function startSub({ root, notes = [], from = '', chart }) {
   const ac = new AbortController();
   const on = (el, ev, fn, opt = {}) => el.addEventListener(ev, fn, { ...opt, signal: ac.signal });
   const touchFirst = matchMedia('(pointer: coarse)').matches;
@@ -519,7 +521,7 @@ export function startSub({ root, notes = [], from = '', onExit }) {
     <canvas class="sub-canvas" aria-label="3D submarine control room. A big round window looks out over the ocean floor. The spinning garden floats over the table in the middle. Hatches lead to the arcade and the tavern, and a ladder goes up to the garden."></canvas>
     <div class="sub-hud">
       <div class="sub-top">
-        <button type="button" class="sub-btn" data-act="exit">&larr; Garden</button>
+        <button type="button" class="sub-btn" data-act="chart" title="Every note, game and tool (C)">&#128506; Chart${touchFirst ? '' : ' <kbd>C</kbd>'}</button>
         <span class="sub-title">${SUB_NAME}</span>
         <button type="button" class="sub-btn" data-act="sound" aria-pressed="false">&#128263; Sound off</button>
       </div>
@@ -532,12 +534,12 @@ export function startSub({ root, notes = [], from = '', onExit }) {
       </div>
       <div class="sub-hint" hidden></div>
       <div class="sub-crosshair" hidden></div>
-      <div class="sub-resume" hidden><b>Click to come aboard</b><span>WASD to walk &middot; mouse to look &middot; the &larr; Garden button goes topside</span></div>
+      <div class="sub-resume" hidden><b>Click to come aboard</b><span>WASD to walk &middot; mouse to look &middot; the Chart button lists every note</span></div>
       <div class="sub-stick" hidden><div class="sub-knob"></div></div>
       <nav class="sub-sr" aria-label="Hatches and notes">
-        <a href="/games/?view=arcade">Hatch to the arcade</a>
-        <a href="/media/?view=pub">Hatch to the tavern</a>
-        <a href="/">Ladder up to the garden</a>
+        <a href="/games/">Hatch to the arcade</a>
+        <a href="/media/">Hatch to the tavern</a>
+        <a href="/now/">Ladder up to /now</a>
         ${notes.map(n => `<a href="${esc(n.href)}">${esc(n.title)}</a>`).join('')}
       </nav>
     </div>`;
@@ -552,9 +554,10 @@ export function startSub({ root, notes = [], from = '', onExit }) {
   try {
     renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !touchFirst, powerPreference: 'high-performance' });
   } catch (err) {
-    $('.sub-hud').insertAdjacentHTML('beforeend', '<p class="sub-nogl">This browser could not start WebGL, so the submarine can\'t surface. The hatches still work: <a href="/games/?view=arcade">arcade</a> &middot; <a href="/media/?view=pub">tavern</a> &middot; <a href="/">garden</a></p>');
-    on(root, 'click', e => { if (e.target.closest('[data-act="exit"]')) onExit(); });
-    return () => { ac.abort(); root.innerHTML = ''; };
+    // No 3D here: the chart (a plain list of everything) becomes the page.
+    root.innerHTML = '';
+    chart?.open({ plain: true });
+    return () => { ac.abort(); };
   }
   const pixelRatio = Math.min(devicePixelRatio, touchFirst ? 1.5 : 2);
   renderer.setPixelRatio(pixelRatio);
@@ -803,8 +806,8 @@ export function startSub({ root, notes = [], from = '', onExit }) {
     void sign;
     return data;
   }
-  hatch({ side: -1, z: 0, label: 'ARCADE', href: '/games/?view=arcade', signText: 'ARCADE', signColor: '#ff3ec8', signFont: `bold 120px ${MONO}` });
-  hatch({ side: 1, z: 0, label: 'TAVERN', href: '/media/?view=pub', signText: 'THE SQUEEZEBOX', signColor: '#f4d26b', signFont: `bold 96px ${SERIF}` });
+  hatch({ side: -1, z: 0, label: 'ARCADE', href: '/games/', signText: 'ARCADE', signColor: '#ff3ec8', signFont: `bold 120px ${MONO}` });
+  hatch({ side: 1, z: 0, label: 'TAVERN', href: '/media/', signText: 'THE SQUEEZEBOX', signColor: '#f4d26b', signFont: `bold 96px ${SERIF}` });
 
   /* ---- Ladder up to the garden (south-east) ---- */
   {
@@ -816,13 +819,13 @@ export function startSub({ root, notes = [], from = '', onExit }) {
     hatchDisc.rotation.x = Math.PI / 2; hatchDisc.position.set(lx, top - 0.03, lz - 0.25); scene.add(hatchDisc);
     const ladRing = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.04, 8, 32), M.brass);
     ladRing.rotation.x = Math.PI / 2; ladRing.position.set(lx, top - 0.04, lz - 0.25); scene.add(ladRing);
-    const sign = addPlane(1.1, 0.22, new THREE.MeshBasicMaterial({ map: signTexture('TOPSIDE', { color: '#9dff3a', sub: 'up the ladder to the garden' }), toneMapped: false }), lx - 1.05, 2.15, ROOM.maxZ - 0.03, Math.PI);
+    const sign = addPlane(1.1, 0.22, new THREE.MeshBasicMaterial({ map: signTexture('TOPSIDE', { color: '#9dff3a', sub: 'up the ladder to /now' }), toneMapped: false }), lx - 1.05, 2.15, ROOM.maxZ - 0.03, Math.PI);
     const g = new THREE.Group(); scene.add(g);
     // An invisible box around the ladder to aim at.
     const proxy = new THREE.Mesh(new THREE.BoxGeometry(0.7, top, 0.4), new THREE.MeshBasicMaterial({ visible: false }));
     proxy.position.set(lx, top / 2, lz); g.add(proxy);
-    tag(g, { id: 'ladder', ladder: true, href: '/' });
-    tag(sign, { id: 'ladder', ladder: true, href: '/' });
+    tag(g, { id: 'ladder', ladder: true, href: '/now/' });
+    tag(sign, { id: 'ladder', ladder: true, href: '/now/' });
     block(lx - 0.35, lx + 0.35, lz - 0.25, ROOM.maxZ);
   }
 
@@ -1323,7 +1326,7 @@ export function startSub({ root, notes = [], from = '', onExit }) {
     scopeUp = !scopeUp;
     audio.clunk(80);
     flashHint(scopeUp
-      ? 'Periscope up. Nothing up there but open water, and the garden on the horizon. The ladder goes topside'
+      ? 'Periscope up. Nothing up there but open water and gulls. Climb the ladder to see what\'s going on topside'
       : 'Periscope down', 4200);
   }
   let organUntil = 0;
@@ -1339,7 +1342,7 @@ export function startSub({ root, notes = [], from = '', onExit }) {
     if (leaving) return;
     leaving = true;
     audio.hatch();
-    flashHint(d.ladder ? 'Climbing topside&hellip;' : `Opening the hatch to the ${d.label.toLowerCase()}&hellip;`, 3000);
+    flashHint(d.ladder ? 'Climbing topside to /now&hellip;' : `Opening the hatch to the ${d.label.toLowerCase()}&hellip;`, 3000);
     const spinUntil = performance.now() + 650;
     spinning = d.wheel ? { wheel: d.wheel, until: spinUntil } : null;
     later(() => { mouse.unlock(); location.href = d.href; }, 700);
@@ -1397,14 +1400,24 @@ export function startSub({ root, notes = [], from = '', onExit }) {
   });
   function syncLockUi() {
     crosshair.hidden = !mouse.locked;
-    resumeEl.hidden = !(mouse.supported && !mouse.locked) || leaving;
+    resumeEl.hidden = !(mouse.supported && !mouse.locked) || leaving || !!chart?.isOpen();
   }
   syncLockUi();
+  function openChart() {
+    if (!chart) return;
+    keys.clear(); move.x = move.y = 0; stickEl.hidden = true;
+    mouse.unlock();
+    chart.open();
+    syncLockUi();
+  }
+  if (chart) chart.onToggle = () => { keys.clear(); syncLockUi(); };
 
   on(window, 'keydown', e => {
+    if (chart?.isOpen() || e.target.closest?.('input, textarea, select')) return;
     if (e.target.closest?.('a, button') && (e.key === 'Enter' || e.key === ' ')) return;
     const k = e.key.toLowerCase();
     audio.resume();
+    if (k === 'c') { openChart(); return; }
     if (k === 'e' || k === 'enter') { e.preventDefault(); use(); return; }
     if (k === 'p') { ping(); return; }
     if (k === 'f') { fire(); return; }
@@ -1468,7 +1481,7 @@ export function startSub({ root, notes = [], from = '', onExit }) {
   }
   $('.sub-hud').addEventListener('click', e => {
     const act = e.target.closest('[data-act]')?.dataset.act;
-    if (act === 'exit') onExit();
+    if (act === 'chart') openChart();
     else if (act === 'sound') toggleSound();
     else if (act === 'ping') ping();
     else if (act === 'fire') fire();
@@ -1501,7 +1514,7 @@ export function startSub({ root, notes = [], from = '', onExit }) {
     if (!d) return '';
     if (d.note) return `<b>${esc(d.note.title)}</b> &middot; ${esc(d.note.status || 'seedling')} &middot; ${verb} to open the note`;
     if (d.hatch) return `<b>Hatch to the ${d.label.toLowerCase()}</b> &middot; ${verb} to go through`;
-    if (d.ladder) return `<b>Ladder topside</b> &middot; ${verb} to climb up to the garden`;
+    if (d.ladder) return `<b>Ladder topside</b> &middot; ${verb} to climb up to /now`;
     if (d.sonar) return `<b>Sonar</b> &middot; ${verb} to ping${touchFirst ? '' : ' (or press P)'}`;
     if (d.fire) return `<b>Fire control</b> &middot; ${tubeState === 'ready' ? `${verb} to fire a torpedo${touchFirst ? '' : ' (or press F)'}` : 'tube 1 is busy'}`;
     if (d.floods) return `<b>Floodlights</b> &middot; ${verb} to switch ${floodsOn ? 'off' : 'on'}`;
@@ -1509,7 +1522,7 @@ export function startSub({ root, notes = [], from = '', onExit }) {
     if (d.telegraph) return `<b>Engine telegraph</b> &middot; ${SPEEDS[speedIdx].label} &middot; ${verb} to ring for ${SPEEDS[(speedIdx + 1) % 3].label.toLowerCase()}`;
     if (d.periscope) return `<b>Periscope</b> &middot; ${verb} to raise it`;
     if (d.organ) return `<b>Pipe organ</b> &middot; ${verb} to play`;
-    if (d.chart) return '<b>Chart of the Garden Trench</b> &middot; the notes, as islands';
+    if (d.chart) return `<b>Chart of the Garden Trench</b> &middot; ${verb} to read every note, game and tool`;
     return '';
   }
   function use(d = hovered) {
@@ -1523,6 +1536,7 @@ export function startSub({ root, notes = [], from = '', onExit }) {
     else if (d.telegraph) setSpeed((speedIdx + 1) % 3);
     else if (d.periscope) togglePeriscope();
     else if (d.organ) playOrgan();
+    else if (d.chart) openChart();
     if (d === hovered) { hint.innerHTML = describe(hovered); }
   }
 

@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Field Notes &amp; Workbench — Digital Garden</title>
-  <meta name="description" content="A personal digital garden of field notes, networking tools, music recordings, linocut prints, books, and workshop projects." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Field Notes &amp; Workbench — aboard the USS Evergreen</title>
+  <meta name="description" content="Spencer's digital garden, as a submarine on the ocean floor: field notes, games, tools, music and linocut prints, with hatches to an arcade and an Irish pub." />
 
   <!-- Machine-readable metadata for search engines and AI indexers -->
   <script type="application/ld+json">
@@ -12,12 +12,12 @@
     "@context": "https://schema.org",
     "@type": "WebSite",
     "name": "Field Notes & Workbench",
-    "description": "Personal digital garden covering networking, music, printmaking, books, and outdoor gear.",
+    "description": "Personal digital garden covering networking, music, printmaking, books, games and outdoor gear.",
     "inLanguage": "en-US"
   }
   </script>
 
-  <!-- Three.js module import map (no build step required) -->
+  <!-- three.js for the submarine (no build step) -->
   <script type="importmap">
   {
     "imports": {
@@ -26,682 +26,294 @@
     }
   }
   </script>
-
   <link rel="stylesheet" href="/style.css" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪗</text></svg>" />
-
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚓</text></svg>" />
   <style>
-    .garden-3d-wrap {
-      position: relative;
-      width: 100%;
-      height: 340px;
-      margin-bottom: 1.25rem;
-      border: 1px solid var(--green-sage, #1f6f7a);
-      border-radius: var(--radius-md, 3px);
-      overflow: hidden;
-      background: #05040a;
-      box-shadow: 0 0 24px rgba(61, 242, 255, 0.14), inset 0 0 60px rgba(255, 62, 200, 0.06);
+    html, body { height: 100%; }
+    body { overflow: hidden; background: #03141c; }
+    body.plain { overflow: auto; }
+    #sub-root {
+      position: fixed; inset: 0; background: #03141c;
+      touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     }
-
-    #garden-canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      cursor: grab;
-    }
-
-    #garden-canvas:active {
-      cursor: grabbing;
-    }
-
-    #garden-tooltip {
+    body.plain #sub-root { display: none; }
+    .sub-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+    .sub-hud { position: absolute; inset: 0; pointer-events: none; font-family: var(--font-mono); color: #e6efe9; }
+    .sub-hud > * { pointer-events: auto; }
+    .sub-hud .sub-help, .sub-hud .sub-hint, .sub-hud .sub-crosshair, .sub-hud .sub-resume, .sub-hud .sub-stick { pointer-events: none; }
+    .sub-top {
       position: absolute;
-      pointer-events: none;
-      padding: 0.4rem 0.65rem;
-      background: rgba(7, 6, 11, 0.92);
-      color: var(--green-deep, #3df2ff);
-      border: 1px solid var(--green-deep, #3df2ff);
-      border-radius: 2px;
-      box-shadow: 0 0 12px rgba(61, 242, 255, 0.35);
-      text-shadow: 0 0 6px rgba(61, 242, 255, 0.6);
-      font-family: var(--font-mono, monospace);
-      font-size: 0.78rem;
-      opacity: 0;
-      transition: opacity 0.15s ease;
-      transform: translate(-50%, -135%);
-      white-space: nowrap;
-      z-index: 10;
+      top: max(0.75rem, env(safe-area-inset-top)); left: max(0.75rem, env(safe-area-inset-left)); right: max(0.75rem, env(safe-area-inset-right));
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; pointer-events: none;
+    }
+    .sub-top > * { pointer-events: auto; }
+    .sub-title { font-family: Georgia, serif; font-weight: 700; letter-spacing: 0.25em; color: #e7c06a; text-shadow: 0 0 10px rgba(231, 192, 106, 0.45); font-size: 0.9rem; }
+    .sub-btn {
+      background: rgba(3, 20, 28, 0.72); color: #7dffd8; border: 1px solid rgba(200, 150, 62, 0.75);
+      border-radius: var(--radius-md); padding: 0.55rem 0.85rem; font: inherit; font-size: 0.88rem; cursor: pointer;
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    }
+    .sub-btn kbd {
+      font-family: var(--font-mono); font-size: 0.72rem; padding: 0.05rem 0.35rem; margin-left: 0.25rem;
+      border: 1px solid currentColor; border-radius: 3px; opacity: 0.8; background: transparent;
+    }
+    .sub-btn:hover { border-color: #e7c06a; box-shadow: 0 0 12px rgba(125, 255, 216, 0.35); }
+    .sub-btn[aria-pressed="true"] { color: #e7c06a; border-color: #e7c06a; }
+    .sub-fire { color: #ff8a6a; }
+    .sub-actions {
+      position: absolute; right: max(0.75rem, env(safe-area-inset-right)); bottom: max(0.75rem, env(safe-area-inset-bottom));
+      display: flex; gap: 0.4rem;
+    }
+    .sub-help, .sub-hint {
+      position: absolute; left: 50%; transform: translateX(-50%);
+      bottom: max(1.25rem, env(safe-area-inset-bottom));
+      background: rgba(3, 20, 28, 0.78); border: 1px solid rgba(200, 150, 62, 0.45);
+      padding: 0.5rem 0.9rem; border-radius: var(--radius-md); font-size: 0.85rem;
+      width: max-content; max-width: min(calc(100vw - 2rem), 40rem); text-align: center; transition: opacity 0.8s ease;
+    }
+    .sub-help b { color: #e7c06a; font-weight: 400; }
+    .sub-help.fade { opacity: 0; }
+    .sub-hint { bottom: max(4.2rem, calc(env(safe-area-inset-bottom) + 3.4rem)); color: #7dffd8; border-color: #7dffd8; }
+    .sub-hint b { color: #fff; font-weight: 400; }
+    .sub-hint[hidden], .sub-crosshair[hidden], .sub-resume[hidden], .sub-stick[hidden] { display: none; }
+    .sub-crosshair {
+      position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55), 0 0 6px rgba(125, 255, 216, 0.8);
+    }
+    .sub-resume {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      display: grid; gap: 0.35rem; text-align: center; padding: 0.9rem 1.3rem;
+      background: rgba(3, 20, 28, 0.78); border: 1px solid #e7c06a; box-shadow: 0 0 16px rgba(231, 192, 106, 0.3); border-radius: var(--radius-md);
+    }
+    .sub-resume b { font-family: Georgia, serif; font-size: 1.15rem; letter-spacing: 0.15em; text-transform: uppercase; color: #e7c06a; }
+    .sub-resume span { font-size: 0.8rem; color: #a8c4bc; }
+    .sub-stick {
+      position: absolute; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%;
+      border: 1px solid rgba(125, 255, 216, 0.5); background: radial-gradient(circle, rgba(125, 255, 216, 0.14), rgba(125, 255, 216, 0.02));
+    }
+    .sub-knob {
+      position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; border-radius: 50%;
+      background: rgba(200, 150, 62, 0.65); box-shadow: 0 0 10px rgba(231, 192, 106, 0.5); transform: translate(-50%, -50%);
+    }
+    .sub-sr, .skip-link:not(:focus) {
+      position: absolute; width: 1px; height: 1px; overflow: hidden;
+      clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+    }
+    .skip-link:focus {
+      position: fixed; z-index: 80; left: 1rem; top: 1rem; padding: 0.5rem 0.8rem;
+      background: #03141c; color: #e7c06a; border: 1px solid #e7c06a; border-radius: var(--radius-md); font-family: var(--font-mono);
+    }
+    .sub-loading {
+      position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 2rem; text-align: center;
+      font-family: Georgia, serif; color: #e7c06a; letter-spacing: 0.15em;
+    }
+    @media (max-width: 560px) {
+      .sub-title { display: none; }
+      .sub-btn { padding: 0.5rem 0.65rem; font-size: 0.8rem; }
+      .sub-hint { bottom: max(4rem, calc(env(safe-area-inset-bottom) + 3.2rem)); }
     }
 
-    .garden-3d-board {
-      position: absolute;
-      top: 0.6rem;
-      left: 0.75rem;
-      font-family: var(--font-mono, monospace);
-      font-size: 0.78rem;
-      text-decoration: none;
-      color: #e7c06a;
-      border: 1px solid rgba(231, 192, 106, 0.6);
-      background: rgba(3, 20, 28, 0.7);
-      padding: 0.3rem 0.6rem;
-      border-radius: 2px;
-      z-index: 5;
+    /* ---- The ship's chart: every note, game and tool as a plain list ---- */
+    .chart {
+      position: fixed; inset: 0; z-index: 60; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      background: rgba(2, 12, 16, 0.86); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+      padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
     }
-    .garden-3d-board:hover { box-shadow: 0 0 12px rgba(231, 192, 106, 0.45); }
-
-    .garden-3d-hint {
-      position: absolute;
-      bottom: 0.5rem;
-      right: 0.75rem;
-      font-family: var(--font-mono, monospace);
-      font-size: 0.72rem;
-      color: var(--accent-acid, #e8ff3a);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      opacity: 0.7;
-      pointer-events: none;
+    .chart[hidden] { display: none; }
+    body.plain .chart { position: static; background: none; backdrop-filter: none; }
+    .chart-sheet {
+      max-width: 46rem; margin: 0 auto; padding: 1.4rem 1.5rem 1.6rem;
+      background: #e9dcb4; color: #2c2210; border: 1px solid #6b5530; border-radius: 4px;
+      box-shadow: 0 0 0 6px #b8893a, 0 20px 60px rgba(0, 0, 0, 0.6);
+      font-family: Georgia, "Times New Roman", serif;
     }
+    .chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+    .chart h1 { margin: 0; font-size: clamp(1.2rem, 4vw, 1.7rem); letter-spacing: 0.08em; text-transform: uppercase; color: #2c2210; text-shadow: none; }
+    .chart h1 + p { margin: 0.2rem 0 0; font-style: italic; color: #5a4628; }
+    .chart h2 {
+      margin: 1.4rem 0 0.5rem; font-size: 0.95rem; letter-spacing: 0.12em; text-transform: uppercase;
+      color: #6b4a18; border-bottom: 1px solid rgba(107, 85, 48, 0.4); padding-bottom: 0.2rem; text-shadow: none;
+    }
+    .chart h2::after { display: none; }
+    .chart a { color: #1d4f6b; }
+    .chart-close {
+      font: inherit; font-size: 0.9rem; cursor: pointer; flex-shrink: 0;
+      background: #2c2210; color: #e9dcb4; border: 0; border-radius: 3px; padding: 0.5rem 0.8rem;
+    }
+    body.plain .chart-close { display: none; }
+    .chart-now { margin: 1rem 0 0; padding: 0.7rem 0.9rem; border-left: 3px solid #b8893a; background: rgba(184, 137, 58, 0.12); }
+    .chart-now small { display: block; color: #6b5530; font-size: 0.8rem; margin-top: 0.3rem; }
+    .chart-rooms { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
+    .chart-rooms a {
+      display: inline-block; padding: 0.4rem 0.7rem; border: 1px solid #6b5530; border-radius: 3px;
+      text-decoration: none; font-size: 0.92rem; background: rgba(255, 255, 255, 0.25);
+    }
+    .chart-search {
+      width: 100%; margin-top: 1.2rem; padding: 0.6rem 0.8rem; font: inherit; font-size: 0.95rem;
+      background: #f4ecd2; color: #2c2210; border: 1px solid #6b5530; border-radius: 3px;
+    }
+    .chart-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+    .chart-list li { line-height: 1.4; }
+    .chart-list a { font-weight: 700; font-size: 1.02rem; }
+    .chart-list p { margin: 0.15rem 0 0; font-size: 0.92rem; color: #3f321a; }
+    .chart-stage { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: #6b5530; margin-left: 0.4rem; }
+    .chart-tags { margin-top: 0.2rem; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+    .chart-tags button {
+      font: inherit; font-size: 0.75rem; cursor: pointer; padding: 0.05rem 0.4rem;
+      background: none; color: #5a4628; border: 1px solid rgba(107, 85, 48, 0.5); border-radius: 3px;
+    }
+    .chart-empty { font-style: italic; color: #6b5530; }
+    .chart-foot { margin-top: 1.5rem; font-size: 0.82rem; color: #6b5530; }
+    .chart-nogl { margin: 0.8rem 0 0; font-style: italic; color: #8a2a1a; }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#chart" id="skip-to-chart">Skip the submarine: a plain list of every note</a>
 
-  <div class="container">
-    <!-- ======================================================================
-         HEADER & TOP-LEVEL DIRECTORY LINKS
-         ====================================================================== -->
-    <header class="site-header">
-      <h1>Spencer's Field Notes &amp; Workbench</h1>
-      <p class="site-tagline">
-        A non-chronological digital garden of my writing, networking tools, music recordings, linocut prints, reading notes, and workshop projects.
-      </p>
-      <nav class="site-nav" aria-label="Primary sections">
-        <a href="/now/">/now</a>
-        <a href="#garden">/garden</a>
-        <a href="#workbench">/media-and-prints</a>
-        <a href="/notes/">/notes</a>
-        <a href="/games/">/games</a>
-        <a href="/media/">/media</a>
-        <a href="/hub/">/hub &#9875;</a>
-      </nav>
-    </header>
+  <div id="sub-root"><p class="sub-loading">BLOWING BALLAST&hellip; DESCENDING&hellip;</p></div>
 
-    <main>
-      <!-- ====================================================================
-           /NOW SNAPSHOT (Link this to a dedicated /now/index.html page)
-           ==================================================================== -->
-      <section class="now-box" aria-labelledby="now-heading">
-        <div class="now-header">
-          <h2 id="now-heading">What I’m Doing <a href="/now/">/now</a></h2>
-          <span class="meta-stamp">Updated: <time datetime="2026-11-30">November 30, 2026</time></span>
+  <!-- The chart: a plain list of everything on the site. It opens over the
+       submarine (Chart button, C, or the chart on the back wall), and it's the
+       whole page for screen readers that skip the 3D part and for browsers
+       without WebGL. -->
+  <section class="chart" id="chart" hidden role="dialog" aria-modal="true" aria-labelledby="chart-title" tabindex="-1">
+    <div class="chart-sheet">
+      <div class="chart-head">
+        <div>
+          <h1 id="chart-title">Chart of the Garden Trench</h1>
+          <p>Spencer's field notes &amp; workbench, aboard the USS Evergreen</p>
         </div>
-        <p style="margin: 0;">
-          Settling back into technical instruction, carving two-color linocut blocks for winter cards, practicing folk tunes on the accordion, and organizing field notes into this garden.
-        </p>
-      </section>
+        <button type="button" class="chart-close" id="chart-close">Back aboard &times;</button>
+      </div>
+      <p class="chart-nogl" id="chart-nogl" hidden>This browser can't show the 3D submarine, so here's the chart instead.</p>
+      <div class="chart-now" id="chart-now"></div>
+      <h2>Rooms</h2>
+      <ul class="chart-rooms">
+        <li><a href="/games/">&#128377; The arcade</a></li>
+        <li><a href="/media/">&#127866; The Squeezebox (pub)</a></li>
+        <li><a href="/now/">&#9875; Topside: /now</a></li>
+        <li><a href="/notes/">&#128221; /notes</a></li>
+      </ul>
+      <input type="search" class="chart-search" id="chart-search" placeholder="Search notes, games, tools, tags (e.g. #linocut, accordion, navy)…" aria-label="Search the chart" />
+      <div id="chart-body"><p class="chart-empty">Reading the chart&hellip;</p></div>
+      <p class="chart-foot">Plain HTML, CSS &amp; three.js &middot; hosted on GitHub Pages</p>
+    </div>
+  </section>
 
-      <!-- ====================================================================
-           LIVING GARDEN INDEX (Filterable by topic, tagged by growth stage)
-           ==================================================================== -->
-      <section id="garden" aria-labelledby="garden-heading">
-        <h2 id="garden-heading">Digital Garden</h2>
+  <noscript>
+    <style>#sub-root { display: none; } body { overflow: auto; }</style>
+    <div class="chart" style="position: static;">
+      <div class="chart-sheet">
+        <h1>Chart of the Garden Trench</h1>
+        <p>The submarine needs JavaScript. These still work:</p>
+        <ul class="chart-rooms">
+          <li><a href="/games/">The arcade</a></li>
+          <li><a href="/media/">The Squeezebox (pub)</a></li>
+          <li><a href="/now/">/now</a></li>
+          <li><a href="/notes/">/notes</a></li>
+          <li><a href="/garden.json">Every note (garden.json)</a></li>
+        </ul>
+      </div>
+    </div>
+  </noscript>
 
-        <div style="margin-bottom: 1rem;">
-          <input
-            type="search"
-            id="garden-search"
-            placeholder="Search notes, games, books, tags (e.g. #linocut, subnetting, cast-iron)..."
-            aria-label="Search digital garden"
-            style="width: 100%; padding: 0.65rem 0.9rem; font-family: var(--font-mono); font-size: 0.85rem; background: var(--bg-card); color: var(--text-ink); border: 1px solid var(--border-hairline); border-radius: var(--radius-md);"
-          />
-        </div>
-
-        <!-- Interactive Category Filter (Progressive Enhancement) -->
-        <div class="filter-bar" role="group" aria-label="Filter notes by topic">
-          <button class="filter-btn active" data-filter="all">All Notes</button>
-          <button class="filter-btn" data-filter="tech">Tech &amp; Labs</button>
-          <button class="filter-btn" data-filter="craft">Linocuts &amp; Craft</button>
-          <button class="filter-btn" data-filter="music">Music</button>
-          <button class="filter-btn" data-filter="writing">Writing</button>
-          <button class="filter-btn" data-filter="firearms">Firearms &amp; Gear</button>
-          <button class="filter-btn" data-filter="game">Games</button>
-        </div>
-
-        <!-- 3D Interactive Knowledge Constellation -->
-        <div class="garden-3d-wrap" id="garden-3d-wrap" aria-label="Interactive 3D map of digital garden notes">
-          <canvas id="garden-canvas"></canvas>
-          <div id="garden-tooltip" role="status" aria-live="polite"></div>
-          <span class="garden-3d-hint">Drag to spin • Click node to open note</span>
-          <a class="garden-3d-board" href="/hub/">&#9875; Board the sub &rarr;</a>
-        </div>
-
-        <div class="garden-grid" id="garden-grid">
-          <!-- CARD 1: What is a Digital Garden -->
-          <article class="note-card" data-topic="writing" data-status="seedling">
-            <div>
-              <div class="card-meta">
-                <span class="stage-badge">Seedling</span>
-                <time datetime="2026-11-15">Dec 2026</time>
-              </div>
-              <h3><a href="/notes/whatisdigitalgarden.html">What is a Digital Garden</a></h3>
-              <p class="card-excerpt">A non-formal, digital biography in real time.</p>
-            </div>
-            <div class="card-tags">#writing #notes</div>
-          </article>
-
-          <!-- CARD 2: Craft -->
-          <article class="note-card" data-topic="craft" data-status="budding">
-            <div>
-              <div class="card-meta">
-                <span class="stage-badge">Budding</span>
-                <time datetime="2026-11-22">Nov 2026</time>
-              </div>
-              <h3><a href="/notes/two-color-linocut-registration.html">Simple Jig Registration for Two-Color Linocuts</a></h3>
-              <p class="card-excerpt">Notes on cutting a cardboard corner jig for aligning red and green oil-based inks on 3.5&times;5 cards.</p>
-            </div>
-            <div class="card-tags">#craft #printmaking</div>
-          </article>
-
-          <!-- CARD 3: Recipes -->
-          <article class="note-card" data-topic="recipes" data-status="evergreen">
-            <div>
-              <div class="card-meta">
-                <span class="stage-badge">Evergreen</span>
-                <time datetime="2026-10-08">Oct 2026</time>
-              </div>
-              <h3><a href="/notes/cast-iron-bulgogi-bowl.html">Cast-Iron Bulgogi &amp; Quick-Pickled Cabbage</a></h3>
-              <p class="card-excerpt">High-heat sear ratios, marinade measurements, and a 20-minute vinegar brine for weeknight bowls.</p>
-            </div>
-            <div class="card-tags">#recipes #cast-iron</div>
-          </article>
-
-          <!-- CARD 4: Books -->
-          <article class="note-card" data-topic="books" data-status="seedling">
-            <div>
-              <div class="card-meta">
-                <span class="stage-badge">Seedling</span>
-                <time datetime="2026-11-10">Nov 2026</time>
-              </div>
-              <h3><a href="/notes/narrative-history-shelf.html">Narrative History Shelf &amp; Commonplace Notes</a></h3>
-              <p class="card-excerpt">Running takeaways from histories of irregular warfare, regional folklore, and 20th-century reporting.</p>
-            </div>
-            <div class="card-tags">#books #history</div>
-          </article>
-
-          <!-- CARD 5: Firearms & Gear -->
-          <article class="note-card" data-topic="firearms" data-status="budding">
-            <div>
-              <div class="card-meta">
-                <span class="stage-badge">Budding</span>
-                <time datetime="2026-09-19">Sep 2026</time>
-              </div>
-              <h3><a href="/notes/range-notes-optics-zero.html">PCC Optics &amp; 25-Yard Zero Ballistic Notes</a></h3>
-              <p class="card-excerpt">Holdover comparisons, dot height trade-offs, and maintenance checklists after range sessions.</p>
-            </div>
-            <div class="card-tags">#firearms #gear</div>
-          </article>
-
-          <!-- CARD 6: Music -->
-          <article class="note-card" data-topic="music" data-status="seedling">
-            <div>
-              <div class="card-meta">
-                <span class="stage-badge">Seedling</span>
-                <time datetime="2026-11-28">Nov 2026</time>
-              </div>
-              <h3><a href="/notes/stradella-bass-folk-repertoire.html">Accordion Folk Lead Sheets &amp; Bass Patterns</a></h3>
-              <p class="card-excerpt">Simplified chord-and-melody lead sheets for French waltzes, Italian folk tunes, and sea shanties.</p>
-            </div>
-            <div class="card-tags">#music #accordion</div>
-          </article>
-
-          <!-- CARD 7: Submarine Game -->
-          <article class="note-card" data-topic="navy" data-status="seedling">
-            <div>
-              <div class="card-meta">
-                <span class="stage-badge">Seedling</span>
-                <time datetime="2026-11-28">Dec 2026</time>
-              </div>
-              <h3><a href="/tuswc/">Submarine Game</a></h3>
-              <p class="card-excerpt">Simplified submarine hunting game.</p>
-            </div>
-            <div class="card-tags">#navy #game #code</div>
-          </article>
-
-          <!-- CARD: Watchbill Maker -->
-          <article class="note-card" data-topic="navy" data-status="seedling">
-            <div>
-              <div class="card-meta">
-                <span class="stage-badge">Seedling</span>
-                <time datetime="2026-12-08">Dec 2026</time>
-              </div>
-              <h3><a href="/watchbill-maker/">Watchbill Maker</a></h3>
-              <p class="card-excerpt">Build a fair watchbill: underway watches, or monthly 24-hour duty and shift bills. Rotates mids and weekends, balances hours, enforces rest. Runs entirely in your browser.</p>
-            </div>
-            <div class="card-tags">#navy #tool #code</div>
-          </article>
-
-          <!-- CARD 8: Lemonade Game -->
-          <article class="note-card" data-topic="game" data-status="seedling">
-            <div>
-              <div class="card-meta">
-                <span class="stage-badge">Seedling</span>
-                <time datetime="2026-11-28">Dec 2026</time>
-              </div>
-              <h3><a href="/games/lemonade.html">Lemonade Game</a></h3>
-              <p class="card-excerpt">3D lemonade stand tycoon. Tweak the recipe, read the weather, pick a location, and buy upgrades.</p>
-            </div>
-            <div class="card-tags">#game #code</div>
-          </article>
-
-          <!-- GAME: Starsector Frontier -->
-          <article class="note-card" data-topic="game" data-status="seedling">
-            <div>
-              <div class="card-meta">
-                <span class="stage-badge">Seedling</span>
-                <time datetime="2026-12-07">Dec 2026</time>
-              </div>
-              <h3><a href="/games/starsector-frontier.html">Starsector: Frontier</a></h3>
-              <p class="card-excerpt">Sci-fi tile-placement strategy. Chart hyperlanes, build orbital stations, and claim sectors of deep space.</p>
-            </div>
-            <div class="card-tags">#game #code #strategy</div>
-          </article>
-
-          <!-- GAME: Highland Coin Hunt -->
-          <article class="note-card" data-topic="game" data-status="seedling">
-            <div>
-              <div class="card-meta">
-                <span class="stage-badge">Seedling</span>
-                <time datetime="2026-12-07">Dec 2026</time>
-              </div>
-              <h3><a href="/games/highland-coin-hunt.html">Highland Coin Hunt</a></h3>
-              <p class="card-excerpt">Procedural low-poly platformer in WebGL2. Climb to the summit, grab the coins, and reroll the seed for a new course.</p>
-            </div>
-            <div class="card-tags">#game #code #3d</div>
-          </article>
-
-          <!-- GAME: Crown & Dragon Slots -->
-          <article class="note-card" data-topic="game" data-status="seedling">
-            <div>
-              <div class="card-meta">
-                <span class="stage-badge">Seedling</span>
-                <time datetime="2026-12-07">Dec 2026</time>
-              </div>
-              <h3><a href="/games/crown-and-dragon-slots.html">Crown &amp; Dragon Slots</a></h3>
-              <p class="card-excerpt">A medieval royal slot machine with a torchlit cabinet. Play money only.</p>
-            </div>
-            <div class="card-tags">#game #code #arcade</div>
-          </article>
-
-          <!-- GAME: Cozy Idle Village -->
-          <article class="note-card" data-topic="game" data-status="seedling">
-            <div>
-              <div class="card-meta">
-                <span class="stage-badge">Seedling</span>
-                <time datetime="2026-12-07">Dec 2026</time>
-              </div>
-              <h3><a href="/games/cozy-idle-village.html">Cozy Idle Village</a></h3>
-              <p class="card-excerpt">3D idle prototype. Watch Oakridge Hollow grow as villagers farm, build, and defend the watchtower.</p>
-            </div>
-            <div class="card-tags">#game #code #3d</div>
-          </article>
-        </div>
-      </section>
-
-      <!-- ====================================================================
-           EMBEDDED MEDIA & VISUAL GALLERY (YouTube + Photos/Linocuts)
-           ==================================================================== -->
-      <section id="workbench" class="media-section" aria-labelledby="media-heading">
-        <h2 id="media-heading">Recordings, Prints &amp; Photos</h2>
-
-        <!-- Responsive YouTube Embed -->
-        <article>
-          <h3>Latest Practice Recording</h3>
-          <div class="video-embed">
-            <iframe
-              src="https://www.youtube-nocookie.com/embed/jAxwE_UPEqo"
-              title="YouTube video player"
-              loading="lazy"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowfullscreen>
-            </iframe>
-          </div>
-          <p class="card-excerpt">
-            The Broad MAJESTIC Shannon.
-          </p>
-        </article>
-
-        <!-- Photo & Linocut Gallery -->
-        <div class="gallery-grid">
-          <figure class="print-frame">
-            <img src="/assets/images/IMG_6860.jpeg" alt="Selfie of Me">
-            <figcaption><strong>Accordion in dress whites</strong> — Taken on the day of the Captain's promotion ceremony where I played sea shantys.</figcaption>
-          </figure>
-
-          <figure class="print-frame">
-            <div class="img-placeholder">/images/photo-01.jpg</div>
-            <figcaption><strong>Morning Harbor Walk</strong> — Shot on 35mm / phone camera, New London.</figcaption>
-          </figure>
-
-          <figure class="print-frame">
-            <div class="img-placeholder">/images/workbench-01.jpg</div>
-            <figcaption><strong>Workbench Setup</strong> — Hand tools, inks, and field notebooks.</figcaption>
-          </figure>
-        </div>
-      </section>
-    </main>
-
-    <!-- ======================================================================
-         FOOTER
-         ====================================================================== -->
-    <footer class="site-footer">
-      <span>Plain HTML &amp; CSS • Hosted on GitHub Pages</span>
-      <span><a href="/now/">/now</a> • <a href="/sitemap.xml">sitemap.xml</a></span>
-    </footer>
-  </div>
-
-  <!-- ========================================================================
-       LIGHTWEIGHT TOPIC FILTER SCRIPT (Zero external libraries)
-       ======================================================================== -->
-  <script>
-    const buttons = document.querySelectorAll('.filter-btn');
-    const cards = document.querySelectorAll('.note-card');
-    const searchInput = document.getElementById('garden-search');
-    let activeTopic = 'all';
-
-    function filterGarden() {
-      const query = searchInput.value.trim().toLowerCase().replace(/^#/, '');
-
-      cards.forEach(card => {
-        // A card matches a category by its topic, or by carrying that tag (e.g. #game)
-        const cardTags = (card.querySelector('.card-tags')?.textContent || '').toLowerCase().split(/\s+/);
-        const topicMatch = activeTopic === 'all' || card.dataset.topic === activeTopic || cardTags.includes('#' + activeTopic);
-        const textContent = card.textContent.toLowerCase();
-        const searchMatch = !query || textContent.includes(query);
-
-        card.classList.toggle('hidden', !(topicMatch && searchMatch));
-      });
-
-      window.dispatchEvent(new Event('garden:filtered'));
-    }
-
-    // Category button clicks
-    buttons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        buttons.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        activeTopic = btn.dataset.filter;
-        filterGarden();
-      });
-    });
-
-    // Live typing in search box
-    searchInput.addEventListener('input', filterGarden);
-
-    // Check if visitor arrived from a subpage tag link (e.g., /?tag=networking)
-    const params = new URLSearchParams(window.location.search);
-    const tagParam = params.get('tag');
-    if (tagParam) {
-      searchInput.value = '#' + tagParam;
-      filterGarden();
-      document.getElementById('garden').scrollIntoView({ behavior: 'smooth' });
-    }
-  </script>
-
-  <!-- ========================================================================
-       THREE.JS INTERACTIVE KNOWLEDGE CONSTELLATION
-       ======================================================================== -->
   <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+    const root = document.getElementById('sub-root');
+    const params = new URLSearchParams(location.search);
+    const from = params.get('from') || '';
 
-    const wrap = document.getElementById('garden-3d-wrap');
-    const canvas = document.getElementById('garden-canvas');
-    const tooltip = document.getElementById('garden-tooltip');
+    /* ---- garden.json is the one list of notes, games and tools ---- */
+    let garden = { now: null, notes: [] };
+    try {
+      const res = await fetch('/garden.json', { cache: 'no-cache' });
+      if (res.ok) garden = await res.json();
+    } catch (err) {
+      console.warn('Could not read garden.json:', err);
+    }
+    const notes = garden.notes || [];
 
-    if (wrap && canvas && window.WebGLRenderingContext) {
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x05040a);
-      scene.fog = new THREE.FogExp2(0x05040a, 0.045);
-      const width = Math.max(wrap.clientWidth, 1);
-      const height = Math.max(wrap.clientHeight, 1);
+    /* ---- The chart ---- */
+    const chartEl = document.getElementById('chart');
+    const search = document.getElementById('chart-search');
+    const body = document.getElementById('chart-body');
+    const TOPICS = [
+      ['tech', 'Tech &amp; Labs'], ['navy', 'Navy'], ['game', 'Games'], ['music', 'Music'], ['craft', 'Linocuts &amp; Craft'],
+      ['writing', 'Writing'], ['books', 'Books'], ['recipes', 'Recipes'], ['firearms', 'Firearms &amp; Gear'],
+    ];
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
-      const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
-      camera.position.set(0, 2.2, 8.8);
+    if (garden.now) {
+      const d = garden.now.updated ? new Date(garden.now.updated + 'T12:00:00') : null;
+      document.getElementById('chart-now').innerHTML = `<b>What I'm doing <a href="/now/">/now</a>:</b> ${esc(garden.now.text)}`
+        + (d ? `<small>Updated ${d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</small>` : '');
+    } else {
+      document.getElementById('chart-now').hidden = true;
+    }
 
-      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-      renderer.setSize(width, height);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    function renderChart() {
+      const q = search.value.trim().toLowerCase().replace(/^#/, '');
+      const hit = n => !q || [n.title, n.excerpt, n.topic, ...(n.tags || [])].join(' ').toLowerCase().includes(q);
+      const known = new Set(TOPICS.map(t => t[0]));
+      const groups = [...TOPICS, ['_other', 'Everything else']].map(([key, label]) => {
+        const items = notes.filter(n => (key === '_other' ? !known.has(n.topic) : n.topic === key) && hit(n));
+        if (!items.length) return '';
+        return `<h2>${label}</h2><ul class="chart-list">${items.map(n => `
+          <li><a href="${esc(n.href)}">${esc(n.title)}</a><span class="chart-stage">${esc(n.status || '')}</span>
+            ${n.excerpt ? `<p>${esc(n.excerpt)}</p>` : ''}
+            ${n.tags?.length ? `<div class="chart-tags">${n.tags.map(t => `<button type="button" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>` : ''}
+          </li>`).join('')}</ul>`;
+      }).join('');
+      body.innerHTML = groups || (notes.length ? `<p class="chart-empty">Nothing on the chart matches &ldquo;${esc(search.value)}&rdquo;.</p>` : '<p class="chart-empty">The chart couldn\'t be read just now. Try the rooms above.</p>');
+    }
+    search.addEventListener('input', renderChart);
+    body.addEventListener('click', e => {
+      const tag = e.target.closest('[data-tag]')?.dataset.tag;
+      if (tag) { search.value = '#' + tag; renderChart(); search.focus(); }
+    });
+    renderChart();
 
-      // Bloom post-processing gives the nodes and links a neon glow
-      const composer = new EffectComposer(renderer);
-      composer.addPass(new RenderPass(scene, camera));
-      const bloom = new UnrealBloomPass(new THREE.Vector2(width, height), 0.9, 0.5, 0.15);
-      composer.addPass(bloom);
-      composer.addPass(new OutputPass());
-
-      const controls = new OrbitControls(camera, canvas);
-      controls.enableDamping = true;
-      controls.enableZoom = false; // Keeps page scrolling smooth
-      controls.autoRotate = true;
-      controls.autoRotateSpeed = 0.85;
-
-      const topicColors = {
-        writing:  0xffb020,
-        craft:    0xff5a2a,
-        recipes:  0x9dff3a,
-        books:    0x2aa8ff,
-        firearms: 0xb8b0c8,
-        music:    0xb04bff,
-        navy:     0x3d6bff,
-        game:     0x3df2ff,
-        tech:     0x39ff88
-      };
-
-      const stageRadii = {
-        seedling:  0.22,
-        budding:   0.32,
-        evergreen: 0.44
-      };
-
-      const constellationGroup = new THREE.Group();
-      scene.add(constellationGroup);
-
-      // Central wireframe core
-      const coreMesh = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(1.05, 1),
-        new THREE.MeshBasicMaterial({
-          color: 0xff3ec8,
-          wireframe: true,
-          transparent: true,
-          opacity: 0.35
-        })
-      );
-      constellationGroup.add(coreMesh);
-
-      const cardEls = [...document.querySelectorAll('.note-card')];
-      const nodes = [];
-
-      cardEls.forEach((card, index) => {
-        const linkEl = card.querySelector('h3 a');
-        const topic = card.dataset.topic || 'writing';
-        const status = card.dataset.status || 'seedling';
-        const tags = (card.querySelector('.card-tags')?.textContent || '')
-          .split(/\s+/)
-          .map(t => t.trim().toLowerCase())
-          .filter(Boolean);
-
-        const phi = Math.acos(1 - (2 * (index + 0.5)) / Math.max(cardEls.length, 1));
-        const theta = Math.PI * (1 + Math.sqrt(5)) * index;
-        const radius = 3.0;
-
-        const radiusSize = stageRadii[status] || 0.25;
-        const geo = status === 'evergreen'
-          ? new THREE.OctahedronGeometry(radiusSize, 1)
-          : new THREE.IcosahedronGeometry(radiusSize, 0);
-
-        const nodeColor = topicColors[topic] || 0xb8b0c8;
-        const mat = new THREE.MeshStandardMaterial({
-          color: nodeColor,
-          emissive: nodeColor,
-          emissiveIntensity: 0.55,
-          roughness: 0.35,
-          metalness: 0.4,
-          flatShading: true
-        });
-
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.setFromSphericalCoords(radius, phi, theta);
-        mesh.userData = {
-          title: linkEl?.textContent.trim() || 'Untitled Note',
-          href: linkEl?.getAttribute('href') || '#garden',
-          status,
-          tags,
-          cardEl: card
-        };
-
-        constellationGroup.add(mesh);
-        nodes.push(mesh);
-      });
-
-      const lineMat = new THREE.LineBasicMaterial({
-        color: 0x3df2ff,
-        transparent: true,
-        opacity: 0.22
-      });
-
-      const links = [];
-
-      nodes.forEach((nodeA, i) => {
-        // Connect each note to the central hub
-        const hubLine = new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), nodeA.position]),
-          lineMat
-        );
-        constellationGroup.add(hubLine);
-        links.push({ line: hubLine, a: nodeA, b: null });
-
-        // Connect notes sharing tags
-        for (let j = i + 1; j < nodes.length; j++) {
-          const nodeB = nodes[j];
-          const sharesTag = nodeA.userData.tags.some(tag => nodeB.userData.tags.includes(tag));
-          if (sharesTag) {
-            const tagLine = new THREE.Line(
-              new THREE.BufferGeometry().setFromPoints([nodeA.position, nodeB.position]),
-              lineMat
-            );
-            constellationGroup.add(tagLine);
-            links.push({ line: tagLine, a: nodeA, b: nodeB });
-          }
+    let plain = false;
+    const chart = {
+      onToggle: null,
+      isOpen: () => !chartEl.hidden,
+      open(opts = {}) {
+        if (opts.plain) {
+          plain = true;
+          document.body.classList.add('plain');
+          document.getElementById('chart-nogl').hidden = false;
+          chartEl.removeAttribute('role'); chartEl.removeAttribute('aria-modal');
         }
-      });
+        chartEl.hidden = false;
+        if (opts.query != null) { search.value = opts.query; renderChart(); }
+        if (!plain) chartEl.focus({ preventScroll: true });
+        chart.onToggle?.();
+      },
+      close() {
+        if (plain) return;
+        chartEl.hidden = true;
+        chart.onToggle?.();
+      },
+    };
+    document.getElementById('chart-close').addEventListener('click', () => chart.close());
+    chartEl.addEventListener('click', e => { if (e.target === chartEl) chart.close(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && chart.isOpen()) chart.close(); });
+    document.getElementById('skip-to-chart').addEventListener('click', e => { e.preventDefault(); chart.open(); search.focus(); });
 
-      // Lighting
-      scene.add(new THREE.AmbientLight(0x8a7fb0, 0.9));
-      const rimLight = new THREE.PointLight(0xff3ec8, 30, 20);
-      rimLight.position.set(-5, -2, 4);
-      scene.add(rimLight);
-      const keyLight = new THREE.DirectionalLight(0x9ff6ff, 1.6);
-      keyLight.position.set(5, 8, 6);
-      scene.add(keyLight);
+    /* ---- Old homepage links still land somewhere useful ----
+       /?tag=linocut, /?q=…, /#garden and /#workbench open the chart. */
+    const oldTag = params.get('tag'), oldQ = params.get('q');
+    if (oldTag || oldQ || ['#garden', '#workbench', '#chart'].includes(location.hash)) {
+      chart.open({ query: oldTag ? '#' + oldTag : oldQ || '' });
+    }
 
-      // Sync nodes and links with search/category filters
-      function syncVisibility() {
-        nodes.forEach(node => {
-          node.visible = !node.userData.cardEl.classList.contains('hidden');
-        });
-        links.forEach(({ line, a, b }) => {
-          line.visible = a.visible && (!b || b.visible);
-        });
-      }
-      window.addEventListener('garden:filtered', syncVisibility);
-
-      // Hover & click interaction
-      const raycaster = new THREE.Raycaster();
-      const pointer = new THREE.Vector2(-99, -99);
-      let hoveredNode = null;
-
-      canvas.addEventListener('pointermove', (e) => {
-        const rect = canvas.getBoundingClientRect();
-        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-
-        if (tooltip) {
-          tooltip.style.left = `${e.clientX - rect.left}px`;
-          tooltip.style.top = `${e.clientY - rect.top}px`;
-        }
-      });
-
-      canvas.addEventListener('pointerleave', () => {
-        pointer.set(-99, -99);
-        if (hoveredNode) {
-          hoveredNode.scale.setScalar(1);
-          hoveredNode.material.emissiveIntensity = 0.55;
-          hoveredNode = null;
-        }
-        if (tooltip) tooltip.style.opacity = '0';
-        controls.autoRotate = true;
-      });
-
-      canvas.addEventListener('click', () => {
-        if (hoveredNode && hoveredNode.userData.href) {
-          window.location.href = hoveredNode.userData.href;
-        }
-      });
-
-      window.addEventListener('resize', () => {
-        const w = Math.max(wrap.clientWidth, 1);
-        const h = Math.max(wrap.clientHeight, 1);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        renderer.setSize(w, h);
-        composer.setSize(w, h);
-        bloom.setSize(w, h);
-      });
-
-      function animate() {
-        requestAnimationFrame(animate);
-        controls.update();
-
-        nodes.forEach((node, idx) => {
-          node.rotation.y += 0.008;
-          node.rotation.x += 0.004 * (idx % 2 === 0 ? 1 : -1);
-        });
-
-        raycaster.setFromCamera(pointer, camera);
-        const visibleNodes = nodes.filter(n => n.visible);
-        const hits = raycaster.intersectObjects(visibleNodes);
-
-        if (hits.length > 0) {
-          const hit = hits[0].object;
-          if (hoveredNode !== hit) {
-            if (hoveredNode) { hoveredNode.scale.setScalar(1); hoveredNode.material.emissiveIntensity = 0.55; }
-            hoveredNode = hit;
-            hoveredNode.scale.setScalar(1.35);
-            hoveredNode.material.emissiveIntensity = 1.4;
-            if (tooltip) {
-              tooltip.textContent = `${hit.userData.title} • ${hit.userData.status}`;
-              tooltip.style.opacity = '1';
-            }
-            controls.autoRotate = false;
-          }
-        } else if (hoveredNode) {
-          hoveredNode.scale.setScalar(1);
-          hoveredNode.material.emissiveIntensity = 0.55;
-          hoveredNode = null;
-          if (tooltip) tooltip.style.opacity = '0';
-          controls.autoRotate = true;
-        }
-
-        composer.render();
-      }
-
-      animate();
+    /* ---- The submarine ---- */
+    try {
+      const { startSub } = await import('/sub.js');
+      startSub({ root, notes, from, chart });
+    } catch (err) {
+      console.error('The sub failed to load:', err);
+      chart.open({ plain: true });
     }
   </script>
-
-  <script src="/assets/foil.js" defer></script>
 </body>
 </html>
