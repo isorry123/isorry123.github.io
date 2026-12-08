@@ -1,0 +1,109 @@
+import * as THREE from 'three';
+import { resolveMovement } from '../engine/collision.js';
+
+export function createPlayer(scene, canvas) {
+  const state = {
+    position: new THREE.Vector3(0, 0, 0),
+    yaw: 0,      // horizontal look angle (radians)
+    pitch: 0.35, // vertical camera angle (radians)
+    speed: 7.5,  // units per second
+    radius: 0.45,
+    cameraDistance: 7.5,
+    cameraHeightOffset: 1.4,
+  };
+
+  const keys = new Set();
+
+  // Simple placeholder character mesh (capsule + forward nose indicator)
+  const mesh = new THREE.Group();
+  const bodyGeo = new THREE.CapsuleGeometry(0.4, 1.0, 6, 12);
+  const bodyMat = new THREE.MeshStandardMaterial({ color: '#3b6e8c' });
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
+  body.position.y = 0.9;
+  body.castShadow = true;
+  mesh.add(body);
+
+  const noseGeo = new THREE.BoxGeometry(0.22, 0.22, 0.45);
+  const noseMat = new THREE.MeshStandardMaterial({ color: '#e09f3e' });
+  const nose = new THREE.Mesh(noseGeo, noseMat);
+  nose.position.set(0, 1.35, -0.42);
+  mesh.add(nose);
+
+  scene.add(mesh);
+
+  window.addEventListener('keydown', (e) => {
+    keys.add(e.code);
+  });
+
+  window.addEventListener('keyup', (e) => {
+    keys.delete(e.code);
+  });
+
+  canvas.addEventListener('click', () => {
+    if (document.pointerLockElement !== canvas) {
+      canvas.requestPointerLock?.();
+    }
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (document.pointerLockElement !== canvas) return;
+    const sensitivity = 0.0022;
+    state.yaw -= e.movementX * sensitivity;
+    state.pitch = THREE.MathUtils.clamp(
+      state.pitch + e.movementY * sensitivity,
+      -0.25,
+      1.15
+    );
+  });
+
+  const forward = new THREE.Vector3();
+  const right = new THREE.Vector3();
+  const moveDir = new THREE.Vector3();
+
+  function update(dt, camera, area) {
+    // Camera-relative XZ axes derived from horizontal yaw
+    forward.set(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
+    right.set(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+
+    moveDir.set(0, 0, 0);
+    if (keys.has('KeyW')) moveDir.add(forward);
+    if (keys.has('KeyS')) moveDir.sub(forward);
+    if (keys.has('KeyD')) moveDir.add(right);
+    if (keys.has('KeyA')) moveDir.sub(right);
+
+    if (moveDir.lengthSq() > 0) {
+      moveDir.normalize();
+      state.position.addScaledVector(moveDir, state.speed * dt);
+      // Face movement direction smoothly
+      const targetFacing = Math.atan2(-moveDir.x, -moveDir.z);
+      mesh.rotation.y = targetFacing;
+    }
+
+    resolveMovement(
+      state.position,
+      state.radius,
+      area.obstacles,
+      area.boundsRadius
+    );
+
+    mesh.position.copy(state.position);
+
+    // Third-person orbit behind the player based on yaw and pitch
+    const horizDist = Math.cos(state.pitch) * state.cameraDistance;
+    const vertDist = Math.sin(state.pitch) * state.cameraDistance;
+    const targetPos = new THREE.Vector3(
+      state.position.x,
+      state.position.y + state.cameraHeightOffset,
+      state.position.z
+    );
+
+    camera.position.set(
+      targetPos.x + Math.sin(state.yaw) * horizDist,
+      Math.max(0.5, targetPos.y + vertDist),
+      targetPos.z + Math.cos(state.yaw) * horizDist
+    );
+    camera.lookAt(targetPos);
+  }
+
+  return { state, mesh, update };
+}
