@@ -363,6 +363,15 @@
       flex-direction: column;
       justify-content: space-between;
       transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      /* Foil light: /assets/foil.js moves these with the pointer */
+      --mx: 50%;
+      --my: 50%;
+      --rx: 0deg;
+      --ry: 0deg;
+      --lift: 0px;
+      --press: 1;
+      transform: perspective(800px) translateY(var(--lift)) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--press));
+      -webkit-touch-callout: none;
     }
 
     /* Cut-corner accent on cards */
@@ -378,7 +387,7 @@
     }
 
     article.note-card:hover {
-      transform: translateY(-2px);
+      --lift: -2px;
       border-color: var(--green-deep);
       box-shadow: 0 0 18px rgba(61, 242, 255, 0.22), inset 0 0 24px rgba(61, 242, 255, 0.05);
     }
@@ -389,6 +398,134 @@
 
     article.note-card.hidden {
       display: none;
+    }
+
+    /* --------------------------------------------------------------------------
+       HOLO FOIL (mid-2000s trading card holo, tuned to the neon palette)
+       Resting: a faint rainbow sheen. Hover: the sheen follows the cursor.
+       Press and hold (mouse or finger): the card tilts toward the light,
+       the rainbow bands slide, and glitter sparkles where the light hits.
+       -------------------------------------------------------------------------- */
+    article.note-card .foil {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+      border-radius: inherit;
+    }
+
+    article.note-card .foil > i {
+      position: absolute;
+      inset: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    /* Card text sits above the foil so it stays crisp (holo is the "art box") */
+    article.note-card > :not(.foil) {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Rainbow bands: diagonal streaks with dark gaps, sliding as the light moves,
+       brightest in a pool around the light */
+    article.note-card .foil-holo {
+      background:
+        repeating-linear-gradient(
+          110deg,
+          transparent 0%,
+          rgba(61, 242, 255, 0.9) 3%, rgba(122, 92, 255, 0.9) 5%, transparent 8%,
+          transparent 10%,
+          rgba(255, 62, 200, 0.9) 13%, rgba(255, 176, 62, 0.85) 15%, transparent 18%,
+          transparent 20%,
+          rgba(232, 255, 58, 0.85) 23%, rgba(61, 255, 166, 0.9) 25%, transparent 28%,
+          transparent 30%
+        ),
+        repeating-linear-gradient(
+          20deg,
+          rgba(255, 255, 255, 0) 0px, rgba(255, 255, 255, 0.12) 1px, rgba(255, 255, 255, 0) 3px
+        );
+      background-size: 300% 300%, 100% 100%;
+      background-position: var(--mx) var(--my), 0 0;
+      mix-blend-mode: screen;
+      -webkit-mask-image: radial-gradient(ellipse 90% 90% at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0.12) 100%);
+              mask-image: radial-gradient(ellipse 90% 90% at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0.12) 100%);
+      opacity: 0.12;
+    }
+
+    /* Glitter: two star-speckle textures that twinkle against each other,
+       only visible in a pool around the light */
+    article.note-card .foil-glitter,
+    article.note-card .foil-glitter::after {
+      background-image: var(--glitter-a, none);
+      background-size: 180px 180px;
+      background-position: calc(var(--mx) * 0.3) calc(var(--my) * 0.3);
+      mix-blend-mode: color-dodge;
+      -webkit-mask-image: radial-gradient(circle at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.55) 22%, transparent 58%);
+              mask-image: radial-gradient(circle at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.55) 22%, transparent 58%);
+      opacity: 0;
+    }
+
+    article.note-card .foil-glitter::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: var(--glitter-b, none);
+      background-size: 140px 140px;
+      background-position: calc(var(--mx) * -0.4) calc(var(--my) * -0.4);
+      -webkit-mask-image: none;
+              mask-image: none;
+      opacity: 1;
+      animation: foil-twinkle 0.9s steps(2, jump-none) infinite;
+    }
+
+    /* Glare: a soft white hotspot right under the light */
+    article.note-card .foil-glare {
+      background: radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.55) 0%, rgba(200, 245, 255, 0.18) 22%, transparent 50%);
+      mix-blend-mode: overlay;
+      opacity: 0;
+    }
+
+    @keyframes foil-twinkle {
+      0%   { opacity: 1; }
+      100% { opacity: 0.15; }
+    }
+
+    @media (hover: hover) {
+      article.note-card:hover .foil-holo { opacity: 0.28; }
+      article.note-card:hover .foil-glitter { opacity: 0.4; }
+      article.note-card:hover .foil-glare { opacity: 0.3; }
+    }
+
+    article.note-card:focus-within .foil-holo { opacity: 0.28; }
+
+    article.note-card.is-holding {
+      --press: 1.035;
+      --lift: -4px;
+      z-index: 5;
+      transition: transform 0.12s ease-out, border-color 0.15s ease, box-shadow 0.2s ease;
+      border-color: var(--accent-rust);
+      box-shadow:
+        0 14px 30px rgba(0, 0, 0, 0.55),
+        0 0 22px rgba(255, 62, 200, 0.35),
+        0 0 40px rgba(61, 242, 255, 0.2);
+    }
+
+    article.note-card.is-holding .foil-holo { opacity: 0.5; }
+    article.note-card.is-holding .foil-glitter { opacity: 1; }
+    article.note-card.is-holding .foil-glare { opacity: 0.6; }
+
+    /* Touch screens: a long press shouldn't select text or pop a link menu */
+    @media (hover: none) {
+      article.note-card {
+        -webkit-user-select: none;
+                user-select: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      article.note-card { --rx: 0deg !important; --ry: 0deg !important; }
+      article.note-card .foil-glitter::after { animation: none; opacity: 0.6; }
     }
 
     .card-meta {
