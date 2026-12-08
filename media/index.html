@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Media — Field Notes &amp; Workbench</title>
+  <meta name="description" content="Spencer's media room: a walkable 3D Irish pub with a video on the stage, framed photos, and an accordion on the table." />
+  <!-- three.js for the pub; only downloaded when you walk in -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍺</text></svg>" />
+  <style>
+    .breadcrumb { font-family: var(--font-mono); font-size: 0.82rem; margin-bottom: 1rem; color: var(--text-muted); }
+    .breadcrumb a { text-decoration: none; }
+
+    /* ---- Pub door on the page ---- */
+    .pub-door {
+      display: grid; grid-template-columns: auto 1fr; gap: 1.25rem; align-items: center;
+      background: linear-gradient(135deg, rgba(23, 53, 37, 0.85), rgba(14, 12, 22, 0.9));
+      border: 1px solid #c9a24a;
+      box-shadow: 0 0 18px rgba(201, 162, 74, 0.25);
+      border-radius: var(--radius-md);
+      padding: 1.25rem 1.4rem;
+      margin-bottom: 2rem;
+    }
+    .pub-door .emoji { font-size: 3rem; line-height: 1; }
+    .pub-door h2 { margin: 0 0 0.3rem; font-family: Georgia, serif; letter-spacing: 0.08em; color: #f4d26b; text-shadow: 0 0 10px rgba(244, 210, 107, 0.35); }
+    .pub-door p { margin: 0 0 0.9rem; }
+    .pub-enter {
+      font: inherit; font-family: var(--font-mono); font-size: 1rem; font-weight: 700;
+      color: #0e2a1b; background: #f4d26b; border: 1px solid #f4d26b;
+      border-radius: var(--radius-md); padding: 0.65rem 1.1rem; cursor: pointer;
+    }
+    .pub-enter:hover { box-shadow: 0 0 14px rgba(244, 210, 107, 0.6); }
+    .pub-door small { display: block; margin-top: 0.6rem; color: var(--text-muted); font-family: var(--font-mono); font-size: 0.78rem; }
+    @media (max-width: 520px) { .pub-door { grid-template-columns: 1fr; } }
+
+    .media-section h2 { margin-top: 0; }
+    .video-card { display: block; position: relative; max-width: 36rem; border: 1px solid var(--border-hairline); border-radius: var(--radius-md); overflow: hidden; }
+    .video-card img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+    .video-card span { position: absolute; left: 0.75rem; bottom: 0.6rem; font-family: var(--font-mono); background: rgba(7, 6, 11, 0.8); padding: 0.25rem 0.55rem; border-radius: var(--radius-sm); }
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.75rem; }
+    .photo-grid a { display: block; border: 1px solid var(--border-hairline); border-radius: var(--radius-md); overflow: hidden; }
+    .photo-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+
+    /* ---- The pub (full screen) ---- */
+    body.pub-open { overflow: hidden; }
+    #pub-root {
+      position: fixed; inset: 0; z-index: 50; background: #0a0604;
+      touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    }
+    #pub-root[hidden] { display: none; }
+    .pub-css { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .pub-css * { pointer-events: none; }
+    .pub-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; background: transparent; }
+    .pub-hud { position: absolute; inset: 0; pointer-events: none; font-family: var(--font-mono); color: #efe6d2; }
+    .pub-hud > * { pointer-events: auto; }
+    .pub-hud .pub-help, .pub-hud .pub-hint, .pub-hud .pub-crosshair, .pub-hud .pub-resume, .pub-hud .pub-stick { pointer-events: none; }
+    .pub-top {
+      position: absolute;
+      top: max(0.75rem, env(safe-area-inset-top)); left: max(0.75rem, env(safe-area-inset-left)); right: max(0.75rem, env(safe-area-inset-right));
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; pointer-events: none;
+    }
+    .pub-top > * { pointer-events: auto; }
+    .pub-top-right { display: flex; gap: 0.4rem; }
+    .pub-title { font-family: Georgia, serif; font-weight: 700; letter-spacing: 0.2em; color: #f4d26b; text-shadow: 0 0 10px rgba(244, 210, 107, 0.4); font-size: 0.9rem; }
+    .pub-btn {
+      background: rgba(10, 6, 4, 0.72); color: #f4d26b; border: 1px solid rgba(201, 162, 74, 0.7);
+      border-radius: var(--radius-md); padding: 0.55rem 0.85rem; font: inherit; font-size: 0.88rem; cursor: pointer;
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    }
+    .pub-btn:hover { border-color: #f4d26b; box-shadow: 0 0 12px rgba(244, 210, 107, 0.4); }
+    .pub-btn[aria-pressed="true"] { color: #b8f0c4; border-color: #b8f0c4; }
+    .pub-help, .pub-hint {
+      position: absolute; left: 50%; transform: translateX(-50%);
+      bottom: max(1.25rem, env(safe-area-inset-bottom));
+      background: rgba(10, 6, 4, 0.75); border: 1px solid rgba(201, 162, 74, 0.4);
+      padding: 0.5rem 0.9rem; border-radius: var(--radius-md); font-size: 0.85rem;
+      width: max-content; max-width: calc(100vw - 2rem); text-align: center; transition: opacity 0.8s ease;
+    }
+    .pub-help.fade { opacity: 0; }
+    .pub-hint { bottom: max(4rem, calc(env(safe-area-inset-bottom) + 3rem)); color: #f4d26b; border-color: #f4d26b; }
+    .pub-hint b { color: #fff; font-weight: 400; }
+    .pub-hint[hidden], .pub-crosshair[hidden], .pub-resume[hidden], .pub-photo[hidden], .pub-stick[hidden] { display: none; }
+    .pub-crosshair {
+      position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55), 0 0 6px rgba(244, 210, 107, 0.8);
+    }
+    .pub-resume {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      display: grid; gap: 0.35rem; text-align: center; padding: 0.9rem 1.3rem;
+      background: rgba(10, 6, 4, 0.78); border: 1px solid #f4d26b; box-shadow: 0 0 16px rgba(244, 210, 107, 0.3); border-radius: var(--radius-md);
+    }
+    .pub-resume b { font-family: Georgia, serif; font-size: 1.15rem; letter-spacing: 0.15em; text-transform: uppercase; color: #f4d26b; }
+    .pub-resume span { font-size: 0.8rem; color: #c8bba0; }
+    .pub-photo {
+      position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1rem;
+      background: rgba(5, 3, 2, 0.85); padding: 1.5rem;
+    }
+    .pub-photo figure { margin: 0; padding: 0.8rem; background: #f1e9d6; border: 10px solid #b08a3c; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
+    .pub-photo img { display: block; max-width: min(80vw, 900px); max-height: 70vh; }
+    .pub-photo figcaption { color: #3a2a1a; text-align: center; margin-top: 0.5rem; font-family: Georgia, serif; font-style: italic; font-size: 0.9rem; }
+    .pub-stick {
+      position: absolute; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%;
+      border: 1px solid rgba(244, 210, 107, 0.5); background: radial-gradient(circle, rgba(244, 210, 107, 0.14), rgba(244, 210, 107, 0.02));
+    }
+    .pub-knob {
+      position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; border-radius: 50%;
+      background: rgba(201, 162, 74, 0.6); box-shadow: 0 0 10px rgba(244, 210, 107, 0.5); transform: translate(-50%, -50%);
+    }
+    .pub-loading, .pub-nogl {
+      position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 2rem; text-align: center;
+      font-family: Georgia, serif; color: #f4d26b; letter-spacing: 0.15em;
+    }
+    @media (max-width: 560px) {
+      .pub-title { display: none; }
+      .pub-btn { padding: 0.5rem 0.65rem; font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">&larr; Home</a> &nbsp;/&nbsp;
+      <a href="/#garden">/garden</a> &nbsp;&middot;&nbsp;
+      <a href="/games/">/games</a>
+    </nav>
+
+    <header class="site-header">
+      <h1>Media</h1>
+      <p class="site-tagline">
+        Videos and photos from around the garden. Pull up a stool at the pub to see them on the walls and the stage.
+      </p>
+    </header>
+
+    <main>
+      <section class="pub-door" aria-labelledby="pub-heading">
+        <div class="emoji" aria-hidden="true">&#127866;</div>
+        <div>
+          <h2 id="pub-heading">The Squeezebox</h2>
+          <p>A wee Irish pub you can walk around. There's a video playing on the stage, three photos from the garden on the booth wall (a different three most visits), a fire going, and an accordion on table two.</p>
+          <button type="button" class="pub-enter" id="pub-enter">Walk in &rarr;</button>
+          <small>Computer: WASD to walk, mouse to look (click to grab the mouse, Esc to let go). Phone: left thumb walks, right thumb looks.</small>
+        </div>
+      </section>
+
+      <section class="media-section" aria-labelledby="video-heading">
+        <h2 id="video-heading">On the stage</h2>
+        <a class="video-card" id="video-link" href="#" target="_blank" rel="noopener">
+          <img id="video-thumb" alt="Video thumbnail" loading="lazy" />
+          <span>&#9654; Watch on YouTube</span>
+        </a>
+      </section>
+
+      <section class="media-section" aria-labelledby="photos-heading">
+        <h2 id="photos-heading">Photos</h2>
+        <div class="photo-grid" id="photo-grid"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Plain HTML &amp; CSS • Hosted on GitHub Pages</span>
+      <span><a href="/">home</a> • <a href="/now/">/now</a></span>
+    </footer>
+  </div>
+
+  <div id="pub-root" hidden></div>
+
+  <script>
+    /* The video on the stage. To change it, paste the new YouTube video id here
+       (the part after youtu.be/ or watch?v=). ?v=<id> in the URL overrides it. */
+    const STAGE_VIDEO = 'jAxwE_UPEqo';
+    const videoId = new URLSearchParams(location.search).get('v') || STAGE_VIDEO;
+
+    document.getElementById('video-link').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(videoId);
+    document.getElementById('video-thumb').src = 'https://i.ytimg.com/vi/' + encodeURIComponent(videoId) + '/hqdefault.jpg';
+
+    /* Photo grid: everything in /assets/images (listed via GitHub, since Pages can't list folders). */
+    (async () => {
+      const grid = document.getElementById('photo-grid');
+      let files = ['/assets/images/IMG_6860.jpeg', '/assets/images/whatisdigitalgarden.jpg'];
+      try {
+        const res = await fetch('https://api.github.com/repos/isorry123/isorry123.github.io/git/trees/HEAD?recursive=1');
+        if (res.ok) {
+          const list = (await res.json()).tree
+            .filter(f => f.type === 'blob' && f.path.startsWith('assets/images/') && /\.(jpe?g|png|webp|gif|avif)$/i.test(f.path) && (f.size ?? 1) > 100)
+            .map(f => '/' + f.path);
+          if (list.length) files = list;
+        }
+      } catch (e) { /* keep the fallback list */ }
+      for (const src of files) {
+        const a = document.createElement('a'); a.href = src;
+        const img = document.createElement('img'); img.src = src; img.loading = 'lazy';
+        img.alt = decodeURIComponent(src.split('/').pop());
+        img.onerror = () => a.remove();
+        a.appendChild(img); grid.appendChild(a);
+      }
+    })();
+
+    /* Walk in / out. ?view=pub opens straight into the pub. */
+    (() => {
+      const root = document.getElementById('pub-root');
+      let stop = null, opening = false;
+
+      async function openPub() {
+        if (stop || opening) return;
+        opening = true;
+        root.hidden = false;
+        document.body.classList.add('pub-open');
+        root.innerHTML = '<p class="pub-loading">POURING A PINT&hellip;</p>';
+        try {
+          const { startPub } = await import('/media/pub.js');
+          if (!opening) return;
+          stop = startPub({ root, videoId, onExit: () => setView(null) });
+        } catch (err) {
+          console.error('Pub failed to load:', err);
+          root.innerHTML = '<p class="pub-nogl">The pub couldn\'t open (' + (err.message || err) + '). <button type="button" class="pub-btn">Back</button></p>';
+          root.querySelector('button').onclick = () => setView(null);
+        } finally {
+          opening = false;
+        }
+      }
+      function closePub() {
+        opening = false;
+        if (stop) { stop(); stop = null; }
+        root.innerHTML = ''; root.hidden = true;
+        document.body.classList.remove('pub-open');
+      }
+      function setView(view, push = true) {
+        const url = new URL(location.href);
+        if (view === 'pub') url.searchParams.set('view', 'pub'); else url.searchParams.delete('view');
+        if (push && url.href !== location.href) history.pushState({ view }, '', url);
+        view === 'pub' ? openPub() : closePub();
+      }
+      document.getElementById('pub-enter').addEventListener('click', () => setView('pub'));
+      addEventListener('popstate', () => setView(new URLSearchParams(location.search).get('view'), false));
+      if (new URLSearchParams(location.search).get('view') === 'pub') openPub();
+    })();
+  </script>
+</body>
+</html>
