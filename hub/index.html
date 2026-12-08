@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>The Hub — Field Notes &amp; Workbench</title>
+  <meta name="description" content="Spencer's hub room: a submarine control room on the ocean floor, with the spinning digital garden in the middle and hatches to the arcade and the tavern." />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚓</text></svg>" />
+  <style>
+    html, body { height: 100%; }
+    body { overflow: hidden; background: #03141c; }
+    #sub-root {
+      position: fixed; inset: 0; background: #03141c;
+      touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    }
+    .sub-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+    .sub-hud { position: absolute; inset: 0; pointer-events: none; font-family: var(--font-mono); color: #e6efe9; }
+    .sub-hud > * { pointer-events: auto; }
+    .sub-hud .sub-help, .sub-hud .sub-hint, .sub-hud .sub-crosshair, .sub-hud .sub-resume, .sub-hud .sub-stick { pointer-events: none; }
+    .sub-top {
+      position: absolute;
+      top: max(0.75rem, env(safe-area-inset-top)); left: max(0.75rem, env(safe-area-inset-left)); right: max(0.75rem, env(safe-area-inset-right));
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; pointer-events: none;
+    }
+    .sub-top > * { pointer-events: auto; }
+    .sub-title { font-family: Georgia, serif; font-weight: 700; letter-spacing: 0.25em; color: #e7c06a; text-shadow: 0 0 10px rgba(231, 192, 106, 0.45); font-size: 0.9rem; }
+    .sub-btn {
+      background: rgba(3, 20, 28, 0.72); color: #7dffd8; border: 1px solid rgba(200, 150, 62, 0.75);
+      border-radius: var(--radius-md); padding: 0.55rem 0.85rem; font: inherit; font-size: 0.88rem; cursor: pointer;
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    }
+    .sub-btn kbd {
+      font-family: var(--font-mono); font-size: 0.72rem; padding: 0.05rem 0.35rem; margin-left: 0.25rem;
+      border: 1px solid currentColor; border-radius: 3px; opacity: 0.8; background: transparent;
+    }
+    .sub-btn:hover { border-color: #e7c06a; box-shadow: 0 0 12px rgba(125, 255, 216, 0.35); }
+    .sub-btn[aria-pressed="true"] { color: #e7c06a; border-color: #e7c06a; }
+    .sub-fire { color: #ff8a6a; }
+    .sub-actions {
+      position: absolute; right: max(0.75rem, env(safe-area-inset-right)); bottom: max(0.75rem, env(safe-area-inset-bottom));
+      display: flex; gap: 0.4rem;
+    }
+    .sub-help, .sub-hint {
+      position: absolute; left: 50%; transform: translateX(-50%);
+      bottom: max(1.25rem, env(safe-area-inset-bottom));
+      background: rgba(3, 20, 28, 0.78); border: 1px solid rgba(200, 150, 62, 0.45);
+      padding: 0.5rem 0.9rem; border-radius: var(--radius-md); font-size: 0.85rem;
+      width: max-content; max-width: min(calc(100vw - 2rem), 40rem); text-align: center; transition: opacity 0.8s ease;
+    }
+    .sub-help b { color: #e7c06a; font-weight: 400; }
+    .sub-help.fade { opacity: 0; }
+    .sub-hint { bottom: max(4.2rem, calc(env(safe-area-inset-bottom) + 3.4rem)); color: #7dffd8; border-color: #7dffd8; }
+    .sub-hint b { color: #fff; font-weight: 400; }
+    .sub-hint[hidden], .sub-crosshair[hidden], .sub-resume[hidden], .sub-stick[hidden] { display: none; }
+    .sub-crosshair {
+      position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55), 0 0 6px rgba(125, 255, 216, 0.8);
+    }
+    .sub-resume {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      display: grid; gap: 0.35rem; text-align: center; padding: 0.9rem 1.3rem;
+      background: rgba(3, 20, 28, 0.78); border: 1px solid #e7c06a; box-shadow: 0 0 16px rgba(231, 192, 106, 0.3); border-radius: var(--radius-md);
+    }
+    .sub-resume b { font-family: Georgia, serif; font-size: 1.15rem; letter-spacing: 0.15em; text-transform: uppercase; color: #e7c06a; }
+    .sub-resume span { font-size: 0.8rem; color: #a8c4bc; }
+    .sub-stick {
+      position: absolute; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%;
+      border: 1px solid rgba(125, 255, 216, 0.5); background: radial-gradient(circle, rgba(125, 255, 216, 0.14), rgba(125, 255, 216, 0.02));
+    }
+    .sub-knob {
+      position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; border-radius: 50%;
+      background: rgba(200, 150, 62, 0.65); box-shadow: 0 0 10px rgba(231, 192, 106, 0.5); transform: translate(-50%, -50%);
+    }
+    .sub-sr {
+      position: absolute; width: 1px; height: 1px; overflow: hidden;
+      clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+    }
+    .sub-sr:focus-within {
+      width: auto; height: auto; clip: auto; clip-path: none; left: 1rem; top: 4rem; display: grid; gap: 0.3rem;
+      padding: 0.75rem; background: rgba(3, 20, 28, 0.92); border: 1px solid #e7c06a; border-radius: var(--radius-md);
+    }
+    .sub-loading, .sub-nogl {
+      position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 2rem; text-align: center;
+      font-family: Georgia, serif; color: #e7c06a; letter-spacing: 0.15em; pointer-events: auto;
+    }
+    .sub-nogl a { color: #7dffd8; }
+    @media (max-width: 560px) {
+      .sub-title { display: none; }
+      .sub-btn { padding: 0.5rem 0.65rem; font-size: 0.8rem; }
+      .sub-hint { bottom: max(4rem, calc(env(safe-area-inset-bottom) + 3.2rem)); }
+    }
+  </style>
+</head>
+<body>
+  <div id="sub-root"><p class="sub-loading">BLOWING BALLAST&hellip; DESCENDING&hellip;</p></div>
+  <noscript>
+    <p class="sub-nogl">The submarine needs JavaScript. The hatches still work:
+      <a href="/games/">arcade</a> &middot; <a href="/media/">tavern</a> &middot; <a href="/">garden</a></p>
+  </noscript>
+
+  <script type="module">
+    const root = document.getElementById('sub-root');
+    const from = new URLSearchParams(location.search).get('from') || '';
+
+    /* The garden nodes come from the cards on the homepage, so the homepage
+       stays the one place to add a note. */
+    async function gardenNotes() {
+      try {
+        const res = await fetch('/', { cache: 'no-cache' });
+        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+        return [...doc.querySelectorAll('.note-card')].map(card => {
+          const link = card.querySelector('h3 a');
+          return {
+            title: link?.textContent.trim() || 'Untitled note',
+            href: link?.getAttribute('href') || '/',
+            topic: card.dataset.topic || 'writing',
+            status: card.dataset.status || 'seedling',
+            tags: (card.querySelector('.card-tags')?.textContent || '').toLowerCase().split(/\s+/).filter(Boolean),
+          };
+        });
+      } catch (err) {
+        console.warn('Could not read the garden:', err);
+        return [];
+      }
+    }
+
+    try {
+      const [notes, { startSub }] = await Promise.all([gardenNotes(), import('/hub/sub.js')]);
+      startSub({ root, notes, from, onExit: () => { location.href = '/'; } });
+    } catch (err) {
+      console.error('The sub failed to load:', err);
+      root.innerHTML = '<p class="sub-nogl">The submarine couldn\'t surface (' + (err.message || err) + '). The hatches still work: <a href="/games/?view=arcade">arcade</a> &middot; <a href="/media/?view=pub">tavern</a> &middot; <a href="/">garden</a></p>';
+    }
+  </script>
+</body>
+</html>

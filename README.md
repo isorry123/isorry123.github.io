@@ -5,6 +5,9 @@
 ├── template.html               # Blank boilerplate for creating new pages fast
 ├── now/
 │   └── index.html              # Clean URL: yourdomain.com/now/
+├── hub/                        # /hub/: the hub room, a walkable submarine control room (sub.js)
+│   ├── index.html              # Hatches to the arcade and the tavern; ladder back up to /
+│   └── sub.js                  # Garden nodes over the plotting table come from the homepage cards
 ├── games/                      # Playable browser games (one self-contained .html each)
 │   ├── index.html              # /games/ hub, pulls game cards from the homepage garden
 │   └── lemonade.html

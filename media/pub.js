@@ -194,7 +194,7 @@ function exitTexture() {
   const c = canvas(256, 64), g = c.getContext('2d');
   g.fillStyle = '#0e2a1b'; g.fillRect(0, 0, 256, 64);
   g.fillStyle = '#f4d26b'; g.font = `bold 30px ${SERIF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('← BACK TO MEDIA', 128, 34);
+  g.fillText('⚓ TO THE SUB', 128, 34);
   return texture(c);
 }
 
@@ -900,7 +900,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
     if (d.photo) return `<b>Framed photo</b> &middot; ${verb} to look closer`;
     if (d.accordion) return `<b>Piano accordion</b> &middot; ${verb} to play a jig`;
     if (d.screen) return hasVideo ? `<b>The stage</b> &middot; ${verb} to ${ytState.muted ? 'unmute' : 'mute'}${playlistId ? (touchFirst ? ' &middot; &#9197; button up top skips a song' : ' &middot; <b>N</b> skips to the next song') : ''}` : '';
-    if (d.exit) return `<b>Front door</b> &middot; ${verb} to leave`;
+    if (d.exit) return `<b>Front door</b> &middot; ${verb} to head back to the submarine`;
     return '';
   }
   function use(d = hovered) {
@@ -910,7 +910,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
       const dur = box.play();
       if (dur) { squeezeUntil = performance.now() + dur * 1000; flashHint('&#127925; A wee jig in D'); }
     } else if (d.screen) toggleMute();
-    else if (d.exit) onExit();
+    else if (d.exit) { mouse.unlock(); location.href = '/hub/?from=pub'; }
   }
 
   let hintTimer = 0;

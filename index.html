@@ -73,6 +73,22 @@
       z-index: 10;
     }
 
+    .garden-3d-board {
+      position: absolute;
+      top: 0.6rem;
+      left: 0.75rem;
+      font-family: var(--font-mono, monospace);
+      font-size: 0.78rem;
+      text-decoration: none;
+      color: #e7c06a;
+      border: 1px solid rgba(231, 192, 106, 0.6);
+      background: rgba(3, 20, 28, 0.7);
+      padding: 0.3rem 0.6rem;
+      border-radius: 2px;
+      z-index: 5;
+    }
+    .garden-3d-board:hover { box-shadow: 0 0 12px rgba(231, 192, 106, 0.45); }
+
     .garden-3d-hint {
       position: absolute;
       bottom: 0.5rem;
@@ -105,6 +121,7 @@
         <a href="/notes/">/notes</a>
         <a href="/games/">/games</a>
         <a href="/media/">/media</a>
+        <a href="/hub/">/hub &#9875;</a>
       </nav>
     </header>
 
@@ -154,6 +171,7 @@
           <canvas id="garden-canvas"></canvas>
           <div id="garden-tooltip" role="status" aria-live="polite"></div>
           <span class="garden-3d-hint">Drag to spin • Click node to open note</span>
+          <a class="garden-3d-board" href="/hub/">&#9875; Board the sub &rarr;</a>
         </div>
 
         <div class="garden-grid" id="garden-grid">
