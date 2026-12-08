@@ -1,24 +1,31 @@
+The site is a set of rooms. The front door (`/`) is a submarine control room on
+the ocean floor; hatches lead to the arcade and the pub, and a ladder goes up to `/now`.
+
+**To plant a new note, game or tool, add an entry to `garden.json`.** The submarine's
+spinning garden, its wall chart, the plain list (Chart button / screen readers / no-WebGL),
+and the arcade cabinets (anything tagged `game`) all read from it.
+
 ```text
 /
-├── index.html                  # Homepage (Digital Garden hub)
-├── style.css                   # Shared stylesheet (extracted from index.html)
+├── index.html                  # Front door: the submarine (sub.js) + the chart, a plain list of everything
+├── sub.js                      # The submarine control room (three.js)
+├── garden.json                 # The one list of notes, games and tools, plus the /now blurb
+├── style.css                   # Shared stylesheet
 ├── template.html               # Blank boilerplate for creating new pages fast
+├── hub/index.html              # Old /hub/ link: redirects to /
 ├── now/
-│   └── index.html              # Clean URL: yourdomain.com/now/
-├── games/                      # Playable browser games (one self-contained .html each)
-│   ├── index.html              # /games/ hub, pulls game cards from the homepage garden
-│   └── lemonade.html
+│   └── index.html              # /now/: what I'm up to (top of the sub's ladder)
+├── games/                      # /games/: walkable 3D arcade (arcade.js), one cabinet per game in garden.json
+│   ├── index.html
+│   └── lemonade.html ...       # One self-contained .html per game
 ├── media/                      # /media/: walkable 3D Irish pub (pub.js), video on the stage, photos from assets/images
-│   ├── index.html              # Change the stage video with STAGE_VIDEO near the bottom
+│   ├── index.html              # Change the stage video with STAGE_PLAYLIST / STAGE_VIDEO near the bottom
 │   └── pub.js
 ├── notes/                      # Essays, tech guides, music, gear, craft notes
-│   ├── vlsm-visual-guide.html
-│   ├── linocut-jig.html
-│   └── pcc-25yd-zero.html
-└── assets/                     # Static media and downloadable files
-    ├── images/                 # Photos, diagrams, linocut scans
-    │   ├── linocut-toad.webp
-    │   └── harbor-walk.webp
-    └── files/                  # Downloadable PDFs, lead sheets, Packet Tracer .pkt files
-        └── dark-eyes-lead.pdf
+└── assets/                     # Static media, shared scripts (pointer-look.js) and downloadable files
+    ├── images/                 # Photos (the pub hangs three of these at random)
+    └── files/
 ```
+
+Old homepage links still work: `/?tag=linocut`, `/?q=…`, `/#garden` and `/#workbench`
+open the chart, filtered where it makes sense.

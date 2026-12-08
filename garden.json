@@ -1,0 +1,171 @@
+{
+  "_readme": "The one list of notes, games and tools. The submarine (/), its chart, and the arcade (/games/) all read from this file. Add an entry here to plant a new note. topic: writing, craft, recipes, books, firearms, music, navy, game or tech. status: seedling, budding or evergreen. Anything tagged game shows up as an arcade cabinet.",
+  "now": {
+    "updated": "2026-11-30",
+    "text": "Settling back into technical instruction, carving two-color linocut blocks for winter cards, practicing folk tunes on the accordion, and organizing field notes into this garden."
+  },
+  "notes": [
+    {
+      "title": "What is a Digital Garden",
+      "href": "/notes/whatisdigitalgarden.html",
+      "topic": "writing",
+      "status": "seedling",
+      "date": "2026-11-15",
+      "excerpt": "A non-formal, digital biography in real time.",
+      "tags": [
+        "writing",
+        "notes"
+      ]
+    },
+    {
+      "title": "Simple Jig Registration for Two-Color Linocuts",
+      "href": "/notes/two-color-linocut-registration.html",
+      "topic": "craft",
+      "status": "budding",
+      "date": "2026-11-22",
+      "excerpt": "Notes on cutting a cardboard corner jig for aligning red and green oil-based inks on 3.5×5 cards.",
+      "tags": [
+        "craft",
+        "printmaking"
+      ]
+    },
+    {
+      "title": "Cast-Iron Bulgogi & Quick-Pickled Cabbage",
+      "href": "/notes/cast-iron-bulgogi-bowl.html",
+      "topic": "recipes",
+      "status": "evergreen",
+      "date": "2026-10-08",
+      "excerpt": "High-heat sear ratios, marinade measurements, and a 20-minute vinegar brine for weeknight bowls.",
+      "tags": [
+        "recipes",
+        "cast-iron"
+      ]
+    },
+    {
+      "title": "Narrative History Shelf & Commonplace Notes",
+      "href": "/notes/narrative-history-shelf.html",
+      "topic": "books",
+      "status": "seedling",
+      "date": "2026-11-10",
+      "excerpt": "Running takeaways from histories of irregular warfare, regional folklore, and 20th-century reporting.",
+      "tags": [
+        "books",
+        "history"
+      ]
+    },
+    {
+      "title": "PCC Optics & 25-Yard Zero Ballistic Notes",
+      "href": "/notes/range-notes-optics-zero.html",
+      "topic": "firearms",
+      "status": "budding",
+      "date": "2026-09-19",
+      "excerpt": "Holdover comparisons, dot height trade-offs, and maintenance checklists after range sessions.",
+      "tags": [
+        "firearms",
+        "gear"
+      ]
+    },
+    {
+      "title": "Accordion Folk Lead Sheets & Bass Patterns",
+      "href": "/notes/stradella-bass-folk-repertoire.html",
+      "topic": "music",
+      "status": "seedling",
+      "date": "2026-11-28",
+      "excerpt": "Simplified chord-and-melody lead sheets for French waltzes, Italian folk tunes, and sea shanties.",
+      "tags": [
+        "music",
+        "accordion"
+      ]
+    },
+    {
+      "title": "Submarine Game",
+      "href": "/tuswc/",
+      "topic": "navy",
+      "status": "seedling",
+      "date": "2026-11-28",
+      "excerpt": "Simplified submarine hunting game.",
+      "tags": [
+        "navy",
+        "game",
+        "code"
+      ]
+    },
+    {
+      "title": "Watchbill Maker",
+      "href": "/watchbill-maker/",
+      "topic": "navy",
+      "status": "seedling",
+      "date": "2026-12-08",
+      "excerpt": "Build a fair watchbill: underway watches, or monthly 24-hour duty and shift bills. Rotates mids and weekends, balances hours, enforces rest. Runs entirely in your browser.",
+      "tags": [
+        "navy",
+        "tool",
+        "code"
+      ]
+    },
+    {
+      "title": "Lemonade Game",
+      "href": "/games/lemonade.html",
+      "topic": "game",
+      "status": "seedling",
+      "date": "2026-11-28",
+      "excerpt": "3D lemonade stand tycoon. Tweak the recipe, read the weather, pick a location, and buy upgrades.",
+      "tags": [
+        "game",
+        "code"
+      ]
+    },
+    {
+      "title": "Starsector: Frontier",
+      "href": "/games/starsector-frontier.html",
+      "topic": "game",
+      "status": "seedling",
+      "date": "2026-12-07",
+      "excerpt": "Sci-fi tile-placement strategy. Chart hyperlanes, build orbital stations, and claim sectors of deep space.",
+      "tags": [
+        "game",
+        "code",
+        "strategy"
+      ]
+    },
+    {
+      "title": "Highland Coin Hunt",
+      "href": "/games/highland-coin-hunt.html",
+      "topic": "game",
+      "status": "seedling",
+      "date": "2026-12-07",
+      "excerpt": "Procedural low-poly platformer in WebGL2. Climb to the summit, grab the coins, and reroll the seed for a new course.",
+      "tags": [
+        "game",
+        "code",
+        "3d"
+      ]
+    },
+    {
+      "title": "Crown & Dragon Slots",
+      "href": "/games/crown-and-dragon-slots.html",
+      "topic": "game",
+      "status": "seedling",
+      "date": "2026-12-07",
+      "excerpt": "A medieval royal slot machine with a torchlit cabinet. Play money only.",
+      "tags": [
+        "game",
+        "code",
+        "arcade"
+      ]
+    },
+    {
+      "title": "Cozy Idle Village",
+      "href": "/games/cozy-idle-village.html",
+      "topic": "game",
+      "status": "seedling",
+      "date": "2026-12-07",
+      "excerpt": "3D idle prototype. Watch Oakridge Hollow grow as villagers farm, build, and defend the watchtower.",
+      "tags": [
+        "game",
+        "code",
+        "3d"
+      ]
+    }
+  ]
+}

@@ -216,8 +216,8 @@ function exitTexture() {
   const c = canvas(256, 96), g = c.getContext('2d');
   g.fillStyle = '#04120a'; g.fillRect(0, 0, 256, 96);
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `700 52px ${FONT}`; g.shadowColor = '#3dff9a'; g.shadowBlur = 20;
-  g.fillStyle = '#c8ffe0'; g.fillText('EXIT ▸', 128, 50);
+  g.font = `700 40px ${FONT}`; g.shadowColor = '#3dff9a'; g.shadowBlur = 20;
+  g.fillStyle = '#c8ffe0'; g.fillText('⚓ TO THE SUB', 128, 50);
   return texture(c);
 }
 
@@ -996,13 +996,15 @@ export function startArcade({ root, games, onExit }) {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sfx = new Sfx();
   const juke = new Jukebox(sfx);
+  // The door at the entrance leads back to the submarine hub room.
+  const toSub = () => { document.exitPointerLock?.(); location.href = '/?from=arcade'; };
 
   /* ---- HUD ---- */
   root.innerHTML = `
     <canvas class="arcade-canvas" aria-label="3D arcade. Each arcade machine is one of the games listed in card view."></canvas>
     <div class="arcade-hud">
       <div class="arcade-top">
-        <button type="button" class="arcade-btn" data-act="exit">&larr; Cards</button>
+        <button type="button" class="arcade-btn" data-act="exit">&#9875; To the sub</button>
         <span class="arcade-title">ARCADE MODE</span>
         <button type="button" class="arcade-btn" data-act="sound" aria-pressed="false">&#128263; Sound off</button>
       </div>
@@ -1015,7 +1017,7 @@ export function startArcade({ root, games, onExit }) {
         <button type="button" class="arcade-btn" data-act="music" aria-label="Stop the jukebox">&#9632;</button>
       </div>
       <div class="arcade-crosshair" hidden></div>
-      <div class="arcade-resume" hidden><b>Click to play</b><span>WASD to walk &middot; mouse to look &middot; Esc again to leave</span></div>
+      <div class="arcade-resume" hidden><b>Click to play</b><span>WASD to walk &middot; mouse to look &middot; the hatch by the entrance goes back to the sub</span></div>
       <div class="arcade-hint" hidden></div>
       <div class="arcade-panel" hidden role="dialog" aria-live="polite">
         <div class="arcade-panel-meta"></div>
@@ -1048,7 +1050,7 @@ export function startArcade({ root, games, onExit }) {
   try {
     renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !touchFirst, powerPreference: 'high-performance' });
   } catch (err) {
-    root.querySelector('.arcade-hud').insertAdjacentHTML('beforeend', '<p class="arcade-nogl">This browser could not start WebGL, so the arcade can\'t load. Card view still works.</p>');
+    root.querySelector('.arcade-hud').insertAdjacentHTML('beforeend', '<p class="arcade-nogl">This browser could not start WebGL, so the arcade can\'t load.</p>');
     on(root, 'click', e => { if (e.target.closest('[data-act="exit"]')) onExit(); });
     return () => { ac.abort(); root.innerHTML = ''; };
   }
@@ -1386,11 +1388,11 @@ export function startArcade({ root, games, onExit }) {
       else if (k === 'escape' || k === 'backspace') { e.preventDefault(); unfocus(); }
       return;
     }
-    if (k === 'escape') { if (!mouse.justUnlocked()) onExit(); return; }
+    if (k === 'escape') return; // Esc only frees the mouse; leave by the hatch or the To the sub button
     if ((k === 'e' || k === 'enter') && hovered) { e.preventDefault(); focus(hovered); return; }
     if ((k === 'e' || k === 'enter') && hoveredPizza) { e.preventDefault(); pickUpPizza(); return; }
     if ((k === 'e' || k === 'enter') && hoverKind === 'juke') { e.preventDefault(); useJukebox(); return; }
-    if ((k === 'e' || k === 'enter') && hoverKind === 'exit') { e.preventDefault(); onExit(); return; }
+    if ((k === 'e' || k === 'enter') && hoverKind === 'exit') { e.preventDefault(); toSub(); return; }
     if (k === 'n') { e.preventDefault(); if (juke.playing) juke.next(); else useJukebox(); return; }
     if ((k === 'e' || k === 'b') && pizzaState === 'held') { e.preventDefault(); bitePizza(); return; }
     if (k === 'q' && pizzaState === 'held') { e.preventDefault(); putBackPizza(); return; }
@@ -1493,7 +1495,7 @@ export function startArcade({ root, games, onExit }) {
     if (mode !== 'walk') return;
     const d = pick(x, y);
     if (d?.cab) focus(d.cab);
-    else if (d?.exit) onExit();
+    else if (d?.exit) toSub();
     else if (d?.jukebox) useJukebox();
     else if (d?.pizza && pizzaState === 'plate') {
       if (camera.position.distanceTo(platePos) < 3.2) pickUpPizza();
@@ -1706,7 +1708,7 @@ export function startArcade({ root, games, onExit }) {
         else if (kind === 'juke') hint.innerHTML = juke.playing
           ? `<b>Jukebox</b> &middot; ${verb} (or ${touchFirst ? 'Next' : 'N'}) for the next song`
           : `<b>Jukebox</b> &middot; ${verb} to play some synthwave`;
-        else if (kind === 'exit') hint.innerHTML = `<b>Exit</b> &middot; ${verb} to go back to the cards`;
+        else if (kind === 'exit') hint.innerHTML = `<b>Hatch to the submarine</b> &middot; ${verb} to go back to the hub`;
         if (kind) { hint.hidden = false; sfx.hover(); }
         else if (!next) hint.hidden = true;
       } else if (kind === 'cab') { hoverKind = 'cab'; hoveredPizza = false; }

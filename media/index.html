@@ -132,9 +132,9 @@
 <body>
   <div class="container">
     <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="/">&larr; Home</a> &nbsp;/&nbsp;
-      <a href="/#garden">/garden</a> &nbsp;&middot;&nbsp;
-      <a href="/games/">/games</a>
+      <a href="/?from=pub">&larr; Back to the submarine</a> &nbsp;&middot;&nbsp;
+      <a href="/games/">the arcade</a> &nbsp;&middot;&nbsp;
+      <a href="/now/">/now</a>
     </nav>
 
     <header class="site-header">
@@ -151,7 +151,7 @@
           <h2 id="pub-heading">The Squeezebox</h2>
           <p>A wee Irish pub you can walk around. There's a video playing on the stage, three photos from the garden on the booth wall (a different three most visits), a fire going, and an accordion on table two.</p>
           <button type="button" class="pub-enter" id="pub-enter">Walk in &rarr;</button>
-          <small>Computer: WASD to walk, mouse to look (click to grab the mouse, Esc to let go). Phone: left thumb walks, right thumb looks.</small>
+          <small>Computer: WASD to walk, mouse to look (click to grab the mouse, Esc to let go). Phone: left thumb walks, right thumb looks. The front door leads back to the submarine.</small>
         </div>
       </section>
 
@@ -171,7 +171,7 @@
 
     <footer class="site-footer">
       <span>Plain HTML &amp; CSS • Hosted on GitHub Pages</span>
-      <span><a href="/">home</a> • <a href="/now/">/now</a></span>
+      <span><a href="/">the sub</a> • <a href="/now/">/now</a></span>
     </footer>
   </div>
 
@@ -217,44 +217,33 @@
       }
     })();
 
-    /* Walk in / out. ?view=pub opens straight into the pub. */
+    /* The pub opens straight away. The page underneath (video link, photos)
+       is what screen readers and browsers without WebGL get. */
     (() => {
       const root = document.getElementById('pub-root');
+      const hasGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } })();
       let stop = null, opening = false;
+      const toSub = () => { location.href = '/?from=pub'; };
 
       async function openPub() {
-        if (stop || opening) return;
+        if (stop || opening || !hasGL) return;
         opening = true;
         root.hidden = false;
         document.body.classList.add('pub-open');
         root.innerHTML = '<p class="pub-loading">POURING A PINT&hellip;</p>';
         try {
           const { startPub } = await import('/media/pub.js');
-          if (!opening) return;
-          stop = startPub({ root, videoId, playlistId, onExit: () => setView(null) });
+          stop = startPub({ root, videoId, playlistId, onExit: toSub });
         } catch (err) {
           console.error('Pub failed to load:', err);
-          root.innerHTML = '<p class="pub-nogl">The pub couldn\'t open (' + (err.message || err) + '). <button type="button" class="pub-btn">Back</button></p>';
-          root.querySelector('button').onclick = () => setView(null);
+          root.innerHTML = ''; root.hidden = true;
+          document.body.classList.remove('pub-open');
         } finally {
           opening = false;
         }
       }
-      function closePub() {
-        opening = false;
-        if (stop) { stop(); stop = null; }
-        root.innerHTML = ''; root.hidden = true;
-        document.body.classList.remove('pub-open');
-      }
-      function setView(view, push = true) {
-        const url = new URL(location.href);
-        if (view === 'pub') url.searchParams.set('view', 'pub'); else url.searchParams.delete('view');
-        if (push && url.href !== location.href) history.pushState({ view }, '', url);
-        view === 'pub' ? openPub() : closePub();
-      }
-      document.getElementById('pub-enter').addEventListener('click', () => setView('pub'));
-      addEventListener('popstate', () => setView(new URLSearchParams(location.search).get('view'), false));
-      if (new URLSearchParams(location.search).get('view') === 'pub') openPub();
+      document.getElementById('pub-enter').addEventListener('click', openPub);
+      openPub();
     })();
   </script>
 </body>
