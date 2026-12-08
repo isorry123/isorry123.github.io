@@ -10,7 +10,8 @@
    faces the room from the back of the stage. Browsers only allow autoplay when
    muted, so it starts muted and the HUD has an unmute button.
 
-   Usage: startPub({ root, videoId, onExit }) -> returns a stop() function. */
+   Usage: startPub({ root, videoId, playlistId, onExit }) -> returns a stop() function.
+   With playlistId the stage plays the whole playlist in order and loops it. */
 
 import * as THREE from 'three';
 import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
@@ -309,7 +310,8 @@ function loadTexture(loader, src) {
 /* -------------------------------------------------------------------------
    The pub
    ------------------------------------------------------------------------- */
-export function startPub({ root, videoId, onExit }) {
+export function startPub({ root, videoId, playlistId, onExit }) {
+  const hasVideo = !!(videoId || playlistId);
   const ac = new AbortController();
   const on = (el, ev, fn, opt = {}) => el.addEventListener(ev, fn, { ...opt, signal: ac.signal });
   const touchFirst = matchMedia('(pointer: coarse)').matches;
@@ -325,13 +327,14 @@ export function startPub({ root, videoId, onExit }) {
         <button type="button" class="pub-btn" data-act="exit">&larr; Media</button>
         <span class="pub-title">THE SQUEEZEBOX</span>
         <span class="pub-top-right">
-          ${videoId ? `<button type="button" class="pub-btn" data-act="playpause" aria-label="Pause the stage video">&#10074;&#10074;</button>
+          ${hasVideo ? `<button type="button" class="pub-btn" data-act="playpause" aria-label="Pause the stage video">&#10074;&#10074;</button>
+          ${playlistId ? '<button type="button" class="pub-btn" data-act="next" aria-label="Next song">&#9197;</button>' : ''}
           <button type="button" class="pub-btn" data-act="mute" aria-pressed="false">&#128263; Unmute stage</button>` : ''}
         </span>
       </div>
       <div class="pub-help">${touchFirst
         ? 'Left thumb to walk &middot; right thumb to look &middot; tap things'
-        : 'WASD to walk &middot; mouse to look &middot; click or E to use &middot; M mutes the stage &middot; Esc frees the mouse'}</div>
+        : `WASD to walk &middot; mouse to look &middot; click or E to use &middot; M mutes the stage${playlistId ? ' &middot; N skips a song' : ''} &middot; Esc frees the mouse`}</div>
       <div class="pub-hint" hidden></div>
       <div class="pub-crosshair" hidden></div>
       <div class="pub-resume" hidden><b>Click to walk in</b><span>WASD to walk &middot; mouse to look &middot; Esc again to leave</span></div>
@@ -458,7 +461,7 @@ export function startPub({ root, videoId, onExit }) {
   addPlane(8, 0.3, M.curtain, 0, ROOM.h - 0.15, ROOM.minZ + 0.3);
   // Screen frame, and the screen itself.
   addBox(SCREEN.w + 0.16, SCREEN.h + 0.16, 0.06, M.black, 0, SCREEN.y, ROOM.minZ + 0.03);
-  const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN.w, SCREEN.h), videoId
+  const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN.w, SCREEN.h), hasVideo
     ? new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending, side: THREE.DoubleSide })
     : new THREE.MeshBasicMaterial({ map: placeholderScreenTexture() }));
   screenMesh.position.set(0, SCREEN.y, SCREEN.z);
@@ -693,16 +696,18 @@ export function startPub({ root, videoId, onExit }) {
 
   /* ---- The video: a real YouTube player in 3D, behind a hole in the canvas ---- */
   let iframe = null, ytState = { muted: true, playing: false }, lastVol = -1;
-  if (videoId) {
+  if (hasVideo) {
     const wrap = document.createElement('div');
     wrap.className = 'pub-video';
     wrap.style.width = '1280px'; wrap.style.height = '720px';
     iframe = document.createElement('iframe');
     const params = new URLSearchParams({
-      autoplay: 1, mute: 1, loop: 1, playlist: videoId, controls: 0, playsinline: 1,
+      autoplay: 1, mute: 1, loop: 1, controls: 0, playsinline: 1,
       enablejsapi: 1, rel: 0, modestbranding: 1, origin: location.origin,
     });
-    iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${params}`;
+    // A playlist plays in order and loops back to the start; a single video loops on itself.
+    if (playlistId) params.set('list', playlistId); else params.set('playlist', videoId);
+    iframe.src = `https://www.youtube-nocookie.com/embed/${playlistId ? 'videoseries' : encodeURIComponent(videoId)}?${params}`;
     iframe.title = 'Stage video';
     iframe.allow = 'autoplay; encrypted-media; picture-in-picture';
     iframe.style.cssText = 'width:1280px;height:720px;border:0;display:block;background:#000';
@@ -736,6 +741,11 @@ export function startPub({ root, videoId, onExit }) {
     if (ytState.muted) { cmd('unMute'); cmd('playVideo'); lastVol = -1; ytState.muted = false; flashHint('Stage sound on. It gets louder as you walk up to the stage'); }
     else { cmd('mute'); ytState.muted = true; }
     setVideoUi();
+  }
+  function nextSong() {
+    if (!iframe) return;
+    cmd('nextVideo'); ytState.playing = true; setVideoUi();
+    flashHint('&#9197; Next song');
   }
   function togglePlay() {
     if (!iframe) return;
@@ -805,6 +815,7 @@ export function startPub({ root, videoId, onExit }) {
     if (k === 'e' || k === 'enter') { e.preventDefault(); use(); return; }
     if (k === 'm') { toggleMute(); return; }
     if (k === 'p') { togglePlay(); return; }
+    if (k === 'n' && playlistId) { nextSong(); return; }
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) {
       keys.add(k); if (k.startsWith('arrow')) e.preventDefault();
     }
@@ -860,6 +871,7 @@ export function startPub({ root, videoId, onExit }) {
     if (act === 'exit') onExit();
     else if (act === 'mute') toggleMute();
     else if (act === 'playpause') togglePlay();
+    else if (act === 'next') nextSong();
     else if (act === 'closephoto') closePhoto();
   }, { signal: ac.signal });
   on(photoEl, 'click', e => { if (e.target === photoEl) closePhoto(); });
@@ -887,7 +899,7 @@ export function startPub({ root, videoId, onExit }) {
     if (!d) return '';
     if (d.photo) return `<b>Framed photo</b> &middot; ${verb} to look closer`;
     if (d.accordion) return `<b>Piano accordion</b> &middot; ${verb} to play a jig`;
-    if (d.screen) return videoId ? `<b>The stage</b> &middot; ${verb} to ${ytState.muted ? 'unmute' : 'mute'}` : '';
+    if (d.screen) return hasVideo ? `<b>The stage</b> &middot; ${verb} to ${ytState.muted ? 'unmute' : 'mute'}` : '';
     if (d.exit) return `<b>Front door</b> &middot; ${verb} to leave`;
     return '';
   }

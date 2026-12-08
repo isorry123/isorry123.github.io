@@ -174,12 +174,21 @@
   <div id="pub-root" hidden></div>
 
   <script>
-    /* The video on the stage. To change it, paste the new YouTube video id here
-       (the part after youtu.be/ or watch?v=). ?v=<id> in the URL overrides it. */
+    /* What plays on the stage. STAGE_PLAYLIST wins when it's set: the stage
+       plays the whole playlist in order and loops back to the start. To change
+       it, paste the id after "list=" in the playlist link. STAGE_VIDEO is a
+       single video (the part after youtu.be/ or watch?v=), used when there's
+       no playlist. ?list=<id> or ?v=<id> in the page URL overrides both. */
+    const STAGE_PLAYLIST = 'PLYerliu6wNII';
     const STAGE_VIDEO = 'jAxwE_UPEqo';
-    const videoId = new URLSearchParams(location.search).get('v') || STAGE_VIDEO;
+    const qs = new URLSearchParams(location.search);
+    const videoId = qs.get('v') || STAGE_VIDEO;
+    const playlistId = qs.get('v') ? '' : (qs.get('list') || STAGE_PLAYLIST);
 
-    document.getElementById('video-link').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(videoId);
+    document.getElementById('video-link').href = playlistId
+      ? 'https://www.youtube.com/playlist?list=' + encodeURIComponent(playlistId)
+      : 'https://www.youtube.com/watch?v=' + encodeURIComponent(videoId);
+    document.getElementById('video-link').querySelector('span').innerHTML = playlistId ? '&#9654; Playlist on YouTube' : '&#9654; Watch on YouTube';
     document.getElementById('video-thumb').src = 'https://i.ytimg.com/vi/' + encodeURIComponent(videoId) + '/hqdefault.jpg';
 
     /* Photo grid: everything in /assets/images (listed via GitHub, since Pages can't list folders). */
@@ -218,7 +227,7 @@
         try {
           const { startPub } = await import('/media/pub.js');
           if (!opening) return;
-          stop = startPub({ root, videoId, onExit: () => setView(null) });
+          stop = startPub({ root, videoId, playlistId, onExit: () => setView(null) });
         } catch (err) {
           console.error('Pub failed to load:', err);
           root.innerHTML = '<p class="pub-nogl">The pub couldn\'t open (' + (err.message || err) + '). <button type="button" class="pub-btn">Back</button></p>';
