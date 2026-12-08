@@ -11,7 +11,7 @@ export function createHud(inventory) {
     color: #eef3f8;
   `;
 
-  // Top-right skills & backpack toggle
+  // Top-right vitals, skills & backpack toggle
   const topRight = document.createElement('div');
   topRight.style.cssText = `
     position: absolute;
@@ -21,12 +21,22 @@ export function createHud(inventory) {
     flex-direction: column;
     gap: 8px;
     pointer-events: auto;
-    background: rgba(14, 19, 27, 0.76);
+    background: rgba(14, 19, 27, 0.78);
     backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 8px;
     padding: 10px 12px;
-    min-width: 190px;
+    min-width: 205px;
+  `;
+
+  const combatBox = document.createElement('div');
+  combatBox.style.cssText =
+    'padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.12);';
+  combatBox.innerHTML = `
+    <div>HP: <strong id="hp-val">30</strong> / <span id="hp-max">30</span> | Combat XP: <span id="cmb-xp">0</span></div>
+    <div id="target-row" style="display:none; color:#fca5a5; margin-top:2px;">
+      Target: <strong id="tgt-name"></strong> (<span id="tgt-hp"></span>)
+    </div>
   `;
 
   const skillsBox = document.createElement('div');
@@ -48,22 +58,14 @@ export function createHud(inventory) {
     font: inherit;
   `;
 
-  const combatBox = document.createElement('div');
-    combatBox.style.cssText = 'padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.12);';
-    combatBox.innerHTML = `
-      <div>HP: <strong id="hp-val">30</strong> / <span id="hp-max">30</span> | Combat XP: <span id="cmb-xp">0</span></div>
-      <div id="target-row" style="display:none; color:#fca5a5;">Target: <strong id="tgt-name"></strong> (<span id="tgt-hp"></span>)</div>
-    `;
-    topRight.insertBefore(combatBox, bagBtn);
-  
-  topRight.append(skillsBox, bagBtn);
+  topRight.append(combatBox, skillsBox, bagBtn);
 
   // Backpack panel (7x4 = 28 slots)
   const bagPanel = document.createElement('div');
   bagPanel.style.cssText = `
     position: absolute;
     right: 12px;
-    top: 112px;
+    top: 154px;
     width: 244px;
     display: grid;
     grid-template-columns: repeat(7, 1fr);
@@ -120,7 +122,7 @@ export function createHud(inventory) {
   }
   bagBtn.addEventListener('click', () => setBagOpen(!bagOpen));
 
-  // Center-bottom gathering bar
+  // Center-bottom gathering progress bar
   const gatherBarWrap = document.createElement('div');
   gatherBarWrap.style.cssText = `
     position: absolute;
@@ -153,7 +155,7 @@ export function createHud(inventory) {
   gatherTrack.appendChild(gatherFill);
   gatherBarWrap.append(gatherLabel, gatherTrack);
 
-  // Bottom-left action/chat log
+  // Bottom-left action/combat log
   const logBox = document.createElement('div');
   logBox.style.cssText = `
     position: absolute;
@@ -167,14 +169,21 @@ export function createHud(inventory) {
     gap: 3px;
     padding: 8px 10px;
     border-radius: 8px;
-    background: rgba(14, 19, 27, 0.76);
+    background: rgba(14, 19, 27, 0.78);
     backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     font-size: 12px;
   `;
 
   root.append(topRight, bagPanel, gatherBarWrap, logBox);
   document.body.appendChild(root);
+
+  const hpValEl = combatBox.querySelector('#hp-val');
+  const hpMaxEl = combatBox.querySelector('#hp-max');
+  const cmbXpEl = combatBox.querySelector('#cmb-xp');
+  const targetRowEl = combatBox.querySelector('#target-row');
+  const tgtNameEl = combatBox.querySelector('#tgt-name');
+  const tgtHpEl = combatBox.querySelector('#tgt-hp');
 
   const wcLvlEl = skillsBox.querySelector('#wc-lvl');
   const wcXpEl = skillsBox.querySelector('#wc-xp');
@@ -207,9 +216,24 @@ export function createHud(inventory) {
     }
   }
 
+  function updateCombat({ hp, maxHp, combatXp, target }) {
+    hpValEl.textContent = hp;
+    hpMaxEl.textContent = maxHp;
+    cmbXpEl.textContent = combatXp;
+
+    if (target) {
+      targetRowEl.style.display = 'block';
+      tgtNameEl.textContent = target.name;
+      tgtHpEl.textContent = `${target.hp}/${target.maxHp}`;
+    } else {
+      targetRowEl.style.display = 'none';
+    }
+  }
+
   return {
     pushLog,
     updateSkills,
+    updateCombat,
     toggleBag() {
       setBagOpen(!bagOpen);
     },
