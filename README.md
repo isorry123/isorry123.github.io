@@ -9,12 +9,13 @@ and the arcade cabinets (anything tagged `game`) all read from it.
 /
 ├── index.html                  # Front door: the submarine (sub.js) + the chart, a plain list of everything
 ├── sub.js                      # The submarine control room (three.js)
-├── garden.json                 # The one list of notes, games and tools, plus the /now blurb
+├── garden.json                 # The one list of notes, games and tools, plus /now (text + the book's items)
 ├── style.css                   # Shared stylesheet
 ├── template.html               # Blank boilerplate for creating new pages fast
 ├── hub/index.html              # Old /hub/ link: redirects to /
 ├── now/
-│   └── index.html              # /now/: what I'm up to (top of the sub's ladder)
+│   ├── index.html              # /now/: what I'm up to (top of the sub's ladder)
+│   └── island.js               # The desert island: dock, sub, beach, and a book with the /now words
 ├── games/                      # /games/: walkable 3D arcade (arcade.js), one cabinet per game in garden.json
 │   ├── index.html
 │   └── lemonade.html ...       # One self-contained .html per game

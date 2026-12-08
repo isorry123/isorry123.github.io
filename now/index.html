@@ -2,233 +2,278 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Note Title — Field Notes &amp; Workbench</title>
-  <meta name="description" content="One-sentence summary of this note for search engines and AI indexers." />
-
-  <!-- Machine-readable article metadata -->
-  <script type="application/ld+json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>/now — Field Notes &amp; Workbench</title>
+  <meta name="description" content="What Spencer is doing now: at a crossroads between network engineering and a return to active duty, with accordion, video games, dog walks and building this site with AI. Read it in a book on a desert island." />
+  <!-- three.js for the island; only downloaded when you climb topside -->
+  <script type="importmap">
   {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    "headline": "Note Title",
-    "description": "One-sentence summary of this note.",
-    "datePublished": "2026-11-30",
-    "dateModified": "2026-11-30",
-    "keywords": ["topic", "subtopic"]
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
   }
   </script>
-
   <link rel="stylesheet" href="/style.css" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪗</text></svg>" />
-
-  <!-- Subpage-specific layout polish (uses your existing CSS variables) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏝️</text></svg>" />
   <style>
-    .breadcrumb {
-      font-family: var(--font-mono);
-      font-size: 0.82rem;
-      margin-bottom: 1rem;
-      color: var(--text-muted);
+    .breadcrumb { font-family: var(--font-mono); font-size: 0.82rem; margin-bottom: 1rem; color: var(--text-muted); }
+    .breadcrumb a { text-decoration: none; }
+
+    /* ---- Ladder card on the page ---- */
+    .isl-door {
+      display: grid; grid-template-columns: auto 1fr; gap: 1.25rem; align-items: center;
+      background: linear-gradient(135deg, rgba(20, 90, 110, 0.75), rgba(14, 12, 22, 0.9));
+      border: 1px solid #f3dfae; box-shadow: 0 0 18px rgba(243, 223, 174, 0.2);
+      border-radius: var(--radius-md); padding: 1.25rem 1.4rem; margin-bottom: 2rem;
+    }
+    .isl-door .emoji { font-size: 3rem; line-height: 1; }
+    .isl-door h2 { margin: 0 0 0.3rem; font-family: Georgia, serif; letter-spacing: 0.08em; color: #ffe6a8; }
+    .isl-door p { margin: 0 0 0.9rem; }
+    .isl-enter {
+      font: inherit; font-family: var(--font-mono); font-size: 1rem; font-weight: 700;
+      color: #08343d; background: #ffe6a8; border: 1px solid #ffe6a8;
+      border-radius: var(--radius-md); padding: 0.65rem 1.1rem; cursor: pointer;
+    }
+    .isl-enter:hover { box-shadow: 0 0 14px rgba(255, 230, 168, 0.6); }
+    .isl-door small { display: block; margin-top: 0.6rem; color: var(--text-muted); font-family: var(--font-mono); font-size: 0.78rem; }
+    @media (max-width: 520px) { .isl-door { grid-template-columns: 1fr; } }
+
+    /* ---- The plain /now (what screen readers and no-WebGL browsers get) ---- */
+    article.now-body {
+      background: var(--bg-card); border: 1px solid var(--border-hairline); border-top: 4px solid var(--green-deep);
+      border-radius: var(--radius-md); padding: clamp(1.5rem, 4vw, 2.5rem); margin-bottom: 2.5rem;
+    }
+    .now-body .now-date { font-family: var(--font-mono); font-size: 0.82rem; color: var(--text-muted); }
+    .now-body .now-sig { font-style: italic; color: var(--text-muted); }
+    .now-body ul { padding-left: 1.2rem; }
+    .now-body li { margin-bottom: 0.5rem; }
+
+    /* ---- The island (full screen) ---- */
+    body.isl-open { overflow: hidden; }
+    /* Topside is daylight: no CRT scanlines or grain over the island. */
+    body.isl-open::before, body.isl-open::after { display: none; }
+    #isl-root {
+      position: fixed; inset: 0; z-index: 50; background: #cfeaf2;
+      touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    }
+    #isl-root[hidden] { display: none; }
+    .isl-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+    .isl-hud { position: absolute; inset: 0; pointer-events: none; font-family: var(--font-mono); color: #fffaf0; }
+    .isl-hud > * { pointer-events: auto; }
+    .isl-hud .isl-help, .isl-hud .isl-hint, .isl-hud .isl-crosshair, .isl-hud .isl-resume, .isl-hud .isl-stick { pointer-events: none; }
+    .isl-top {
+      position: absolute;
+      top: max(0.75rem, env(safe-area-inset-top)); left: max(0.75rem, env(safe-area-inset-left)); right: max(0.75rem, env(safe-area-inset-right));
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; pointer-events: none;
+    }
+    .isl-top > * { pointer-events: auto; }
+    .isl-top-right { display: flex; gap: 0.4rem; }
+    .isl-title { font-family: Georgia, serif; font-weight: 700; letter-spacing: 0.25em; color: #fff; text-shadow: 0 1px 6px rgba(0, 60, 80, 0.6); font-size: 0.9rem; }
+    .isl-btn {
+      background: rgba(8, 52, 61, 0.62); color: #fff4d6; border: 1px solid rgba(255, 230, 168, 0.7);
+      border-radius: var(--radius-md); padding: 0.55rem 0.85rem; font: inherit; font-size: 0.88rem; cursor: pointer;
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    }
+    .isl-btn kbd {
+      font-family: var(--font-mono); font-size: 0.72rem; padding: 0.05rem 0.35rem; margin-left: 0.25rem;
+      border: 1px solid currentColor; border-radius: 3px; opacity: 0.8; background: transparent;
+    }
+    .isl-btn:hover { border-color: #fff4d6; box-shadow: 0 0 12px rgba(255, 230, 168, 0.5); }
+    .isl-btn[aria-pressed="true"] { color: #b8f0c4; border-color: #b8f0c4; }
+    .isl-help, .isl-hint {
+      position: absolute; left: 50%; transform: translateX(-50%);
+      bottom: max(1.25rem, env(safe-area-inset-bottom));
+      background: rgba(8, 52, 61, 0.72); border: 1px solid rgba(255, 230, 168, 0.45);
+      padding: 0.5rem 0.9rem; border-radius: var(--radius-md); font-size: 0.85rem;
+      width: max-content; max-width: calc(100vw - 2rem); text-align: center; transition: opacity 0.8s ease;
+    }
+    .isl-help.fade { opacity: 0; }
+    .isl-hint { bottom: max(4rem, calc(env(safe-area-inset-bottom) + 3rem)); color: #ffe6a8; border-color: #ffe6a8; }
+    .isl-hint b { color: #fff; font-weight: 400; }
+    .isl-hint[hidden], .isl-crosshair[hidden], .isl-resume[hidden], .isl-book[hidden], .isl-stick[hidden] { display: none; }
+    .isl-crosshair {
+      position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.5);
+    }
+    .isl-resume {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      display: grid; gap: 0.35rem; text-align: center; padding: 0.9rem 1.3rem;
+      background: rgba(8, 52, 61, 0.72); border: 1px solid #ffe6a8; border-radius: var(--radius-md);
+    }
+    .isl-resume b { font-family: Georgia, serif; font-size: 1.15rem; letter-spacing: 0.15em; text-transform: uppercase; color: #ffe6a8; }
+    .isl-resume span { font-size: 0.8rem; color: #e6f3f5; }
+    .isl-stick {
+      position: absolute; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.6); background: radial-gradient(circle, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04));
+    }
+    .isl-knob {
+      position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; border-radius: 50%;
+      background: rgba(255, 244, 214, 0.7); box-shadow: 0 0 10px rgba(255, 255, 255, 0.5); transform: translate(-50%, -50%);
+    }
+    .isl-loading, .isl-nogl {
+      position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 2rem; text-align: center;
+      font-family: Georgia, serif; color: #08343d; letter-spacing: 0.15em;
     }
 
-    .breadcrumb a {
-      text-decoration: none;
+    /* ---- The book ---- */
+    .isl-book {
+      position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1rem;
+      background: rgba(6, 30, 36, 0.6); padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+      overflow-y: auto; user-select: text; -webkit-user-select: text; touch-action: pan-y;
     }
-
-    article.note-body {
-      background: var(--bg-card);
-      border: 1px solid var(--border-hairline);
-      border-top: 4px solid var(--green-deep);
-      border-radius: var(--radius-md);
-      padding: clamp(1.5rem, 4vw, 2.5rem);
-      margin-bottom: 2.5rem;
+    .isl-book-spread {
+      position: relative; display: grid; grid-template-columns: 1fr 1fr;
+      width: min(52rem, 92vw); perspective: 2200px;
+      filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.45));
     }
-
-    .note-header {
-      border-bottom: 1px solid var(--border-hairline);
-      padding-bottom: 1.25rem;
-      margin-bottom: 1.75rem;
+    .isl-page {
+      background: linear-gradient(90deg, #efe3c4, #f8f0dc 12%, #f8f0dc 88%, #ecdfbd);
+      color: #3a2a18; font-family: Georgia, "Times New Roman", serif; line-height: 1.55;
+      padding: clamp(1.25rem, 3.5vw, 2.4rem); min-height: min(30rem, 70vh);
+      border: 1px solid #c9b48a;
     }
-
-    .note-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.75rem;
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-bottom: 0.75rem;
+    .isl-page-left { border-radius: 6px 0 0 6px; box-shadow: inset -14px 0 18px -14px rgba(80, 50, 20, 0.45); }
+    .isl-page-right { border-radius: 0 6px 6px 0; box-shadow: inset 14px 0 18px -14px rgba(80, 50, 20, 0.45); display: flex; flex-direction: column; }
+    .isl-page h2 { font-family: Georgia, serif; color: #2f5a3f; font-size: clamp(1.8rem, 4vw, 2.6rem); margin: 0 0 0.25rem; letter-spacing: 0.04em; text-shadow: none; text-transform: none; border: 0; padding: 0; }
+    .isl-page h2::after { display: none; }
+    .isl-page a { color: #2f5a3f; }
+    .isl-kicker { font-variant: small-caps; letter-spacing: 0.12em; color: #8a6a3a; margin: 0; }
+    .isl-date { font-style: italic; color: #8a6a3a; margin: 0 0 1.2rem; font-size: 0.92rem; }
+    .isl-letter p { font-size: 1.02rem; margin: 0 0 0.9rem; }
+    .isl-about { font-size: 0.88rem; color: #6a5434; margin: 0; }
+    .isl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+    .isl-list li { display: grid; gap: 0.15rem; padding-bottom: 0.9rem; border-bottom: 1px dashed #cbb68a; }
+    .isl-list b { font-variant: small-caps; letter-spacing: 0.1em; color: #2f5a3f; font-weight: 700; }
+    .isl-sig { margin-top: auto; padding-top: 0.5rem; text-align: right; font-style: italic; color: #8a6a3a; }
+    .isl-page-right .isl-about { margin-top: 0.8rem; text-align: right; }
+    .isl-cover {
+      position: absolute; top: 0; bottom: 0; left: 50%; width: 50%;
+      transform-origin: left center; transform: rotateY(0deg); backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      background: radial-gradient(circle at 30% 20%, #3b6e4d, #244a33);
+      border: 1px solid #1a3524; border-radius: 0 6px 6px 0;
+      display: grid; place-content: center; text-align: center; gap: 0.8rem; color: #e9c76a;
+      box-shadow: inset 0 0 0 10px #244a33, inset 0 0 0 12px #d9b45a;
+      transition: transform 0.9s cubic-bezier(0.3, 0.1, 0.2, 1);
+      z-index: 2;
     }
-
-    .note-summary {
-      font-family: var(--font-serif);
-      font-size: 1.12rem;
-      color: var(--text-muted);
-      margin: 0.75rem 0 0;
-    }
-
-    .note-content h2 {
-      margin-top: 2rem;
-    }
-
-    .note-content ul,
-    .note-content ol {
-      padding-left: 1.35rem;
-    }
-
-    .note-content li {
-      margin-bottom: 0.45rem;
-    }
-
-    .note-content pre,
-    .note-content code {
-      font-family: var(--font-mono);
-      background: var(--bg-subtle);
-      border-radius: var(--radius-sm);
-    }
-
-    .note-content code {
-      padding: 0.15rem 0.35rem;
-      font-size: 0.88em;
-    }
-
-    .note-content pre {
-      padding: 1rem;
-      overflow-x: auto;
-      border: 1px solid var(--border-hairline);
-    }
-
-    .note-content pre code {
-      padding: 0;
-      background: none;
-    }
-
-    .note-content blockquote {
-      margin: 1.5rem 0;
-      padding: 0.75rem 1.25rem;
-      border-left: 3px solid var(--green-mid);
-      background: var(--green-wash);
-      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-    }
-
-    .note-tags {
-      margin-top: 2.5rem;
-      padding-top: 1.25rem;
-      border-top: 1px dashed var(--border-hairline);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      align-items: center;
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-    }
-
-    .note-tags a {
-      background: var(--bg-subtle);
-      color: var(--green-deep);
-      text-decoration: none;
-      padding: 0.25rem 0.65rem;
-      border-radius: 999px;
-      border: 1px solid var(--border-hairline);
-    }
-
-    .note-tags a:hover {
-      background: var(--green-wash);
-      border-color: var(--green-sage);
+    .isl-cover span { font-family: Georgia, serif; font-weight: 700; font-size: clamp(2rem, 5vw, 3rem); letter-spacing: 0.12em; line-height: 1.1; }
+    .isl-cover small { font-family: Georgia, serif; font-style: italic; }
+    .isl-book.open .isl-cover { transform: rotateY(-180deg); }
+    .isl-page-left { opacity: 0; transition: opacity 0.3s ease 0.45s; }
+    .isl-book.open .isl-page-left { opacity: 1; }
+    @media (prefers-reduced-motion: reduce) { .isl-cover, .isl-page-left { transition: none; } }
+    /* On a phone the pages stack, and the cover lifts up off the top. */
+    @media (max-width: 640px) {
+      .isl-book { place-content: start center; }
+      .isl-book-spread { grid-template-columns: 1fr; perspective: 1600px; }
+      .isl-page { min-height: 0; }
+      .isl-page-left { border-radius: 6px 6px 0 0; box-shadow: inset 0 -14px 18px -14px rgba(80, 50, 20, 0.45); }
+      .isl-page-right { border-radius: 0 0 6px 6px; box-shadow: inset 0 14px 18px -14px rgba(80, 50, 20, 0.45); }
+      .isl-cover { left: 0; width: 100%; transform-origin: center top; border-radius: 6px; }
+      .isl-book.open .isl-cover { transform: rotateX(100deg); opacity: 0; transition: transform 0.8s ease, opacity 0.2s ease 0.55s; }
+      .isl-title { display: none; }
+      .isl-btn { padding: 0.5rem 0.65rem; font-size: 0.8rem; }
     }
   </style>
 </head>
 <body>
-
   <div class="container">
-    <!-- Top Navigation Bar (Notice leading slashes on /#garden and /#workbench) -->
     <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="/">&larr; Home</a> &nbsp;/&nbsp;
-      <a href="/now/">/now</a> &nbsp;&middot;&nbsp;
-      <a href="/#garden">/garden</a> &nbsp;&middot;&nbsp;
-      <a href="/#workbench">/media</a>
+      <a href="/?from=now">&larr; Back to the submarine</a> &nbsp;&middot;&nbsp;
+      <a href="/games/">the arcade</a> &nbsp;&middot;&nbsp;
+      <a href="/media/">the pub</a>
     </nav>
 
+    <header class="site-header">
+      <h1>/now</h1>
+      <p class="site-tagline">What I'm up to at the moment. Up the ladder from the sub there's an island, and it's written in a book on the beach.</p>
+    </header>
+
     <main>
-      <article class="note-body">
-        <!-- ================================================================
-             1. TITLE & SUMMARY HEADER
-             ================================================================ -->
-        <header class="note-header">
-          <div class="note-meta">
-            <!-- Growth stage: Seedling | Budding | Evergreen -->
-            <span class="stage-badge">Seedling</span>
-            <span>Planted: <time datetime="2026-11-30">Nov 30, 2026</time></span>
-            <span>&middot;</span>
-            <span>Tended: <time datetime="2026-11-30">Nov 30, 2026</time></span>
-          </div>
-
-          <h1>Note Title Goes Here</h1>
-
-          <p class="note-summary">
-            A clear, two-sentence summary explaining what this note is about, what problem it solves, or why you wrote it.
-          </p>
-        </header>
-
-        <!-- ================================================================
-             2. BODY CONTENT
-             ================================================================ -->
-        <div class="note-content">
-          <p>
-            Start writing your main content here. Keep paragraphs concise and scannable so both future-you and visitors can pick up the thread immediately.
-          </p>
-
-          <h2>Section Heading</h2>
-          <p>
-            Add steps, observations, ingredients, or technical notes below:
-          </p>
-          <ul>
-            <li><strong>First point:</strong> Details or measurements go here.</li>
-            <li><strong>Second point:</strong> Another useful takeaway.</li>
-          </ul>
-
-          <blockquote>
-            Optional callout box for a key rule of thumb, quote, or warning.
-          </blockquote>
-
-          <!-- Optional Embedded Image -->
-          <!--
-          <figure class="print-frame" style="margin: 1.5rem 0;">
-            <img src="/assets/images/your-image.jpg" alt="Descriptive alt text" />
-            <figcaption>Caption describing the photo, diagram, or print.</figcaption>
-          </figure>
-          -->
-
-          <!-- Optional YouTube Embed -->
-          <!--
-          <div class="video-embed" style="margin: 1.5rem 0;">
-            <iframe
-              src="https://www.youtube-nocookie.com/embed/VIDEO_ID"
-              title="YouTube video player"
-              loading="lazy"
-              allowfullscreen>
-            </iframe>
-          </div>
-          -->
+      <section class="isl-door" aria-labelledby="isl-heading">
+        <div class="emoji" aria-hidden="true">&#127965;&#65039;</div>
+        <div>
+          <h2 id="isl-heading">Topside</h2>
+          <p>The sub is tied up at a little island. Walk down the gangplank and along the dock, and there's a beach chair under a striped umbrella, a thatched hut, and a book on the table.</p>
+          <button type="button" class="isl-enter" id="isl-enter">Climb up &rarr;</button>
+          <small>Computer: WASD to walk, mouse to look (click to grab the mouse, Esc to let go). Phone: left thumb walks, right thumb looks. The deck hatch goes back down to the sub.</small>
         </div>
+      </section>
 
-        <!-- ================================================================
-             3. CLICKABLE TAGS (Jump back to homepage filtered by tag)
-             ================================================================ -->
-        <footer class="note-tags" aria-label="Note tags">
-          <span>Tags:</span>
-          <a href="/?tag=tech">#tech</a>
-          <a href="/?tag=networking">#networking</a>
-        </footer>
+      <!-- The words in the book come from "now" in /garden.json, the same place
+           the sub's chart reads them. The text below is what shows if that file
+           can't be read; edit garden.json to change /now. -->
+      <article class="now-body" aria-labelledby="now-heading">
+        <h2 id="now-heading">The Now</h2>
+        <p class="now-date" id="now-date">Updated <time datetime="2026-12-08">December 8, 2026</time></p>
+        <div id="now-letter">
+          <p>Hello, thank you for finding this book. I am at a crossroads in my life. My corporate job as a network engineer is coming to an end, and I hope to return to active duty as an information technology engineer.</p>
+          <p>I spend most of my days playing accordion, playing video games, walking my dog, taking my wife out on dates, and most recently - using AI to create this website.</p>
+          <p>This website is a ‘mind garden’ which is an unstructured blog. But I’ve taken that mind garden and reimagined it.</p>
+          <p>I think what I am building here is what the internet may return to - fully interactive websites built custom by anyone with a vision.</p>
+          <p>So enjoy your stay, and please click around if you haven’t checked out the ship.</p>
+        </div>
+        <p class="now-sig">&mdash; Spencer</p>
+        <p><small>A <a href="https://nownownow.com/about">/now page</a> is what I'd tell a friend I hadn't seen in a year.</small></p>
       </article>
     </main>
 
     <footer class="site-footer">
-      <a href="/">&larr; Back to Digital Garden</a>
-      <span><a href="/now/">/now</a></span>
+      <span>Plain HTML &amp; CSS • Hosted on GitHub Pages</span>
+      <span><a href="/?from=now">the sub</a> • <a href="/media/">the pub</a></span>
     </footer>
   </div>
 
+  <div id="isl-root" hidden></div>
+
+  <script type="module">
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+    /* What's in the book: "now" from garden.json, falling back to the page text. */
+    let now = {
+      updated: document.querySelector('#now-date time').getAttribute('datetime'),
+      letter: [...document.querySelectorAll('#now-letter p')].map(p => p.textContent.trim()),
+      items: [],
+    };
+    try {
+      const res = await fetch('/garden.json', { cache: 'no-cache' });
+      if (res.ok) {
+        const g = await res.json();
+        if (g.now?.text || g.now?.letter) now = { ...g.now, letter: Array.isArray(g.now.letter) ? g.now.letter : [g.now.text], items: Array.isArray(g.now.items) ? g.now.items : [] };
+      }
+    } catch (err) { /* keep the page text */ }
+    const d = now.updated ? new Date(now.updated + 'T12:00:00') : null;
+    document.getElementById('now-date').innerHTML = d ? `Updated <time datetime="${esc(now.updated)}">${d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</time>` : '';
+    document.getElementById('now-letter').innerHTML = now.letter.map(p => `<p>${esc(p)}</p>`).join('')
+      + (now.items.length ? `<ul>${now.items.map(i => `<li><strong>${esc(i.label)}:</strong> ${esc(i.text)}</li>`).join('')}</ul>` : '');
+
+    /* The island opens straight away. The page underneath is what screen
+       readers and browsers without WebGL get. */
+    const root = document.getElementById('isl-root');
+    const hasGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } })();
+    let stop = null, opening = false;
+    const toSub = () => { location.href = '/?from=now'; };
+
+    async function openIsland() {
+      if (stop || opening || !hasGL) return;
+      opening = true;
+      root.hidden = false;
+      document.body.classList.add('isl-open');
+      root.innerHTML = '<p class="isl-loading">CLIMBING TOPSIDE&hellip;</p>';
+      try {
+        const { startIsland } = await import('/now/island.js');
+        stop = startIsland({ root, now, onExit: toSub });
+      } catch (err) {
+        console.error('The island failed to load:', err);
+        root.innerHTML = ''; root.hidden = true;
+        document.body.classList.remove('isl-open');
+      } finally {
+        opening = false;
+      }
+    }
+    document.getElementById('isl-enter').addEventListener('click', openIsland);
+    openIsland();
+  </script>
 </body>
 </html>

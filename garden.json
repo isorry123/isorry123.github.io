@@ -1,8 +1,15 @@
 {
-  "_readme": "The one list of notes, games and tools. The submarine (/), its chart, and the arcade (/games/) all read from this file. Add an entry here to plant a new note. topic: writing, craft, recipes, books, firearms, music, navy, game or tech. status: seedling, budding or evergreen. Anything tagged game shows up as an arcade cabinet.",
+  "_readme": "The one list of notes, games and tools. The submarine (/), its chart, the arcade (/games/) and the island's book (/now/) all read from this file. now.text is the one-line summary; now.letter is what the book on the island says, one paragraph per entry. Add an entry here to plant a new note. topic: writing, craft, recipes, books, firearms, music, navy, game or tech. status: seedling, budding or evergreen. Anything tagged game shows up as an arcade cabinet.",
   "now": {
-    "updated": "2026-11-30",
-    "text": "Settling back into technical instruction, carving two-color linocut blocks for winter cards, practicing folk tunes on the accordion, and organizing field notes into this garden."
+    "updated": "2026-12-08",
+    "text": "At a crossroads: my corporate network engineering job is ending, and I hope to return to active duty as an IT engineer. Meanwhile: accordion, video games, walking the dog, dates with my wife, and building this site with AI.",
+    "letter": [
+      "Hello, thank you for finding this book. I am at a crossroads in my life. My corporate job as a network engineer is coming to an end, and I hope to return to active duty as an information technology engineer.",
+      "I spend most of my days playing accordion, playing video games, walking my dog, taking my wife out on dates, and most recently - using AI to create this website.",
+      "This website is a ‘mind garden’ which is an unstructured blog. But I’ve taken that mind garden and reimagined it.",
+      "I think what I am building here is what the internet may return to - fully interactive websites built custom by anyone with a vision.",
+      "So enjoy your stay, and please click around if you haven’t checked out the ship."
+    ]
   },
   "notes": [
     {
