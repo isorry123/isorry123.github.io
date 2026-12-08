@@ -28,7 +28,7 @@ function renderRoster() {
           })
           .join('');
         return `<tr>
-          <td><input class="cell-input" data-field="name" data-id="${person.id}" value="${escapeHtml(person.name)}" /></td>
+          <td class="col-name"><input class="cell-input cell-input--name" data-field="name" data-id="${person.id}" value="${escapeHtml(person.name)}" /></td>
           <td><input class="cell-input cell-input--narrow" data-field="rank" data-id="${person.id}" value="${escapeHtml(person.rank || '')}" /></td>
           <td>
             <select class="status-select status-${person.status}" data-field="status" data-id="${person.id}">
@@ -48,7 +48,7 @@ function renderRoster() {
 
     wrap.innerHTML = `<table class="data-table">
       <thead><tr>
-        <th>Name</th><th>Rank / Rate</th><th>Status</th>${stationHeaders}<th>Leave / can't stand</th><th></th>
+        <th class="col-name">Name</th><th>Rank / Rate</th><th>Status</th>${stationHeaders}<th>Leave / can't stand</th><th></th>
       </tr></thead>
       <tbody>${rows}</tbody>
     </table>`;

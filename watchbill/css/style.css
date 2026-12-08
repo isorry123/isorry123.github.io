@@ -339,7 +339,11 @@ h3 { margin: 0 0 6px; }
   color-scheme: dark;
 }
 .qual-select, .status-select { min-width: 130px; cursor: pointer; }
-.cell-input--narrow { max-width: 110px; }
+.cell-input--narrow { max-width: 110px; min-width: 80px; }
+.cell-input--name { min-width: 150px; }
+/* Keep names visible while scrolling across many stations */
+#rosterTableWrap .col-name { position: sticky; left: 0; z-index: 1; background: var(--bg-panel); box-shadow: 1px 0 0 var(--border-grid); }
+#rosterTableWrap th.col-name { background: #08111b; z-index: 2; }
 .cell-input--time { max-width: 120px; }
 .cell-input:hover, .qual-select:hover, .status-select:hover,
 .cell-input:focus, .qual-select:focus, .status-select:focus {
