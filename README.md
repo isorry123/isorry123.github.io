@@ -8,6 +8,9 @@
 ├── games/                      # Playable browser games (one self-contained .html each)
 │   ├── index.html              # /games/ hub, pulls game cards from the homepage garden
 │   └── lemonade.html
+├── media/                      # /media/: walkable 3D Irish pub (pub.js), video on the stage, photos from assets/images
+│   ├── index.html              # Change the stage video with STAGE_VIDEO near the bottom
+│   └── pub.js
 ├── notes/                      # Essays, tech guides, music, gear, craft notes
 │   ├── vlsm-visual-guide.html
 │   ├── linocut-jig.html

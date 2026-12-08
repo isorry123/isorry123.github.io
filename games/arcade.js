@@ -13,6 +13,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { pointerLook } from '/assets/pointer-look.js';
 
 const NEON = ['#3df2ff', '#ff3ec8', '#e8ff3a', '#9b6bff', '#ff8a3d', '#3dff9a'];
 const EYE = 1.6;
@@ -709,7 +710,9 @@ export function startArcade({ root, games, onExit }) {
       </div>
       <div class="arcade-help">${touchFirst
         ? 'Left thumb to walk &middot; right thumb to look &middot; tap a machine'
-        : 'WASD or arrows to walk &middot; drag to look &middot; click a machine or press E'}<br><small>Hungry? There's pizza at the back.</small></div>
+        : 'WASD to walk &middot; mouse to look &middot; click a machine or press E &middot; Esc frees the mouse'}<br><small>Hungry? There's pizza at the back.</small></div>
+      <div class="arcade-crosshair" hidden></div>
+      <div class="arcade-resume" hidden><b>Click to play</b><span>WASD to walk &middot; mouse to look &middot; Esc again to leave</span></div>
       <div class="arcade-hint" hidden></div>
       <div class="arcade-panel" hidden role="dialog" aria-live="polite">
         <div class="arcade-panel-meta"></div>
@@ -731,6 +734,7 @@ export function startArcade({ root, games, onExit }) {
   const cv = $('.arcade-canvas'), hint = $('.arcade-hint'), panel = $('.arcade-panel'), help = $('.arcade-help');
   const holdEl = $('.arcade-hold');
   const stickEl = $('.arcade-stick'), knob = $('.arcade-knob'), soundBtn = $('[data-act="sound"]');
+  const crosshair = $('.arcade-crosshair'), resumeEl = $('.arcade-resume');
   // Plain links for screen readers and keyboard users who skip the 3D part.
   $('.arcade-sr-list').innerHTML = games.map(gm => `<li><a href="${gm.href}">${escapeHtml(gm.title)}</a></li>`).join('');
   setTimeout(() => help.classList.add('fade'), 6000);
@@ -1066,7 +1070,7 @@ export function startArcade({ root, games, onExit }) {
       else if (k === 'escape' || k === 'backspace') { e.preventDefault(); unfocus(); }
       return;
     }
-    if (k === 'escape') { onExit(); return; }
+    if (k === 'escape') { if (!mouse.justUnlocked()) onExit(); return; }
     if ((k === 'e' || k === 'enter') && hovered) { e.preventDefault(); focus(hovered); return; }
     if ((k === 'e' || k === 'enter') && hoveredPizza) { e.preventDefault(); pickUpPizza(); return; }
     if ((k === 'e' || k === 'b') && pizzaState === 'held') { e.preventDefault(); bitePizza(); return; }
@@ -1082,7 +1086,35 @@ export function startArcade({ root, games, onExit }) {
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
 
+  /* Mouse: pointer lock. The first click grabs the mouse; after that the mouse
+     turns your head and a click acts on whatever is under the crosshair. */
+  const MOUSE_SENS = 0.0022;
+  const mouse = pointerLook({
+    el: cv, signal: ac.signal,
+    onLook(dx, dy) {
+      if (mode !== 'walk' || tween) return;
+      player.yaw -= dx * MOUSE_SENS;
+      player.pitch = THREE.MathUtils.clamp(player.pitch - dy * MOUSE_SENS, -0.9, 0.7);
+    },
+    onClick() {
+      const r = cv.getBoundingClientRect();
+      tap(r.left + r.width / 2, r.top + r.height / 2);
+    },
+    onChange(locked) {
+      if (!locked) keys.clear();
+      if (locked) help.classList.add('fade');
+      syncLockUi();
+    },
+  });
+  function syncLockUi() {
+    const walking = mode === 'walk' && !tween;
+    crosshair.hidden = !(mouse.locked && walking);
+    resumeEl.hidden = !(mouse.supported && !mouse.locked && walking);
+  }
+  syncLockUi();
+
   on(cv, 'pointerdown', e => {
+    if (e.pointerType === 'mouse' && mouse.supported) return; // handled by pointer lock
     cv.setPointerCapture(e.pointerId);
     const isTouch = e.pointerType === 'touch';
     const kind = isTouch && e.clientX < root.clientWidth * 0.45 && mode === 'walk' ? 'stick' : 'look';
@@ -1218,6 +1250,7 @@ export function startArcade({ root, games, onExit }) {
     holdEl.hidden = true;
     if (hovered) { hovered.marqueeMat.color.setScalar(0.85); hovered = null; }
     keys.clear(); move.x = move.y = 0; stickEl.hidden = true;
+    mouse.unlock(); syncLockUi();
     cab.screen.state = 'focus';
     const target = cab.screenWorld.clone();
     const stand = target.clone().addScaledVector(cab.facing, 1.05);
@@ -1252,9 +1285,10 @@ export function startArcade({ root, games, onExit }) {
       t: 0, dur: 0.35,
       from: { x: player.x, z: player.z, yaw: player.yaw, pitch: player.pitch, y: camera.position.y },
       to: { x: blocked(back.x, back.z) ? player.x : back.x, z: blocked(back.x, back.z) ? player.z : back.z, yaw: player.yaw, pitch: -0.04, y: EYE },
-      after: () => { mode = 'walk'; holdEl.hidden = pizzaState !== 'held'; },
+      after: () => { mode = 'walk'; holdEl.hidden = pizzaState !== 'held'; syncLockUi(); },
     };
     focused = null; panel.hidden = true;
+    mouse.lock(); // grab the mouse again (works when this came from a click or key)
     sfx.back();
   }
 
@@ -1421,6 +1455,7 @@ export function startArcade({ root, games, onExit }) {
   frame();
 
   return function stop() {
+    mouse.unlock();
     ac.abort();
     cancelAnimationFrame(raf);
     sfx.close();
