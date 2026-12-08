@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crown & Dragon — Medieval Royal Slots</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --gold-light: #fde047;
+      --gold-mid: #d97706;
+      --gold-dark: #78350f;
+      --stone-dark: #14110f;
+      --stone-mid: #231e1a;
+      --parchment: #f3e5c8;
+      --parchment-dark: #d6c096;
+      --crimson: #881337;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: #0e0b09;
+      background-image:
+        radial-gradient(circle at 50% 18%, rgba(217, 119, 6, 0.22) 0%, transparent 55%),
+        radial-gradient(circle at 15% 50%, rgba(180, 83, 9, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 85% 50%, rgba(180, 83, 9, 0.12) 0%, transparent 45%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.015) 0px,
+          rgba(255, 255, 255, 0.015) 1px,
+          transparent 1px,
+          transparent 44px
+        ),
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.015) 0px,
+          rgba(255, 255, 255, 0.015) 1px,
+          transparent 1px,
+          transparent 88px
+        );
+      color: #f5ebd6;
+      font-family: 'Crimson Text', Georgia, serif;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
+    }
+
+    .font-medieval {
+      font-family: 'Cinzel', Georgia, serif;
+    }
+
+    /* Torchlight flicker effect */
+    @keyframes torchFlicker {
+      0%, 100% { opacity: 0.85; transform: scale(1); }
+      25% { opacity: 1; transform: scale(1.04); }
+      50% { opacity: 0.78; transform: scale(0.98); }
+      75% { opacity: 0.95; transform: scale(1.02); }
+    }
+
+    .torch-glow {
+      animation: torchFlicker 3.2s infinite ease-in-out;
+    }
+
+    /* Ornate Medieval Cabinet Frame */
+    .castle-cabinet {
+      background: linear-gradient(165deg, #2b231d 0%, #191411 50%, #120e0c 100%);
+      border: 4px solid #854d0e;
+      box-shadow:
+        0 0 0 2px #1c1917,
+        0 0 0 6px #b45309,
+        0 25px 60px rgba(0, 0, 0, 0.85),
+        inset 0 2px 18px rgba(251, 191, 36, 0.25);
+      position: relative;
+    }
+
+    .castle-cabinet.free-spins-active {
+      border-color: #ef4444;
+      box-shadow:
+        0 0 0 2px #1c1917,
+        0 0 0 6px #dc2626,
+        0 0 45px rgba(220, 38, 38, 0.55),
+        inset 0 2px 24px rgba(239, 68, 68, 0.35);
+    }
+
+    /* Iron corner rivets */
+    .rivet {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fde68a, #92400e 65%, #451a03);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.8);
+      position: absolute;
+      z-index: 20;
+    }
+
+    /* Reel Window & Cylinders */
+    .reel-housing {
+      background: linear-gradient(180deg, #090706 0%, #1c1714 18%, #26201b 50%, #1c1714 82%, #090706 100%);
+      border: 3px solid #ca8a04;
+      box-shadow:
+        inset 0 18px 24px -8px rgba(0, 0, 0, 0.95),
+        inset 0 -18px 24px -8px rgba(0, 0, 0, 0.95),
+        0 0 20px rgba(0, 0, 0, 0.8);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .reel-column {
+      position: relative;
+      height: 312px; /* 3 rows x 104px */
+      overflow: hidden;
+      border-right: 2px solid rgba(180, 83, 9, 0.45);
+    }
+
+    .reel-column:last-child {
+      border-right: none;
+    }
+
+    @media (max-width: 640px) {
+      .reel-column {
+        height: 258px; /* 3 rows x 86px */
+      }
+    }
+
+    .reel-strip {
+      display: flex;
+      flex-direction: column;
+      will-change: transform;
+    }
+
+    .reel-cell {
+      height: 104px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 6px;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    @media (max-width: 640px) {
+      .reel-cell {
+        height: 86px;
+        padding: 4px;
+      }
+    }
+
+    .reel-spinning .reel-cell svg {
+      filter: blur(2.5px) brightness(1.1);
+      transform: scaleY(1.18);
+    }
+
+    @keyframes reelBounce {
+      0% { transform: translateY(-14px); }
+      55% { transform: translateY(6px); }
+      80% { transform: translateY(-3px); }
+      100% { transform: translateY(0); }
+    }
+
+    .reel-bounce {
+      animation: reelBounce 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Winning Cell Highlight */
+    @keyframes winPulse {
+      0%, 100% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.85));
+      }
+      50% {
+        transform: scale(1.12);
+        filter: drop-shadow(0 0 18px rgba(253, 224, 71, 1));
+      }
+    }
+
+    .winning-symbol {
+      animation: winPulse 0.85s infinite ease-in-out;
+      background: radial-gradient(circle, rgba(250, 204, 21, 0.25) 0%, transparent 72%);
+      border-radius: 12px;
+    }
+
+    /* Mechanical Side Lever */
+    .lever-base {
+      width: 28px;
+      height: 96px;
+      background: linear-gradient(90deg, #451a03, #b45309, #78350f);
+      border: 2px solid #fbbf24;
+      border-radius: 0 14px 14px 0;
+      box-shadow: 4px 6px 14px rgba(0,0,0,0.8);
+      position: relative;
+    }
+
+    .lever-arm {
+      position: absolute;
+      bottom: 42px;
+      left: 8px;
+      width: 12px;
+      height: 135px;
+      background: linear-gradient(90deg, #57534e, #d6d3d1, #44403c);
+      border-radius: 6px;
+      transform-origin: bottom center;
+      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+    }
+
+    .lever-knob {
+      position: absolute;
+      top: -24px;
+      left: -13px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, #fca5a5, #dc2626 55%, #7f1d1d 95%);
+      border: 2px solid #fbbf24;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.75), inset 0 2px 6px rgba(255,255,255,0.45);
+      transition: transform 0.15s ease;
+    }
+
+    .lever-arm:hover .lever-knob {
+      transform: scale(1.08);
+    }
+
+    .lever-arm.pulled {
+      transform: rotateX(68deg) scaleY(0.55);
+    }
+
+    /* Royal Buttons */
+    .btn-royal-gold {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 52%, #92400e 100%);
+      border: 2px solid #fef08a;
+      color: #1c1008;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+      box-shadow: 0 5px 0 #451a03, 0 8px 18px rgba(0,0,0,0.65);
+      transition: all 0.12s ease;
+    }
+
+    .btn-royal-gold:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-royal-gold:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #451a03, 0 3px 8px rgba(0,0,0,0.65);
+    }
+
+    .btn-royal-gold:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .btn-iron {
+      background: linear-gradient(180deg, #44403c 0%, #292524 100%);
+      border: 1.5px solid #a8a29e;
+      color: #f5ebd6;
+      box-shadow: 0 3px 0 #1c1917;
+      transition: all 0.12s ease;
+    }
+
+    .btn-iron:hover:not(:disabled) {
+      border-color: #fbbf24;
+      color: #fde047;
+    }
+
+    .btn-iron:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #1c1917;
+    }
+
+    .btn-iron.active-toggle {
+      background: linear-gradient(180deg, #991b1b 0%, #7f1d1d 100%);
+      border-color: #fca5a5;
+      color: #fef2f2;
+    }
+
+    /* Parchment Scroll Card */
+    .parchment-panel {
+      background: linear-gradient(145deg, #f5e6c8 0%, #e5cfa3 100%);
+      color: #291d12;
+      border: 3px solid #78350f;
+      box-shadow: inset 0 0 24px rgba(120, 53, 15, 0.35), 0 10px 25px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Win Banner Pop */
+    @keyframes bannerPop {
+      0% { transform: scale(0.6) translateY(10px); opacity: 0; }
+      70% { transform: scale(1.06) translateY(-2px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .banner-animate {
+      animation: bannerPop 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Particle Canvas Overlay */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between py-4 px-3 sm:px-6">
+
+  <!-- Gold Coin & Spark Celebration Particle Canvas -->
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- Top Castle Header -->
+  <header class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-3 mb-4 z-10">
+    <div class="flex items-center gap-3">
+      <!-- Wall Torch Icon -->
+      <div class="w-10 h-10 rounded-full bg-amber-950/80 border border-amber-500/60 flex items-center justify-center shadow-lg torch-glow">
+        <svg class="w-6 h-6 text-amber-400" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2C9.5 5.2 8 7.6 8 10.2C8 12.6 9.8 14.5 12 14.5C14.2 14.5 16 12.6 16 10.2C16 7.6 14.5 5.2 12 2ZM12 12.5C10.9 12.5 10 11.6 10 10.4C10 9.1 10.8 7.8 12 6.2C13.2 7.8 14 9.1 14 10.4C14 11.6 13.1 12.5 12 12.5ZM10 16H14L13 22H11L10 16Z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-display text-xl sm:text-3xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-700 drop-shadow">
+          CROWN &amp; DRAGON
+        </h1>
+        <p class="text-xs sm:text-sm text-amber-300/80 font-medieval tracking-widest uppercase">
+          Royal Treasury Slots &bull; 5 Paylines
+        </p>
+      </div>
+    </div>
+
+    <!-- Header Controls: Paytable & Audio -->
+    <div class="flex items-center gap-2">
+      <button id="btn-paytable" class="btn-iron px-3 py-2 rounded-lg font-medieval text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+        <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+        </svg>
+        <span>Scroll of Payouts</span>
+      </button>
+
+      <button id="btn-sound" aria-label="Toggle Sound" class="btn-iron p-2.5 rounded-lg cursor-pointer" title="Toggle Sound Effects">
+        <!-- Sound On SVG -->
+        <svg id="icon-sound-on" class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <!-- Sound Off SVG -->
+        <svg id="icon-sound-off" class="w-5 h-5 text-stone-400 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Slot Machine Cabinet Area -->
+  <main class="w-full max-w-4xl flex flex-col items-center my-auto z-10">
+
+    <!-- Free Spins Banner (Visible during Dragon Free Spins) -->
+    <div id="freespins-banner" class="hidden w-full max-w-2xl mb-3 px-4 py-2 rounded-xl bg-gradient-to-r from-red-950 via-red-800 to-red-950 border-2 border-amber-400 text-center shadow-lg">
+      <div class="font-display text-sm sm:text-lg font-black text-amber-300 tracking-wider">
+        DRAGON'S FURY FREE SPINS! (<span id="freespins-count">5</span> LEFT &bull; 2X MULTIPLIER)
+      </div>
+    </div>
+
+    <!-- Cabinet + Right Mechanical Lever Wrapper -->
+    <div class="relative flex items-center justify-center w-full max-w-2xl">
+
+      <!-- Main Ornate Cabinet -->
+      <div id="slot-cabinet" class="castle-cabinet w-full rounded-2xl p-4 sm:p-6">
+        <!-- Corner Rivets -->
+        <div class="rivet top-2.5 left-2.5"></div>
+        <div class="rivet top-2.5 right-2.5"></div>
+        <div class="rivet bottom-2.5 left-2.5"></div>
+        <div class="rivet bottom-2.5 right-2.5"></div>
+
+        <!-- Top Royal Crest & Dynamic Status Marquee -->
+        <div class="mb-4 bg-stone-950/90 border-2 border-amber-700/80 rounded-xl px-4 py-2.5 text-center relative overflow-hidden shadow-inner">
+          <div id="status-message" class="font-medieval text-sm sm:text-lg font-bold text-amber-300 tracking-wide">
+            PULL THE LEVER OR SPIN TO CLAIM THE CROWN
+          </div>
+          <div id="sub-status" class="text-xs sm:text-sm text-amber-100/75 mt-0.5">
+            3 Dragons award 5 Free Spins with 2x Gold!
+          </div>
+        </div>
+
+        <!-- 3x3 Reel Window + SVG Payline Overlay -->
+        <div class="relative">
+          <!-- Left & Right Payline Indicators -->
+          <div class="hidden sm:flex flex-col justify-around absolute -left-3 top-3 bottom-3 z-20 pointer-events-none">
+            <span class="w-6 h-6 rounded-full bg-amber-600 border border-yellow-200 text-stone-950 font-medieval font-black text-xs flex items-center justify-center shadow">2</span>
+            <span class="w-6 h-6 rounded-full bg-red-600 border border-yellow-200 text-white font-medieval font-black text-xs flex items-center justify-center shadow">1</span>
+            <span class="w-6 h-6 rounded-full bg-amber-600 border border-yellow-200 text-stone-950 font-medieval font-black text-xs flex items-center justify-center shadow">3</span>
+          </div>
+          <div class="hidden sm:flex flex-col justify-around absolute -right-3 top-3 bottom-3 z-20 pointer-events-none">
+            <span class="w-6 h-6 rounded-full bg-emerald-600 border border-yellow-200 text-white font-medieval font-black text-xs flex items-center justify-center shadow">4</span>
+            <span class="w-6 h-6 rounded-full bg-red-600 border border-yellow-200 text-white font-medieval font-black text-xs flex items-center justify-center shadow">1</span>
+            <span class="w-6 h-6 rounded-full bg-sky-600 border border-yellow-200 text-white font-medieval font-black text-xs flex items-center justify-center shadow">5</span>
+          </div>
+
+          <!-- Reel Housing -->
+          <div class="reel-housing rounded-xl grid grid-cols-3">
+            <div class="reel-column" id="reel-col-0">
+              <div class="reel-strip" id="reel-strip-0"></div>
+            </div>
+            <div class="reel-column" id="reel-col-1">
+              <div class="reel-strip" id="reel-strip-1"></div>
+            </div>
+            <div class="reel-column" id="reel-col-2">
+              <div class="reel-strip" id="reel-strip-2"></div>
+            </div>
+
+            <!-- Subtle Center Payline Reference Guide -->
+            <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[2px] bg-amber-400/20 pointer-events-none"></div>
+
+            <!-- SVG Overlay for Active Winning Paylines -->
+            <svg id="payline-svg" class="absolute inset-0 w-full h-full pointer-events-none z-10" viewBox="0 0 300 300" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+
+        <!-- Treasury Readouts: Balance, Current Bet, Last Win -->
+        <div class="grid grid-cols-3 gap-2 sm:gap-4 mt-4">
+          <div class="bg-stone-950/90 border border-amber-700/70 rounded-xl p-2 sm:p-3 text-center">
+            <div class="text-[10px] sm:text-xs font-medieval uppercase tracking-wider text-amber-400/80">Treasury</div>
+            <div class="flex items-center justify-center gap-1 mt-0.5">
+              <span class="text-amber-400 text-sm sm:text-base">&#9733;</span>
+              <span id="balance-display" class="font-medieval text-base sm:text-2xl font-black text-amber-200">1,000</span>
+            </div>
+          </div>
+
+          <div class="bg-stone-950/90 border border-amber-700/70 rounded-xl p-2 sm:p-3 text-center">
+            <div class="text-[10px] sm:text-xs font-medieval uppercase tracking-wider text-amber-400/80">Total Wager</div>
+            <div class="flex items-center justify-center gap-1 mt-0.5">
+              <span id="bet-display" class="font-medieval text-base sm:text-2xl font-black text-yellow-300">25</span>
+            </div>
+          </div>
+
+          <div class="bg-stone-950/90 border border-amber-700/70 rounded-xl p-2 sm:p-3 text-center">
+            <div class="text-[10px] sm:text-xs font-medieval uppercase tracking-wider text-amber-400/80">Last Spoils</div>
+            <div class="flex items-center justify-center gap-1 mt-0.5">
+              <span id="win-display" class="font-medieval text-base sm:text-2xl font-black text-emerald-400">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Control Deck: Bet Controls, Auto-Spin, and Primary Spin Button -->
+        <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <!-- Bet Selector Buttons -->
+          <div class="flex items-center gap-1.5 w-full sm:w-auto justify-center">
+            <button id="btn-bet-down" class="btn-iron px-3 py-2.5 rounded-lg font-medieval font-bold text-sm cursor-pointer" title="Decrease Wager">- Bet</button>
+            <button id="btn-bet-up" class="btn-iron px-3 py-2.5 rounded-lg font-medieval font-bold text-sm cursor-pointer" title="Increase Wager">+ Bet</button>
+            <button id="btn-max-bet" class="btn-iron px-3 py-2.5 rounded-lg font-medieval font-bold text-xs sm:text-sm cursor-pointer" title="Set Max Wager">Max</button>
+          </div>
+
+          <!-- Action Buttons: Auto Spin & Main SPIN -->
+          <div class="flex items-center gap-2.5 w-full sm:w-auto justify-center">
+            <button id="btn-auto" class="btn-iron px-3.5 py-3 rounded-xl font-medieval font-bold text-xs sm:text-sm tracking-wider uppercase cursor-pointer">
+              Auto: Off
+            </button>
+
+            <button id="btn-spin" class="btn-royal-gold flex-1 sm:flex-initial px-8 py-3 rounded-xl font-display font-black text-lg sm:text-xl tracking-widest uppercase cursor-pointer">
+              SPIN
+            </button>
+          </div>
+        </div>
+
+        <!-- Refill Treasury Banner (Shown when player runs out of coins) -->
+        <div id="refill-container" class="hidden mt-4 pt-3 border-t border-amber-800/60 flex flex-col sm:flex-row items-center justify-between gap-2 bg-red-950/50 px-4 py-2.5 rounded-xl">
+          <span class="text-sm text-amber-200 font-semibold">Thy royal coffers are empty, My Liege!</span>
+          <button id="btn-refill" class="btn-royal-gold px-4 py-1.5 rounded-lg font-medieval font-bold text-xs uppercase tracking-wider cursor-pointer">
+            Refill Treasury (+1,000)
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive Side Pull-Lever (Desktop & Tablet) -->
+      <div class="hidden md:flex flex-col items-center -ml-1 z-0" title="Pull Lever to Spin!">
+        <div class="lever-base">
+          <div id="lever-arm" class="lever-arm" role="button" tabindex="0" aria-label="Pull Slot Machine Lever">
+            <div class="lever-knob"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Quick Inline Legend Below Cabinet -->
+    <div class="w-full max-w-2xl mt-4 grid grid-cols-4 sm:grid-cols-8 gap-1.5 text-center">
+      <div class="bg-stone-900/80 border border-amber-900/60 rounded-lg p-1.5 flex flex-col items-center" title="Royal Crown: 50x Bet">
+        <div class="w-7 h-7" data-legend-symbol="crown"></div>
+        <span class="text-[11px] font-medieval font-bold text-amber-300 mt-0.5">50x</span>
+      </div>
+      <div class="bg-stone-900/80 border border-amber-900/60 rounded-lg p-1.5 flex flex-col items-center" title="Dragon: 25x Bet + 5 Free Spins">
+        <div class="w-7 h-7" data-legend-symbol="dragon"></div>
+        <span class="text-[11px] font-medieval font-bold text-red-400 mt-0.5">25x+FS</span>
+      </div>
+      <div class="bg-stone-900/80 border border-amber-900/60 rounded-lg p-1.5 flex flex-col items-center" title="Excalibur Sword: 15x Bet">
+        <div class="w-7 h-7" data-legend-symbol="sword"></div>
+        <span class="text-[11px] font-medieval font-bold text-amber-200 mt-0.5">15x</span>
+      </div>
+      <div class="bg-stone-900/80 border border-amber-900/60 rounded-lg p-1.5 flex flex-col items-center" title="Knight Helm: 10x Bet">
+        <div class="w-7 h-7" data-legend-symbol="helmet"></div>
+        <span class="text-[11px] font-medieval font-bold text-amber-200 mt-0.5">10x</span>
+      </div>
+      <div class="bg-stone-900/80 border border-amber-900/60 rounded-lg p-1.5 flex flex-col items-center" title="Royal Shield: 8x Bet">
+        <div class="w-7 h-7" data-legend-symbol="shield"></div>
+        <span class="text-[11px] font-medieval font-bold text-amber-200 mt-0.5">8x</span>
+      </div>
+      <div class="bg-stone-900/80 border border-amber-900/60 rounded-lg p-1.5 flex flex-col items-center" title="Golden Chalice: 5x Bet">
+        <div class="w-7 h-7" data-legend-symbol="chalice"></div>
+        <span class="text-[11px] font-medieval font-bold text-amber-200 mt-0.5">5x</span>
+      </div>
+      <div class="bg-stone-900/80 border border-amber-900/60 rounded-lg p-1.5 flex flex-col items-center" title="Alchemist Potion: 3x Bet">
+        <div class="w-7 h-7" data-legend-symbol="potion"></div>
+        <span class="text-[11px] font-medieval font-bold text-amber-200 mt-0.5">3x</span>
+      </div>
+      <div class="bg-stone-900/80 border border-amber-900/60 rounded-lg p-1.5 flex flex-col items-center" title="Gold Coins: 2x Bet (or 1x for any 2)">
+        <div class="w-7 h-7" data-legend-symbol="coins"></div>
+        <span class="text-[11px] font-medieval font-bold text-amber-200 mt-0.5">2x</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer Hint -->
+  <footer class="mt-4 text-center text-xs text-stone-400 z-10">
+    Press <kbd class="px-1.5 py-0.5 bg-stone-800 border border-stone-600 rounded text-amber-300 font-mono">SPACE</kbd> to Spin &bull; Crafted with Web Audio Alchemy
+  </footer>
+
+  <!-- Parchment Paytable Modal -->
+  <div id="paytable-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="parchment-panel w-full max-w-xl rounded-2xl p-5 sm:p-6 relative max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b-2 border-amber-900/30 pb-3 mb-4">
+        <h2 class="font-display text-xl sm:text-2xl font-black text-amber-950">Royal Scroll of Payouts</h2>
+        <button id="btn-close-paytable" class="w-8 h-8 rounded-full bg-amber-900 text-amber-100 font-bold hover:bg-amber-800 cursor-pointer">
+          &times;
+        </button>
+      </div>
+
+      <p class="text-sm sm:text-base text-stone-800 mb-4 leading-relaxed">
+        Match <strong>3 identical relics</strong> across any of the <strong>5 Royal Paylines</strong> (3 horizontal rows + 2 diagonals) to multiply thy total wager!
+      </p>
+
+      <div id="paytable-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5"></div>
+
+      <div class="bg-amber-900/15 border border-amber-900/30 rounded-xl p-3.5 text-sm text-stone-900 space-y-1.5">
+        <div class="font-medieval font-bold text-amber-950 uppercase tracking-wide">Special Kingdom Rules:</div>
+        <p>&bull; <strong>Dragon's Fury:</strong> Landing 3 Dragons on any payline awards <strong>25x</strong> payout plus <strong>5 Free Spins</strong> where all winnings are <strong>DOUBLED (2x)</strong>!</p>
+        <p>&bull; <strong>Royal Coins:</strong> Matching even <strong>2 Gold Coins</strong> from left to right on a payline returns <strong>1x</strong> your wager.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. MEDIEVAL RELIC DEFINITIONS & INLINE CRISP SVG ARTWORK
+     * =========================================================================
+     */
+    const SYMBOLS = [
+      {
+        id: 'crown',
+        name: 'Royal Crown',
+        payout: 50,
+        weight: 2,
+        desc: 'Grand Jackpot Relic',
+        svg: `
+          <svg viewBox="0 0 64 64" class="w-full h-full drop-shadow-md">
+            <defs>
+              <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="50%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#92400e"/>
+              </linearGradient>
+            </defs>
+            <path d="M10 46 L8 22 L21 33 L32 15 L43 33 L56 22 L54 46 Z" fill="url(#goldGrad)" stroke="#451a03" stroke-width="2.5" stroke-linejoin="round"/>
+            <rect x="10" y="46" width="44" height="7" rx="2" fill="#b45309" stroke="#451a03" stroke-width="2"/>
+            <circle cx="8" cy="19" r="3" fill="#fef08a" stroke="#451a03" stroke-width="1.5"/>
+            <circle cx="32" cy="12" r="3.5" fill="#ef4444" stroke="#451a03" stroke-width="1.5"/>
+            <circle cx="56" cy="19" r="3" fill="#fef08a" stroke="#451a03" stroke-width="1.5"/>
+            <circle cx="32" cy="36" r="4" fill="#dc2626" stroke="#fef08a" stroke-width="1.5"/>
+            <circle cx="20" cy="38" r="2.8" fill="#2563eb" stroke="#fef08a" stroke-width="1.2"/>
+            <circle cx="44" cy="38" r="2.8" fill="#10b981" stroke="#fef08a" stroke-width="1.2"/>
+          </svg>`
+      },
+      {
+        id: 'dragon',
+        name: 'Elder Dragon',
+        payout: 25,
+        weight: 3,
+        desc: 'Triggers 5 Free Spins (2x)',
+        svg: `
+          <svg viewBox="0 0 64 64" class="w-full h-full drop-shadow-md">
+            <defs>
+              <linearGradient id="dragonGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f87171"/>
+                <stop offset="55%" stop-color="#dc2626"/>
+                <stop offset="100%" stop-color="#7f1d1d"/>
+              </linearGradient>
+            </defs>
+            <path d="M18 14 L12 6 L24 11 L30 7 L31 15 Z" fill="#fbbf24" stroke="#451a03" stroke-width="1.8"/>
+            <path d="M16 24 C16 14, 34 12, 42 20 L54 18 L48 27 L55 31 L42 35 C40 45, 28 52, 16 48 C22 42, 23 36, 15 33 Z" fill="url(#dragonGrad)" stroke="#450a0a" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="36" cy="22" r="2.5" fill="#fef08a"/>
+            <circle cx="36.5" cy="22" r="1.2" fill="#000"/>
+            <path d="M47 36 Q55 40 52 48 Q46 43 43 45 Z" fill="#f97316" stroke="#fde047" stroke-width="1"/>
+          </svg>`
+      },
+      {
+        id: 'sword',
+        name: 'Excalibur',
+        payout: 15,
+        weight: 4,
+        desc: 'Blade of Kings',
+        svg: `
+          <svg viewBox="0 0 64 64" class="w-full h-full drop-shadow-md">
+            <defs>
+              <linearGradient id="bladeGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f8fafc"/>
+                <stop offset="50%" stop-color="#94a3b8"/>
+                <stop offset="100%" stop-color="#475569"/>
+              </linearGradient>
+            </defs>
+            <path d="M50 10 L54 14 L26 42 L22 38 Z" fill="url(#bladeGrad)" stroke="#1e293b" stroke-width="2"/>
+            <line x1="51" y1="13" x2="25" y2="39" stroke="#ffffff" stroke-width="1.5"/>
+            <path d="M16 33 L31 48 L28 51 L13 36 Z" fill="#f59e0b" stroke="#451a03" stroke-width="2"/>
+            <path d="M21 43 L13 51 L15 53 L23 45 Z" fill="#78350f" stroke="#291509" stroke-width="2"/>
+            <circle cx="12" cy="52" r="3.5" fill="#fbbf24" stroke="#451a03" stroke-width="1.8"/>
+          </svg>`
+      },
+      {
+        id: 'helmet',
+        name: 'Knight Helm',
+        payout: 10,
+        weight: 5,
+        desc: 'Royal Guard Crest',
+        svg: `
+          <svg viewBox="0 0 64 64" class="w-full h-full drop-shadow-md">
+            <path d="M26 12 C28 6, 40 6, 42 13 C36 12, 31 13, 26 12 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/>
+            <path d="M18 28 C18 16, 46 16, 46 28 L48 48 L32 54 L16 48 Z" fill="#cbd5e1" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M20 31 L44 31 L42 36 L22 36 Z" fill="#0f172a"/>
+            <line x1="32" y1="20" x2="32" y2="52" stroke="#475569" stroke-width="2.5"/>
+            <circle cx="23" cy="43" r="1.5" fill="#475569"/>
+            <circle cx="41" cy="43" r="1.5" fill="#475569"/>
+          </svg>`
+      },
+      {
+        id: 'shield',
+        name: 'Heraldic Shield',
+        payout: 8,
+        weight: 6,
+        desc: 'Aegis of the Realm',
+        svg: `
+          <svg viewBox="0 0 64 64" class="w-full h-full drop-shadow-md">
+            <path d="M14 14 L32 10 L50 14 L48 34 C46 46, 32 54, 32 54 C32 54, 18 46, 16 34 Z" fill="#1d4ed8" stroke="#fbbf24" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M32 12 L32 52 M16 28 L48 28" stroke="#fbbf24" stroke-width="3.5"/>
+            <circle cx="32" cy="28" r="5" fill="#dc2626" stroke="#fef08a" stroke-width="1.8"/>
+          </svg>`
+      },
+      {
+        id: 'chalice',
+        name: 'Golden Chalice',
+        payout: 5,
+        weight: 7,
+        desc: 'Goblet of Victory',
+        svg: `
+          <svg viewBox="0 0 64 64" class="w-full h-full drop-shadow-md">
+            <path d="M18 14 L46 14 L42 31 C40 38, 24 38, 22 31 Z" fill="#fbbf24" stroke="#78350f" stroke-width="2.2"/>
+            <rect x="29" y="36" width="6" height="12" fill="#d97706" stroke="#78350f" stroke-width="2"/>
+            <path d="M20 48 L44 48 L47 53 L17 53 Z" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>
+            <circle cx="32" cy="24" r="3.5" fill="#10b981" stroke="#fef08a" stroke-width="1.2"/>
+          </svg>`
+      },
+      {
+        id: 'potion',
+        name: 'Elixir Flask',
+        payout: 3,
+        weight: 8,
+        desc: 'Alchemist Brew',
+        svg: `
+          <svg viewBox="0 0 64 64" class="w-full h-full drop-shadow-md">
+            <rect x="27" y="10" width="10" height="6" rx="1.5" fill="#a16207" stroke="#451a03" stroke-width="1.8"/>
+            <path d="M26 16 L38 16 L38 23 L48 38 C51 44, 46 52, 38 52 L26 52 C18 52, 13 44, 16 38 L26 23 Z" fill="#a855f7" fill-opacity="0.88" stroke="#e9d5ff" stroke-width="2.2"/>
+            <circle cx="28" cy="41" r="2.5" fill="#f3e8ff" opacity="0.7"/>
+            <circle cx="37" cy="36" r="1.8" fill="#f3e8ff" opacity="0.7"/>
+          </svg>`
+      },
+      {
+        id: 'coins',
+        name: 'Royal Coins',
+        payout: 2,
+        weight: 9,
+        desc: 'Pays even on 2 matching!',
+        svg: `
+          <svg viewBox="0 0 64 64" class="w-full h-full drop-shadow-md">
+            <circle cx="25" cy="36" r="14" fill="#d97706" stroke="#451a03" stroke-width="2.2"/>
+            <circle cx="25" cy="36" r="9.5" fill="none" stroke="#fef08a" stroke-width="1.5" stroke-dasharray="3 2"/>
+            <circle cx="39" cy="28" r="14" fill="#fbbf24" stroke="#451a03" stroke-width="2.2"/>
+            <circle cx="39" cy="28" r="9.5" fill="none" stroke="#78350f" stroke-width="1.5"/>
+            <path d="M39 22 L41 26 L45 26.5 L42 29.5 L43 33.5 L39 31.5 L35 33.5 L36 29.5 L33 26.5 L37 26 Z" fill="#fef08a"/>
+          </svg>`
+      }
+    ];
+
+    // 5 Classic Paylines across the 3x3 matrix [col0Row, col1Row, col2Row] where 0=Top, 1=Middle, 2=Bottom
+    const PAYLINES = [
+      { id: 1, name: 'Center Throne', rows: [1, 1, 1], color: '#ef4444' },
+      { id: 2, name: 'High Battlement', rows: [0, 0, 0], color: '#f59e0b' },
+      { id: 3, name: 'Dungeon Floor', rows: [2, 2, 2], color: '#eab308' },
+      { id: 4, name: 'Dragon Ascent', rows: [2, 1, 0], color: '#10b981' },
+      { id: 5, name: 'Royal Descent', rows: [0, 1, 2], color: '#38bdf8' }
+    ];
+
+    const BET_STEPS = [10, 25, 50, 100, 250];
+
+    /**
+     * =========================================================================
+     * 2. WEB AUDIO API SYNTHESIZED SOUND ENGINE (ZERO EXTERNAL FILES)
+     * =========================================================================
+     */
+    class MedievalSoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      // Heavy iron lever clank & ratchet pull
+      playLeverPull() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        // Metallic clank oscillator
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.22);
+
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+
+        // Ratchet clicks
+        for (let i = 0; i < 4; i++) {
+          const clickTime = now + i * 0.04;
+          const cOsc = this.ctx.createOscillator();
+          const cGain = this.ctx.createGain();
+          cOsc.type = 'triangle';
+          cOsc.frequency.setValueAtTime(420 + i * 60, clickTime);
+          cGain.gain.setValueAtTime(0.12, clickTime);
+          cGain.gain.exponentialRampToValueAtTime(0.001, clickTime + 0.03);
+          cOsc.connect(cGain);
+          cGain.connect(this.ctx.destination);
+          cOsc.start(clickTime);
+          cOsc.stop(clickTime + 0.035);
+        }
+      }
+
+      // Soft wooden gear tick while reels spin
+      playSpinTick(pitchOffset = 0) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(260 + pitchOffset, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.035);
+
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.045);
+      }
+
+      // Heavy oak & stone thud when a reel locks into place
+      playReelStop(reelIndex) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        const baseFreq = 125 - reelIndex * 10;
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.16);
+
+        gain.gain.setValueAtTime(0.42, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      }
+
+      // Coin clink sound
+      playCoinClink(delay = 0) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1950 + Math.random() * 450, now);
+        osc.frequency.exponentialRampToValueAtTime(2800, now + 0.08);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+
+      // Medieval Brass/Harp Fanfare on Win
+      playWinFanfare(isBigWin = false) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        // D Major / Dorian royal triad arpeggio
+        const notes = isBigWin
+          ? [293.66, 369.99, 440.00, 587.33, 739.99, 880.00] // D4 F#4 A4 D5 F#5 A5
+          : [293.66, 369.99, 440.00, 587.33]; // D4 F#4 A4 D5
+
+        notes.forEach((freq, idx) => {
+          const start = this.ctx.currentTime + idx * 0.085;
+          const duration = idx === notes.length - 1 ? 0.65 : 0.28;
+
+          const osc = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+
+          osc.type = isBigWin ? 'sawtooth' : 'triangle';
+          osc.frequency.setValueAtTime(freq, start);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1800, start);
+          filter.frequency.exponentialRampToValueAtTime(600, start + duration);
+
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.linearRampToValueAtTime(0.18, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(start);
+          osc.stop(start + duration + 0.02);
+
+          // Accompany with golden coin clinks
+          this.playCoinClink(idx * 0.09);
+        });
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 3. CELEBRATION PARTICLE SYSTEM (GOLD COINS & TORCH SPARKS)
+     * =========================================================================
+     */
+    class ParticleFX {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.particles = [];
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.loop();
+      }
+
+      resize() {
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+      }
+
+      burst(count = 45) {
+        const centerX = this.canvas.width / 2;
+        const centerY = this.canvas.height * 0.42;
+
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 4 + Math.random() * 11;
+          this.particles.push({
+            x: centerX + (Math.random() - 0.5) * 140,
+            y: centerY + (Math.random() - 0.5) * 60,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 5,
+            gravity: 0.32,
+            size: 5 + Math.random() * 6,
+            rotation: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.25,
+            alpha: 1,
+            isCoin: Math.random() > 0.35
+          });
+        }
+      }
+
+      loop() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.vy += p.gravity;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rotation += p.vRot;
+          p.alpha -= 0.013;
+
+          if (p.alpha <= 0 || p.y > this.canvas.height + 30) {
+            this.particles.splice(i, 1);
+            continue;
+          }
+
+          this.ctx.save();
+          this.ctx.globalAlpha = Math.max(0, p.alpha);
+          this.ctx.translate(p.x, p.y);
+          this.ctx.rotate(p.rotation);
+
+          if (p.isCoin) {
+            // Spinning gold coin ellipse
+            const scaleX = Math.abs(Math.cos(p.rotation * 2)) * 0.7 + 0.3;
+            this.ctx.scale(scaleX, 1);
+            this.ctx.beginPath();
+            this.ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+            this.ctx.fillStyle = '#fbbf24';
+            this.ctx.fill();
+            this.ctx.lineWidth = 1.5;
+            this.ctx.strokeStyle = '#92400e';
+            this.ctx.stroke();
+          } else {
+            // Glowing ember spark
+            this.ctx.fillStyle = '#fde047';
+            this.ctx.fillRect(-p.size / 2, -p.size / 2, p.size * 0.7, p.size * 0.7);
+          }
+
+          this.ctx.restore();
+        }
+
+        requestAnimationFrame(() => this.loop());
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 4. CORE SLOT MACHINE GAME CONTROLLER
+     * =========================================================================
+     */
+    class MedievalSlotGame {
+      constructor() {
+        this.sound = new MedievalSoundEngine();
+        this.fx = new ParticleFX(document.getElementById('fx-canvas'));
+
+        this.balance = 1000;
+        this.betIndex = 1; // Defaults to 25 coins
+        this.isSpinning = false;
+        this.autoSpin = false;
+        this.freeSpins = 0;
+
+        // Build weighted symbol pool for balanced RTP
+        this.weightedPool = [];
+        SYMBOLS.forEach(sym => {
+          for (let i = 0; i < sym.weight; i++) {
+            this.weightedPool.push(sym);
+          }
+        });
+
+        // Current 3x3 visible grid: grid[col][row]
+        this.grid = [
+          [SYMBOLS[2], SYMBOLS[0], SYMBOLS[5]],
+          [SYMBOLS[1], SYMBOLS[0], SYMBOLS[4]],
+          [SYMBOLS[3], SYMBOLS[0], SYMBOLS[6]]
+        ];
+
+        this.cacheDOM();
+        this.renderStaticIcons();
+        this.renderInitialReels();
+        this.bindEvents();
+        this.updateUI();
+      }
+
+      cacheDOM() {
+        this.elCabinet = document.getElementById('slot-cabinet');
+        this.elBalance = document.getElementById('balance-display');
+        this.elBet = document.getElementById('bet-display');
+        this.elWin = document.getElementById('win-display');
+        this.elStatus = document.getElementById('status-message');
+        this.elSubStatus = document.getElementById('sub-status');
+        this.elPaylineSvg = document.getElementById('payline-svg');
+        this.elFreeSpinsBanner = document.getElementById('freespins-banner');
+        this.elFreeSpinsCount = document.getElementById('freespins-count');
+        this.elRefillContainer = document.getElementById('refill-container');
+
+        this.btnSpin = document.getElementById('btn-spin');
+        this.btnAuto = document.getElementById('btn-auto');
+        this.btnBetUp = document.getElementById('btn-bet-up');
+        this.btnBetDown = document.getElementById('btn-bet-down');
+        this.btnMaxBet = document.getElementById('btn-max-bet');
+        this.btnRefill = document.getElementById('btn-refill');
+        this.leverArm = document.getElementById('lever-arm');
+
+        this.btnSound = document.getElementById('btn-sound');
+        this.iconSoundOn = document.getElementById('icon-sound-on');
+        this.iconSoundOff = document.getElementById('icon-sound-off');
+
+        this.modalPaytable = document.getElementById('paytable-modal');
+        this.btnPaytable = document.getElementById('btn-paytable');
+        this.btnClosePaytable = document.getElementById('btn-close-paytable');
+      }
+
+      get currentBet() {
+        return BET_STEPS[this.betIndex];
+      }
+
+      getRandomSymbol() {
+        return this.weightedPool[Math.floor(Math.random() * this.weightedPool.length)];
+      }
+
+      renderStaticIcons() {
+        // Populate mini legend bar
+        document.querySelectorAll('[data-legend-symbol]').forEach(el => {
+          const id = el.getAttribute('data-legend-symbol');
+          const sym = SYMBOLS.find(s => s.id === id);
+          if (sym) el.innerHTML = sym.svg;
+        });
+
+        // Populate Parchment Paytable Modal
+        const grid = document.getElementById('paytable-grid');
+        grid.innerHTML = SYMBOLS.map(sym => `
+          <div class="flex items-center gap-3 bg-amber-950/10 border border-amber-900/25 rounded-xl p-2.5">
+            <div class="w-11 h-11 shrink-0">${sym.svg}</div>
+            <div class="flex-1 min-w-0">
+              <div class="font-medieval font-bold text-amber-950 text-sm truncate">${sym.name}</div>
+              <div class="text-xs text-stone-700">${sym.desc}</div>
+            </div>
+            <div class="font-display font-black text-base text-amber-900 px-2 py-1 bg-amber-500/25 rounded-lg">
+              ${sym.payout}x
+            </div>
+          </div>
+        `).join('');
+      }
+
+      createCellHTML(symbol, rowIdx = -1, colIdx = -1) {
+        return `
+          <div class="reel-cell" data-col="${colIdx}" data-row="${rowIdx}">
+            <div class="w-16 h-16 sm:w-20 sm:h-20">${symbol.svg}</div>
+          </div>
+        `;
+      }
+
+      renderInitialReels() {
+        for (let c = 0; c < 3; c++) {
+          const strip = document.getElementById(`reel-strip-${c}`);
+          strip.innerHTML = this.grid[c]
+            .map((sym, r) => this.createCellHTML(sym, r, c))
+            .join('');
+        }
+      }
+
+      bindEvents() {
+        this.btnSpin.addEventListener('click', () => this.spin());
+        this.leverArm.addEventListener('click', () => this.spin());
+        this.leverArm.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            this.spin();
+          }
+        });
+
+        this.btnBetUp.addEventListener('click', () => {
+          if (this.isSpinning || this.freeSpins > 0) return;
+          this.betIndex = (this.betIndex + 1) % BET_STEPS.length;
+          this.sound.playCoinClink();
+          this.updateUI();
+        });
+
+        this.btnBetDown.addEventListener('click', () => {
+          if (this.isSpinning || this.freeSpins > 0) return;
+          this.betIndex = (this.betIndex - 1 + BET_STEPS.length) % BET_STEPS.length;
+          this.sound.playCoinClink();
+          this.updateUI();
+        });
+
+        this.btnMaxBet.addEventListener('click', () => {
+          if (this.isSpinning || this.freeSpins > 0) return;
+          // Pick highest affordable bet step
+          let bestIdx = 0;
+          for (let i = BET_STEPS.length - 1; i >= 0; i--) {
+            if (BET_STEPS[i] <= this.balance) {
+              bestIdx = i;
+              break;
+            }
+          }
+          this.betIndex = bestIdx;
+          this.sound.playCoinClink();
+          this.updateUI();
+        });
+
+        this.btnAuto.addEventListener('click', () => {
+          this.autoSpin = !this.autoSpin;
+          this.updateUI();
+          if (this.autoSpin && !this.isSpinning) {
+            this.spin();
+          }
+        });
+
+        this.btnRefill.addEventListener('click', () => {
+          this.balance += 1000;
+          this.sound.playWinFanfare(false);
+          this.fx.burst(30);
+          this.setStatus('ROYAL TREASURY REPLENISHED!', '+1,000 Gold Coins granted by the Crown');
+          this.updateUI();
+        });
+
+        this.btnSound.addEventListener('click', () => {
+          const muted = this.sound.toggleMute();
+          this.iconSoundOn.classList.toggle('hidden', muted);
+          this.iconSoundOff.classList.toggle('hidden', !muted);
+        });
+
+        this.btnPaytable.addEventListener('click', () => {
+          this.modalPaytable.classList.remove('hidden');
+          this.modalPaytable.classList.add('flex');
+        });
+
+        this.btnClosePaytable.addEventListener('click', () => {
+          this.modalPaytable.classList.add('hidden');
+          this.modalPaytable.classList.remove('flex');
+        });
+
+        this.modalPaytable.addEventListener('click', (e) => {
+          if (e.target === this.modalPaytable) {
+            this.modalPaytable.classList.add('hidden');
+            this.modalPaytable.classList.remove('flex');
+          }
+        });
+
+        // Keyboard Spacebar shortcut
+        window.addEventListener('keydown', (e) => {
+          if (e.code === 'Space' && this.modalPaytable.classList.contains('hidden')) {
+            e.preventDefault();
+            this.spin();
+          }
+        });
+      }
+
+      setStatus(mainText, subText = '') {
+        this.elStatus.textContent = mainText;
+        this.elSubStatus.textContent = subText;
+        this.elStatus.classList.remove('banner-animate');
+        void this.elStatus.offsetWidth; // trigger reflow
+        this.elStatus.classList.add('banner-animate');
+      }
+
+      updateUI() {
+        this.elBalance.textContent = this.balance.toLocaleString();
+        this.elBet.textContent = this.currentBet.toLocaleString();
+
+        // Free Spins UI styling
+        if (this.freeSpins > 0) {
+          this.elFreeSpinsBanner.classList.remove('hidden');
+          this.elFreeSpinsCount.textContent = this.freeSpins;
+          this.elCabinet.classList.add('free-spins-active');
+          this.btnSpin.textContent = `FREE SPIN (${this.freeSpins})`;
+        } else {
+          this.elFreeSpinsBanner.classList.add('hidden');
+          this.elCabinet.classList.remove('free-spins-active');
+          this.btnSpin.textContent = 'SPIN';
+        }
+
+        // Auto-Spin button state
+        this.btnAuto.textContent = this.autoSpin ? 'Auto: On' : 'Auto: Off';
+        this.btnAuto.classList.toggle('active-toggle', this.autoSpin);
+
+        // Disable buttons appropriately during spin
+        this.btnSpin.disabled = this.isSpinning || (this.freeSpins === 0 && this.balance < this.currentBet);
+        this.btnBetUp.disabled = this.isSpinning || this.freeSpins > 0;
+        this.btnBetDown.disabled = this.isSpinning || this.freeSpins > 0;
+        this.btnMaxBet.disabled = this.isSpinning || this.freeSpins > 0;
+
+        // Show refill option if out of funds
+        if (!this.isSpinning && this.freeSpins === 0 && this.balance < BET_STEPS[0]) {
+          this.elRefillContainer.classList.remove('hidden');
+          this.autoSpin = false;
+          this.btnAuto.textContent = 'Auto: Off';
+          this.btnAuto.classList.remove('active-toggle');
+        } else {
+          this.elRefillContainer.classList.add('hidden');
+        }
+      }
+
+      async spin() {
+        if (this.isSpinning) return;
+
+        const isFree = this.freeSpins > 0;
+        const wager = this.currentBet;
+
+        if (!isFree) {
+          if (this.balance < wager) {
+            this.autoSpin = false;
+            this.setStatus('INSUFFICIENT GOLD IN TREASURY!', 'Lower thy wager or refill the coffers.');
+            this.updateUI();
+            return;
+          }
+          this.balance -= wager;
+        } else {
+          this.freeSpins--;
+        }
+
+        this.isSpinning = true;
+        this.elWin.textContent = '0';
+        this.elPaylineSvg.innerHTML = '';
+        this.updateUI();
+
+        // Trigger Lever Pull Animation & Sound
+        this.sound.playLeverPull();
+        this.leverArm.classList.add('pulled');
+        setTimeout(() => this.leverArm.classList.remove('pulled'), 380);
+
+        this.setStatus(
+          isFree ? 'DRAGON FIRE BURNS THE REELS...' : 'THE REELS OF FORTUNE TURN...',
+          isFree ? 'All winnings doubled (2x)!' : 'May the Crown favor thy house!'
+        );
+
+        // Pre-determine outcome grid[col][row]
+        const nextGrid = [
+          [this.getRandomSymbol(), this.getRandomSymbol(), this.getRandomSymbol()],
+          [this.getRandomSymbol(), this.getRandomSymbol(), this.getRandomSymbol()],
+          [this.getRandomSymbol(), this.getRandomSymbol(), this.getRandomSymbol()]
+        ];
+
+        // Start spinning tick interval
+        let tickCounter = 0;
+        const tickInterval = setInterval(() => {
+          this.sound.playSpinTick((tickCounter++ % 4) * 35);
+        }, 75);
+
+        // Animate all 3 reels with staggered stop times
+        const reelPromises = [0, 1, 2].map(colIdx => {
+          const stopDelay = 850 + colIdx * 420;
+          return this.animateReelColumn(colIdx, nextGrid[colIdx], stopDelay);
+        });
+
+        await Promise.all(reelPromises);
+        clearInterval(tickInterval);
+
+        this.grid = nextGrid;
+        this.evaluateWins(wager, isFree);
+
+        this.isSpinning = false;
+        this.updateUI();
+
+        // Continue Auto-Spin or remaining Free Spins automatically
+        if (this.autoSpin || this.freeSpins > 0) {
+          const canContinue = this.freeSpins > 0 || this.balance >= this.currentBet;
+          if (canContinue) {
+            setTimeout(() => {
+              if ((this.autoSpin || this.freeSpins > 0) && !this.isSpinning) {
+                this.spin();
+              }
+            }, 1150);
+          } else {
+            this.autoSpin = false;
+            this.updateUI();
+          }
+        }
+      }
+
+      animateReelColumn(colIdx, finalSymbols, durationMs) {
+        return new Promise(resolve => {
+          const colEl = document.getElementById(`reel-col-${colIdx}`);
+          const stripEl = document.getElementById(`reel-strip-${colIdx}`);
+          const cellHeight = window.innerWidth <= 640 ? 86 : 104;
+
+          // Build a long vertical strip: [final 3 on top] + [filler symbols] + [current 3 at bottom]
+          // We scroll downward from bottom to top so symbols fall naturally!
+          const fillerCount = 14 + colIdx * 5;
+          const stripSymbols = [];
+
+          // Top 3 = final landing symbols
+          stripSymbols.push(...finalSymbols);
+
+          // Middle filler symbols
+          for (let i = 0; i < fillerCount; i++) {
+            stripSymbols.push(this.getRandomSymbol());
+          }
+
+          // Bottom 3 = currently visible symbols
+          stripSymbols.push(...this.grid[colIdx]);
+
+          stripEl.innerHTML = stripSymbols
+            .map((sym, idx) => this.createCellHTML(sym, idx < 3 ? idx : -1, colIdx))
+            .join('');
+
+          const startY = -(stripSymbols.length - 3) * cellHeight;
+          stripEl.style.transition = 'none';
+          stripEl.style.transform = `translateY(${startY}px)`;
+          colEl.classList.add('reel-spinning');
+
+          // Force layout flush
+          void stripEl.offsetHeight;
+
+          // Animate smoothly to translateY(0)
+          stripEl.style.transition = `transform ${durationMs}ms cubic-bezier(0.16, 0.88, 0.32, 1)`;
+          stripEl.style.transform = 'translateY(0px)';
+
+          setTimeout(() => {
+            colEl.classList.remove('reel-spinning');
+            this.sound.playReelStop(colIdx);
+
+            // Clean up DOM to just the 3 landed cells & apply mechanical bounce
+            stripEl.style.transition = 'none';
+            stripEl.innerHTML = finalSymbols
+              .map((sym, r) => this.createCellHTML(sym, r, colIdx))
+              .join('');
+
+            stripEl.classList.remove('reel-bounce');
+            void stripEl.offsetWidth;
+            stripEl.classList.add('reel-bounce');
+
+            resolve();
+          }, durationMs);
+        });
+      }
+
+      evaluateWins(wager, wasFreeSpin) {
+        let totalWin = 0;
+        let triggeredFreeSpins = 0;
+        const winningLines = [];
+        const winningCoords = new Set();
+        const multiplier = wasFreeSpin ? 2 : 1;
+
+        PAYLINES.forEach(line => {
+          const s0 = this.grid[0][line.rows[0]];
+          const s1 = this.grid[1][line.rows[1]];
+          const s2 = this.grid[2][line.rows[2]];
+
+          // 3-of-a-kind match
+          if (s0.id === s1.id && s1.id === s2.id) {
+            const linePayout = wager * s0.payout * multiplier;
+            totalWin += linePayout;
+            winningLines.push({ line, symbol: s0, payout: linePayout, count: 3 });
+
+            winningCoords.add(`0-${line.rows[0]}`);
+            winningCoords.add(`1-${line.rows[1]}`);
+            winningCoords.add(`2-${line.rows[2]}`);
+
+            if (s0.id === 'dragon') {
+              triggeredFreeSpins += 5;
+            }
+          }
+          // Special consolation/bonus: 2 Gold Coins from left-to-right
+          else if (s0.id === 'coins' && s1.id === 'coins') {
+            const linePayout = wager * 1 * multiplier;
+            totalWin += linePayout;
+            winningLines.push({ line, symbol: s0, payout: linePayout, count: 2 });
+
+            winningCoords.add(`0-${line.rows[0]}`);
+            winningCoords.add(`1-${line.rows[1]}`);
+          }
+        });
+
+        if (totalWin > 0) {
+          this.balance += totalWin;
+          this.elWin.textContent = totalWin.toLocaleString();
+
+          // Highlight winning cells
+          winningCoords.forEach(coord => {
+            const [c, r] = coord.split('-');
+            const cell = document.querySelector(`.reel-cell[data-col="${c}"][data-row="${r}"]`);
+            if (cell) cell.classList.add('winning-symbol');
+          });
+
+          // Draw glowing SVG paylines
+          this.drawWinningPaylines(winningLines);
+
+          // Determine celebration scale
+          const isJackpot = winningLines.some(w => w.symbol.id === 'crown');
+          const isBigWin = totalWin >= wager * 10;
+
+          this.sound.playWinFanfare(isBigWin || isJackpot);
+          this.fx.burst(isJackpot ? 110 : isBigWin ? 70 : 35);
+
+          if (triggeredFreeSpins > 0) {
+            this.freeSpins += triggeredFreeSpins;
+            this.setStatus(
+              `DRAGON'S HOARD! +${totalWin.toLocaleString()} GOLD!`,
+              `Awakened ${triggeredFreeSpins} Free Spins with 2x Multiplier!`
+            );
+          } else if (isJackpot) {
+            this.setStatus(
+              `ALL HAIL THE CROWN! +${totalWin.toLocaleString()} GOLD!`,
+              `Royal Jackpot across ${winningLines.length} payline(s)!`
+            );
+          } else {
+            this.setStatus(
+              `ROYAL VICTORY! +${totalWin.toLocaleString()} GOLD!`,
+              `Won on ${winningLines.map(w => w.line.name).join(', ')}`
+            );
+          }
+        } else {
+          this.setStatus(
+            wasFreeSpin ? 'NO SPOILS ON THIS FLAME...' : 'NO MATCH THIS ROUND',
+            this.freeSpins > 0 ? `${this.freeSpins} Free Spins remaining!` : 'Spin again to test thy fortune!'
+          );
+        }
+      }
+
+      drawWinningPaylines(winningLines) {
+        // Coordinates in 300x300 viewBox: columns at x=50, 150, 250; rows at y=50, 150, 250
+        const colX = [50, 150, 250];
+        const rowY = [50, 150, 250];
+
+        this.elPaylineSvg.innerHTML = winningLines.map(({ line }) => {
+          const points = line.rows.map((r, c) => `${colX[c]},${rowY[r]}`).join(' ');
+          return `
+            <polyline
+              points="${points}"
+              fill="none"
+              stroke="${line.color}"
+              stroke-width="6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              opacity="0.9"
+            />
+            <polyline
+              points="${points}"
+              fill="none"
+              stroke="#fef08a"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          `;
+        }).join('');
+      }
+    }
+
+    // Boot up the game once DOM & fonts are ready
+    window.addEventListener('DOMContentLoaded', () => {
+      window.medievalSlotGame = new MedievalSlotGame();
+    });
+  </script>
+</body>
+</html>

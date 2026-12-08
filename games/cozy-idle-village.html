@@ -1,0 +1,2395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cozy Idle Village - 3D Prototype</title>
+    <!-- Tailwind CSS for clean, responsive HUD overlay -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #87ceeb;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+        }
+        /* Subtle glassmorphism for UI panels */
+        .hud-glass {
+            background: rgba(255, 252, 245, 0.86);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 8px 24px rgba(45, 55, 40, 0.12);
+        }
+        .event-fade {
+            animation: fadeInSlide 0.3s ease-out forwards;
+        }
+        @keyframes fadeInSlide {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+
+    <!-- ES Module Import Map for Three.js & OrbitControls -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <!-- 3D Viewport -->
+    <div id="canvas-container"></div>
+
+    <!-- WebGL Error Fallback -->
+    <div id="webgl-fallback" class="hidden fixed inset-0 flex items-center justify-center bg-stone-900 text-white p-6 z-50">
+        <div class="max-w-md text-center bg-stone-800 p-8 rounded-2xl border border-stone-700 shadow-xl">
+            <h2 class="text-xl font-bold mb-2">WebGL Unavailable</h2>
+            <p class="text-stone-300 text-sm">Your browser or device was unable to initialize a 3D WebGL context. Please enable hardware acceleration or try a modern browser.</p>
+        </div>
+    </div>
+
+    <!-- Top-Left Resource & Village HUD -->
+    <div class="fixed top-4 left-4 z-10 flex flex-col gap-2.5 max-w-[calc(100vw-2rem)] sm:max-w-sm pointer-events-auto">
+        <div class="hud-glass rounded-2xl p-4 text-stone-800">
+            <div class="flex items-center justify-between mb-3 gap-2">
+                <div>
+                    <h1 class="text-sm font-bold tracking-tight text-stone-900 flex items-center gap-1.5">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        Oakridge Hollow
+                    </h1>
+                    <p class="text-[11px] text-stone-500 font-medium" id="village-status">Autonomous Village</p>
+                </div>
+                <span id="next-goal-badge" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200 text-right leading-tight">
+                    Next: Farm (8W)
+                </span>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-3 gap-2">
+                <div class="bg-white/75 rounded-xl p-2 border border-stone-200/60">
+                    <div class="text-[10px] text-stone-500 font-medium">Villagers</div>
+                    <div class="text-sm font-bold text-stone-800 mt-0.5">
+                        <span id="stat-pop">3</span> <span class="text-[11px] font-normal text-stone-400">/ <span id="stat-cap">4</span></span>
+                    </div>
+                </div>
+                <div class="bg-white/75 rounded-xl p-2 border border-stone-200/60">
+                    <div class="text-[10px] text-stone-500 font-medium">Buildings</div>
+                    <div class="text-sm font-bold text-stone-800 mt-0.5" id="stat-buildings">1</div>
+                </div>
+                <div class="bg-white/75 rounded-xl p-2 border border-stone-200/60">
+                    <div class="text-[10px] text-amber-700 font-medium flex items-center justify-between">
+                        <span>Food</span>
+                        <span id="fed-badge" class="text-[9px] px-1 rounded bg-emerald-100 text-emerald-700 font-semibold">Fed</span>
+                    </div>
+                    <div class="text-sm font-bold text-stone-800 mt-0.5" id="stat-food">12</div>
+                </div>
+                <div class="bg-white/75 rounded-xl p-2 border border-stone-200/60">
+                    <div class="text-[10px] text-emerald-700 font-medium">Wood</div>
+                    <div class="text-sm font-bold text-stone-800 mt-0.5" id="stat-wood">10</div>
+                </div>
+                <div class="bg-white/75 rounded-xl p-2 border border-stone-200/60">
+                    <div class="text-[10px] text-slate-600 font-medium">Stone</div>
+                    <div class="text-sm font-bold text-stone-800 mt-0.5" id="stat-stone">4</div>
+                </div>
+                <div class="bg-white/75 rounded-xl p-2 border border-stone-200/60">
+                    <div class="text-[10px] text-indigo-700 font-medium">Efficiency</div>
+                    <div class="text-sm font-bold text-stone-800 mt-0.5" id="stat-eff">120%</div>
+                </div>
+            </div>
+
+            <!-- Tech Milestones & Specializations -->
+            <div class="mt-2.5 pt-2.5 border-t border-stone-200/70">
+                <div class="flex items-center justify-between text-[10px] font-semibold text-stone-500 mb-1.5">
+                    <span>TECH &amp; SPECIALISTS</span>
+                    <span id="next-milestone-label" class="text-amber-700">Pop 5: Sawmill</span>
+                </div>
+                <div class="grid grid-cols-4 gap-1 text-[10px]" id="tech-badges">
+                    <div id="tech-farm" class="rounded-lg px-1.5 py-1 bg-amber-100/80 border border-amber-300/60 text-amber-900 font-semibold text-center truncate" title="Pop 3+: Farm Plots & Farmers">
+                        🌾 <span id="role-farmer">0 Farm</span>
+                    </div>
+                    <div id="tech-sawmill" class="rounded-lg px-1.5 py-1 bg-stone-200/70 border border-stone-300/60 text-stone-400 font-semibold text-center truncate" title="Pop 5+: Sawmill (+100% Wood)">
+                        🪚 <span id="role-lumber">Lock</span>
+                    </div>
+                    <div id="tech-quarry" class="rounded-lg px-1.5 py-1 bg-stone-200/70 border border-stone-300/60 text-stone-400 font-semibold text-center truncate" title="Pop 7+: Quarry (+100% Stone & Build Speed)">
+                        ⛏️ <span id="role-mason">Lock</span>
+                    </div>
+                    <div id="tech-tower" class="rounded-lg px-1.5 py-1 bg-stone-200/70 border border-stone-300/60 text-stone-400 font-semibold text-center truncate" title="Pop 10+: Watchtower (+25% Global & Raid Rhythm Defense)">
+                        🗼 <span id="role-tower">Lock</span>
+                    </div>
+                </div>
+                <!-- Raid Defense Status Banner (appears once Watchtower is built) -->
+                <div id="defense-bar" class="hidden mt-2 pt-2 border-t border-stone-200/70 flex items-center justify-between text-[10px]">
+                    <span class="font-semibold text-indigo-800 flex items-center gap-1">
+                        🥁 Watchtower Rhythm Defense
+                    </span>
+                    <span id="raid-status-pill" class="px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800">
+                        Perimeter Calm
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Subtle Event Log Ticker -->
+        <div class="hud-glass rounded-2xl px-3.5 py-2.5 text-xs text-stone-700">
+            <div class="text-[10px] uppercase tracking-wider font-semibold text-stone-400 mb-1">Village Activity</div>
+            <div id="event-log" class="space-y-1 max-h-16 overflow-hidden">
+                <div class="text-stone-600 truncate">Villagers are surveying the meadow...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Controls Bar (Simulation Speed, Focus Priority & Helper Actions) -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-10 flex flex-wrap items-center justify-center gap-2 w-max max-w-[calc(100vw-1.5rem)] pointer-events-auto">
+        <div class="hud-glass rounded-2xl p-1.5 flex items-center gap-1">
+            <span class="text-[11px] font-semibold text-stone-500 px-2 hidden sm:inline">Speed</span>
+            <button data-speed="1" class="speed-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white shadow-sm transition">1x</button>
+            <button data-speed="2" class="speed-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-white/80 transition">2x</button>
+            <button data-speed="5" class="speed-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-white/80 transition">5x</button>
+        </div>
+
+        <!-- Subtle Village Focus Priority Selector -->
+        <div class="hud-glass rounded-2xl p-1.5 flex items-center gap-1">
+            <span class="text-[11px] font-semibold text-stone-500 px-1.5 hidden md:inline">Focus</span>
+            <button data-focus="AUTO" class="focus-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-stone-800 text-white shadow-sm transition">Auto</button>
+            <button data-focus="FOOD" class="focus-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-white/80 transition">Food</button>
+            <button data-focus="WOOD" class="focus-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-white/80 transition">Wood</button>
+            <button data-focus="STONE" class="focus-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-white/80 transition">Stone</button>
+            <button data-focus="EXPAND" class="focus-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-white/80 transition">Expand</button>
+        </div>
+
+        <div class="hud-glass rounded-2xl p-1.5 flex items-center gap-1.5">
+            <button id="btn-plant-tree" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-emerald-800 bg-emerald-100/80 hover:bg-emerald-200/80 border border-emerald-300/60 transition active:scale-95">
+                + Plant Pine
+            </button>
+            <button id="btn-sound-toggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-900 bg-amber-100/80 hover:bg-amber-200/80 border border-amber-300/60 transition active:scale-95" title="Toggle Cozy Sound Effects">
+                🔊 Sound
+            </button>
+            <button id="btn-reset-cam" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-stone-700 bg-white/80 hover:bg-white border border-stone-200/80 transition active:scale-95">
+                Reset View
+            </button>
+        </div>
+    </div>
+
+    <!-- DDR-Style Goblin Raid Defense Minigame Overlay -->
+    <div id="ddr-raid-overlay" class="hidden fixed inset-0 z-30 pointer-events-none flex flex-col items-center justify-between py-5 px-4 bg-stone-950/35 backdrop-blur-[2px]">
+        <!-- Top Raid Banner & Accuracy Meter -->
+        <div class="hud-glass rounded-2xl px-5 py-3 w-full max-w-md text-center pointer-events-auto border-2 border-rose-400/70 shadow-2xl">
+            <div class="flex items-center justify-between text-xs font-bold mb-1">
+                <span class="text-rose-700 flex items-center gap-1.5">
+                    <span class="inline-block w-2 h-2 rounded-full bg-rose-600 animate-ping"></span>
+                    <span id="ddr-wave-title">GOBLIN RAID WAVE #1</span>
+                </span>
+                <span id="ddr-combo-badge" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">0x Combo</span>
+            </div>
+            <p class="text-[11px] text-stone-600 mb-2">Hit Arrows / WASD (or tap lanes) as notes cross the line to repel raiders!</p>
+            <div class="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden border border-stone-300">
+                <div id="ddr-defense-bar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-500 transition-all duration-150" style="width: 100%"></div>
+            </div>
+            <div class="flex justify-between text-[10px] font-semibold text-stone-500 mt-1">
+                <span id="ddr-hits-label">Hits: 0 / 0</span>
+                <span id="ddr-forecast-label" class="text-emerald-700">Forecast: 0 Casualties, 0 Homes Lost</span>
+            </div>
+        </div>
+
+        <!-- Center Falling Note Highway -->
+        <div class="relative w-full max-w-xs h-72 sm:h-80 rounded-2xl bg-stone-900/85 border-2 border-stone-700/90 shadow-2xl overflow-hidden pointer-events-auto flex flex-col justify-end">
+            <!-- 4 Lane Dividers -->
+            <div class="absolute inset-0 grid grid-cols-4 pointer-events-none">
+                <div class="border-r border-stone-700/60 bg-rose-500/5"></div>
+                <div class="border-r border-stone-700/60 bg-sky-500/5"></div>
+                <div class="border-r border-stone-700/60 bg-emerald-500/5"></div>
+                <div class="bg-amber-500/5"></div>
+            </div>
+
+            <!-- Hit Judgment Pop-up -->
+            <div id="ddr-judgment" class="absolute top-6 left-1/2 -translate-x-1/2 text-lg font-extrabold tracking-wider uppercase text-white drop-shadow pointer-events-none opacity-0 transition-opacity duration-150">
+                PERFECT!
+            </div>
+
+            <!-- Dynamic Falling Notes Container -->
+            <div id="ddr-notes-layer" class="absolute inset-0 pointer-events-none"></div>
+
+            <!-- Target Receptor Line at Bottom -->
+            <div class="relative z-10 grid grid-cols-4 gap-1.5 p-2 bg-stone-950/90 border-t-2 border-amber-400/80">
+                <button data-lane="0" class="ddr-receptor h-12 rounded-xl bg-stone-800 hover:bg-stone-700 active:scale-95 border border-rose-400/50 text-rose-300 font-bold text-lg flex flex-col items-center justify-center transition">
+                    <span>←</span>
+                    <span class="text-[9px] text-stone-400 font-normal">A</span>
+                </button>
+                <button data-lane="1" class="ddr-receptor h-12 rounded-xl bg-stone-800 hover:bg-stone-700 active:scale-95 border border-sky-400/50 text-sky-300 font-bold text-lg flex flex-col items-center justify-center transition">
+                    <span>↓</span>
+                    <span class="text-[9px] text-stone-400 font-normal">S</span>
+                </button>
+                <button data-lane="2" class="ddr-receptor h-12 rounded-xl bg-stone-800 hover:bg-stone-700 active:scale-95 border border-emerald-400/50 text-emerald-300 font-bold text-lg flex flex-col items-center justify-center transition">
+                    <span>↑</span>
+                    <span class="text-[9px] text-stone-400 font-normal">W</span>
+                </button>
+                <button data-lane="3" class="ddr-receptor h-12 rounded-xl bg-stone-800 hover:bg-stone-700 active:scale-95 border border-amber-400/50 text-amber-300 font-bold text-lg flex flex-col items-center justify-center transition">
+                    <span>→</span>
+                    <span class="text-[9px] text-stone-400 font-normal">D</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="text-[11px] font-semibold text-white/90 bg-stone-900/75 px-3 py-1 rounded-full border border-white/15">
+            Watchtower Horn Sounded — Simulation Paused Until Raid Resolves
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        /**
+         * ============================================================================
+         * 1. SIMULATION STATE & TECH PROGRESSION CONFIG (DECOUPLED FROM RENDERER)
+         * ============================================================================
+         */
+        const DEFAULT_CAM_POS = new THREE.Vector3(24, 21, 24);
+        const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 0.5, 0);
+
+        const SIM_CONFIG = {
+            islandRadius: 23,
+            maxVillagers: 80,
+            maxGoblins: 32,
+            maxTrees: 48,
+            maxRocks: 18,
+            initialVillagers: 3,
+            baseHousingCap: 4,
+            housingPerCottage: 3,
+            baseHouseCost: { wood: 12, stone: 6, food: 4 },
+            farmCost: { wood: 8, stone: 0, food: 0 },
+            sawmillCost: { wood: 22, stone: 10, food: 8 },
+            quarryCost: { wood: 18, stone: 24, food: 12 },
+            watchtowerCost: { wood: 35, stone: 35, food: 20 },
+            villagerSpawnInterval: 8.5,
+            villagerBaseLifespan: 135.0, // Seconds before old age (scales slightly with Food health)
+            treeRegrowDuration: 26.0,
+            rockRegrowDuration: 34.0,
+            wheatGrowDuration: 14.0,
+            goblinWaveInterval: 38.0
+        };
+
+        /**
+         * ============================================================================
+         * 1B. LIGHTWEIGHT PROCEDURAL WEB AUDIO ENGINE (ZERO EXTERNAL ASSETS)
+         * ============================================================================
+         */
+        const soundEngine = {
+            ctx: null,
+            muted: false,
+            ensureContext() {
+                if (this.muted) return null;
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+                return this.ctx;
+            },
+            playTone(freq, duration = 0.14, type = 'sine', volume = 0.08, delay = 0, slideToFreq = null) {
+                const ctx = this.ensureContext();
+                if (!ctx) return;
+                const now = ctx.currentTime + delay;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideToFreq) {
+                    osc.frequency.exponentialRampToValueAtTime(slideToFreq, now + duration);
+                }
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration + 0.02);
+            },
+            // Subtle, pleasant village events
+            playBuildComplete() {
+                this.playTone(392.0, 0.16, 'triangle', 0.06, 0);      // G4
+                this.playTone(493.88, 0.16, 'triangle', 0.06, 0.08);  // B4
+                this.playTone(587.33, 0.24, 'triangle', 0.07, 0.16);  // D5
+            },
+            playVillagerJoin() {
+                this.playTone(523.25, 0.14, 'sine', 0.05, 0);         // C5
+                this.playTone(659.25, 0.20, 'sine', 0.05, 0.09);      // E5
+            },
+            playOldAgePassing() {
+                this.playTone(440.0, 0.28, 'sine', 0.04, 0);          // A4
+                this.playTone(329.63, 0.42, 'sine', 0.035, 0.18);     // E4 gentle farewell
+            },
+            playPlantTree() {
+                this.playTone(330, 0.10, 'sine', 0.045, 0, 495);
+            },
+            // DDR Minigame punchy rhythmic audio
+            playRaidHorn() {
+                this.playTone(146.83, 0.35, 'sawtooth', 0.06, 0, 196.0);
+                this.playTone(196.0, 0.45, 'triangle', 0.08, 0.22);
+            },
+            playDDRHit(lane, isPerfect, combo) {
+                const lanePitches = [329.63, 392.0, 440.0, 523.25]; // E4, G4, A4, C5
+                const comboBoost = Math.min(1.35, 1 + combo * 0.012);
+                const freq = lanePitches[lane] * comboBoost;
+                this.playTone(freq, isPerfect ? 0.14 : 0.11, isPerfect ? 'triangle' : 'sine', isPerfect ? 0.10 : 0.07);
+                if (isPerfect) {
+                    this.playTone(freq * 1.5, 0.12, 'sine', 0.045, 0.03);
+                }
+            },
+            playDDRMiss() {
+                this.playTone(130.81, 0.16, 'sawtooth', 0.065, 0, 82.41);
+            },
+            playRaidResult(victory) {
+                if (victory) {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+                        this.playTone(f, 0.22, 'triangle', 0.08, i * 0.09);
+                    });
+                } else {
+                    [220.0, 196.0, 164.81].forEach((f, i) => {
+                        this.playTone(f, 0.28, 'sawtooth', 0.065, i * 0.14);
+                    });
+                }
+            }
+        };
+
+        const ROLES = {
+            GENERAL: 'GENERAL',
+            FARMER: 'FARMER',
+            LUMBERJACK: 'LUMBERJACK',
+            MASON: 'MASON'
+        };
+
+        const state = {
+            speed: 1,
+            focus: 'AUTO', // 'AUTO' | 'FOOD' | 'WOOD' | 'STONE' | 'EXPAND'
+            time: 0,
+            wood: 10,
+            stone: 4,
+            food: 12,
+            foodTickTimer: 0,
+            spawnTimer: 0,
+            raidTimer: 16.0,
+            raidWave: 0,
+            nextGoalLabel: 'Farm Plot (8W)',
+            trees: [],      // { id, x, z, amount, maxAmount, regrowTimer, baseScale, mesh }
+            rocks: [],      // { id, x, z, amount, maxAmount, regrowTimer, baseScale, mesh }
+            buildings: [],  // { id, type: 'Cottage'|'Sawmill'|'Quarry'|'Watchtower', x, z, progress, built, mesh, animParts }
+            farms: [],      // { id, x, z, progress, built, growth, tendedTimer, mesh, stalks }
+            villagers: [],  // { id, role, x, z, targetX, targetZ, state, targetObj, timer, carryType, carryAmount, hopPhase, rotY, colorIndex }
+            goblins: [],    // { id, x, z, startX, startZ, rotY, hopPhase }
+            particles: [],
+            logs: []
+        };
+
+        // DDR Rhythm Minigame State
+        const ddrState = {
+            active: false,
+            elapsed: 0,
+            duration: 12.0,
+            notes: [],      // { id, lane, hitTime, judged, el }
+            totalNotes: 0,
+            hits: 0,
+            perfects: 0,
+            misses: 0,
+            combo: 0,
+            maxCombo: 0,
+            scorePoints: 0,
+            maxPossiblePoints: 0
+        };
+
+        // Villager AI States
+        const AI_STATE = {
+            IDLE: 'IDLE',
+            MOVE_TO_RESOURCE: 'MOVE_TO_RESOURCE',
+            GATHERING: 'GATHERING',
+            RETURN_RESOURCE: 'RETURN_RESOURCE',
+            MOVE_TO_BUILD: 'MOVE_TO_BUILD',
+            BUILDING: 'BUILDING',
+            MOVE_TO_FARM: 'MOVE_TO_FARM',
+            FARMING: 'FARMING'
+        };
+
+        // Tunic colors for instanced villagers
+        const TUNIC_PALETTE = [
+            new THREE.Color('#e05a47'), // Terracotta red
+            new THREE.Color('#3b82f6'), // Cobalt blue
+            new THREE.Color('#eab308'), // Ochre yellow
+            new THREE.Color('#14b8a6'), // Teal
+            new THREE.Color('#a855f7'), // Plum
+            new THREE.Color('#f97316')  // Warm orange
+        ];
+
+        // Role hat/cap colors (rendered in a second single-draw-call InstancedMesh)
+        const ROLE_HAT_COLORS = {
+            [ROLES.GENERAL]: new THREE.Color('#f5deb3'),    // Simple straw/linen
+            [ROLES.FARMER]: new THREE.Color('#facc15'),     // Golden straw sunhat
+            [ROLES.LUMBERJACK]: new THREE.Color('#dc2626'), // Red lumberjack cap
+            [ROLES.MASON]: new THREE.Color('#38bdf8')       // Slate-sky mason helm
+        };
+
+        /**
+         * ============================================================================
+         * 2. THREE.JS SCENE & PROCEDURAL GEOMETRY SETUP
+         * ============================================================================
+         */
+        let scene, camera, renderer, controls;
+        let villagerInstancedMesh;
+        let villagerHatInstancedMesh;
+        let goblinInstancedMesh;
+        let campfireLight, flameMesh;
+        const dummy = new THREE.Object3D();
+        const hatDummy = new THREE.Object3D();
+        const goblinDummy = new THREE.Object3D();
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+
+            try {
+                renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            } catch (err) {
+                document.getElementById('webgl-fallback').classList.remove('hidden');
+                return false;
+            }
+
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.05;
+            container.appendChild(renderer.domElement);
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color('#bce3fa');
+            scene.fog = new THREE.FogExp2('#bce3fa', 0.011);
+
+            // Camera & OrbitControls
+            camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 160);
+            camera.position.copy(DEFAULT_CAM_POS);
+
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.target.copy(DEFAULT_CAM_TARGET);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI / 2 - 0.08; // Prevent clipping under ground
+            controls.minDistance = 8;
+            controls.maxDistance = 55;
+            controls.update();
+
+            setupLighting();
+            buildEnvironment();
+            initVillagerInstancedMeshes();
+
+            window.addEventListener('resize', onWindowResize);
+            return true;
+        }
+
+        function setupLighting() {
+            // Warm hemisphere sky/ground bounce
+            const hemiLight = new THREE.HemisphereLight('#fff8eb', '#5b7a47', 0.85);
+            hemiLight.position.set(0, 30, 0);
+            scene.add(hemiLight);
+
+            // Soft afternoon sun casting crisp low-poly shadows
+            const dirLight = new THREE.DirectionalLight('#fff2d6', 1.65);
+            dirLight.position.set(22, 34, 18);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 2048;
+            dirLight.shadow.mapSize.height = 2048;
+            dirLight.shadow.camera.near = 5;
+            dirLight.shadow.camera.far = 85;
+            const d = 26;
+            dirLight.shadow.camera.left = -d;
+            dirLight.shadow.camera.right = d;
+            dirLight.shadow.camera.top = d;
+            dirLight.shadow.camera.bottom = -d;
+            dirLight.shadow.bias = -0.0005;
+            scene.add(dirLight);
+
+            // Warm campfire point light in the town center
+            campfireLight = new THREE.PointLight('#ff8c24', 2.2, 12);
+            campfireLight.position.set(0, 1.2, 0);
+            scene.add(campfireLight);
+        }
+
+        function buildEnvironment() {
+            // 1. Stylized floating meadow island (grass top + earthy cliff underside)
+            const grassGeo = new THREE.CylinderGeometry(SIM_CONFIG.islandRadius, SIM_CONFIG.islandRadius * 0.96, 1.2, 36);
+            const grassMat = new THREE.MeshStandardMaterial({
+                color: '#7ab356',
+                roughness: 0.85,
+                flatShading: true
+            });
+            const grassMesh = new THREE.Mesh(grassGeo, grassMat);
+            grassMesh.position.y = -0.6;
+            grassMesh.receiveShadow = true;
+            scene.add(grassMesh);
+
+            // Dirt base beneath grass
+            const dirtGeo = new THREE.CylinderGeometry(SIM_CONFIG.islandRadius * 0.95, SIM_CONFIG.islandRadius * 0.65, 3.6, 24);
+            const dirtMat = new THREE.MeshStandardMaterial({
+                color: '#8c6b4f',
+                roughness: 0.95,
+                flatShading: true
+            });
+            const dirtMesh = new THREE.Mesh(dirtGeo, dirtMat);
+            dirtMesh.position.y = -3.0;
+            scene.add(dirtMesh);
+
+            // Subtle dirt plaza around the center campfire
+            const plazaGeo = new THREE.CylinderGeometry(3.4, 3.6, 0.08, 20);
+            const plazaMat = new THREE.MeshStandardMaterial({ color: '#c8b28e', roughness: 0.9 });
+            const plazaMesh = new THREE.Mesh(plazaGeo, plazaMat);
+            plazaMesh.position.y = 0.02;
+            plazaMesh.receiveShadow = true;
+            scene.add(plazaMesh);
+
+            // 2. Town Center Campfire & Store-Post
+            const campfireGroup = new THREE.Group();
+
+            // Stone ring around fire
+            const stoneGeo = new THREE.DodecahedronGeometry(0.24, 0);
+            const stoneMat = new THREE.MeshStandardMaterial({ color: '#78716c', flatShading: true });
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                const s = new THREE.Mesh(stoneGeo, stoneMat);
+                s.position.set(Math.cos(angle) * 0.85, 0.14, Math.sin(angle) * 0.85);
+                s.castShadow = true;
+                s.receiveShadow = true;
+                campfireGroup.add(s);
+            }
+
+            // Crossed logs
+            const logGeo = new THREE.CylinderGeometry(0.1, 0.1, 1.1, 6);
+            const logMat = new THREE.MeshStandardMaterial({ color: '#5c3a21', flatShading: true });
+            const log1 = new THREE.Mesh(logGeo, logMat);
+            log1.rotation.z = Math.PI / 2.3;
+            log1.rotation.y = 0.4;
+            log1.position.y = 0.16;
+            const log2 = new THREE.Mesh(logGeo, logMat);
+            log2.rotation.z = Math.PI / 2.3;
+            log2.rotation.y = -0.8;
+            log2.position.y = 0.18;
+            campfireGroup.add(log1, log2);
+
+            // Glowing stylized flame
+            const flameGeo = new THREE.ConeGeometry(0.42, 0.95, 6);
+            const flameMat = new THREE.MeshBasicMaterial({ color: '#ff9d2e' });
+            flameMesh = new THREE.Mesh(flameGeo, flameMat);
+            flameMesh.position.y = 0.55;
+            campfireGroup.add(flameMesh);
+
+            scene.add(campfireGroup);
+        }
+
+        /**
+         * Creates two lightweight InstancedMeshes (tunics + specialization hats)
+         * so dozens of specialized villagers render in just 2 draw calls total.
+         */
+        function initVillagerInstancedMeshes() {
+            const bodyGeo = new THREE.ConeGeometry(0.32, 0.85, 8);
+            bodyGeo.translate(0, 0.425, 0);
+
+            const bodyMat = new THREE.MeshStandardMaterial({
+                color: '#ffffff',
+                roughness: 0.65,
+                flatShading: true
+            });
+
+            villagerInstancedMesh = new THREE.InstancedMesh(bodyGeo, bodyMat, SIM_CONFIG.maxVillagers);
+            villagerInstancedMesh.castShadow = true;
+            villagerInstancedMesh.receiveShadow = true;
+            villagerInstancedMesh.count = 0;
+            villagerInstancedMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            scene.add(villagerInstancedMesh);
+
+            // Specialization Cap/Hat sitting atop each villager
+            const hatGeo = new THREE.CylinderGeometry(0.24, 0.34, 0.16, 8);
+            hatGeo.translate(0, 0.86, 0);
+            const hatMat = new THREE.MeshStandardMaterial({
+                color: '#ffffff',
+                roughness: 0.5,
+                flatShading: true
+            });
+
+            villagerHatInstancedMesh = new THREE.InstancedMesh(hatGeo, hatMat, SIM_CONFIG.maxVillagers);
+            villagerHatInstancedMesh.castShadow = true;
+            villagerHatInstancedMesh.count = 0;
+            villagerHatInstancedMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            scene.add(villagerHatInstancedMesh);
+
+            // Single InstancedMesh for Goblin Raiders (1 draw call for entire warband)
+            const goblinGeo = new THREE.ConeGeometry(0.34, 0.78, 6);
+            goblinGeo.translate(0, 0.39, 0);
+            const goblinMat = new THREE.MeshStandardMaterial({
+                color: '#4d7c0f',
+                roughness: 0.75,
+                flatShading: true
+            });
+            goblinInstancedMesh = new THREE.InstancedMesh(goblinGeo, goblinMat, SIM_CONFIG.maxGoblins);
+            goblinInstancedMesh.castShadow = true;
+            goblinInstancedMesh.receiveShadow = true;
+            goblinInstancedMesh.count = 0;
+            goblinInstancedMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            scene.add(goblinInstancedMesh);
+        }
+
+        /**
+         * ============================================================================
+         * 3. PROCEDURAL ASSET FACTORIES (TREES, ROCKS, COTTAGES, TECH BUILDINGS)
+         * ============================================================================
+         */
+        function createPineTreeMesh(x, z) {
+            const group = new THREE.Group();
+            group.position.set(x, 0, z);
+
+            const trunkGeo = new THREE.CylinderGeometry(0.16, 0.24, 0.9, 6);
+            const trunkMat = new THREE.MeshStandardMaterial({ color: '#6b4423', flatShading: true });
+            const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+            trunk.position.y = 0.45;
+            trunk.castShadow = true;
+            trunk.receiveShadow = true;
+            group.add(trunk);
+
+            const foliageMat = new THREE.MeshStandardMaterial({ color: '#3d7a47', flatShading: true });
+            const tier1 = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.5, 7), foliageMat);
+            tier1.position.y = 1.35;
+            tier1.castShadow = true;
+            tier1.receiveShadow = true;
+
+            const tier2 = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.3, 7), foliageMat);
+            tier2.position.y = 2.15;
+            tier2.castShadow = true;
+
+            const tier3 = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.0, 7), foliageMat);
+            tier3.position.y = 2.85;
+            tier3.castShadow = true;
+
+            group.add(tier1, tier2, tier3);
+            group.rotation.y = Math.random() * Math.PI * 2;
+            scene.add(group);
+            return group;
+        }
+
+        function createRockMesh(x, z) {
+            const group = new THREE.Group();
+            group.position.set(x, 0, z);
+
+            const rockMat = new THREE.MeshStandardMaterial({ color: '#8a8d91', roughness: 0.9, flatShading: true });
+            const mainRock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), rockMat);
+            mainRock.position.y = 0.45;
+            mainRock.scale.set(1.1, 0.85, 0.95);
+            mainRock.castShadow = true;
+            mainRock.receiveShadow = true;
+
+            const subRock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 0), rockMat);
+            subRock.position.set(0.55, 0.28, 0.3);
+            subRock.castShadow = true;
+            subRock.receiveShadow = true;
+
+            group.add(mainRock, subRock);
+            group.rotation.y = Math.random() * Math.PI * 2;
+            scene.add(group);
+            return group;
+        }
+
+        function createCottageMesh(x, z, rotY) {
+            const group = new THREE.Group();
+            group.position.set(x, 0, z);
+            group.rotation.y = rotY;
+
+            // Stone foundation
+            const baseGeo = new THREE.BoxGeometry(2.1, 0.35, 1.9);
+            const baseMat = new THREE.MeshStandardMaterial({ color: '#78716c', flatShading: true });
+            const base = new THREE.Mesh(baseGeo, baseMat);
+            base.position.y = 0.175;
+            base.castShadow = true;
+            base.receiveShadow = true;
+
+            // Cozy timber/plaster walls
+            const wallGeo = new THREE.BoxGeometry(1.9, 1.3, 1.7);
+            const wallMat = new THREE.MeshStandardMaterial({ color: '#f5ebd6', flatShading: true });
+            const walls = new THREE.Mesh(wallGeo, wallMat);
+            walls.position.y = 1.0;
+            walls.castShadow = true;
+            walls.receiveShadow = true;
+
+            // Pitched roof (rotated 4-sided cone)
+            const roofColors = ['#b8503c', '#9c4332', '#4a6b82', '#7c583a'];
+            const roofColor = roofColors[Math.floor(Math.random() * roofColors.length)];
+            const roofGeo = new THREE.ConeGeometry(1.65, 1.15, 4);
+            const roofMat = new THREE.MeshStandardMaterial({ color: roofColor, flatShading: true });
+            const roof = new THREE.Mesh(roofGeo, roofMat);
+            roof.position.y = 2.22;
+            roof.rotation.y = Math.PI / 4;
+            roof.castShadow = true;
+
+            // Wooden door
+            const doorGeo = new THREE.BoxGeometry(0.42, 0.78, 0.1);
+            const doorMat = new THREE.MeshStandardMaterial({ color: '#6b4423', flatShading: true });
+            const door = new THREE.Mesh(doorGeo, doorMat);
+            door.position.set(0, 0.74, 0.86);
+
+            // Warm glowing window
+            const winGeo = new THREE.BoxGeometry(0.36, 0.36, 0.1);
+            const winMat = new THREE.MeshBasicMaterial({ color: '#fde047' });
+            const win = new THREE.Mesh(winGeo, winMat);
+            win.position.set(0.55, 1.1, 0.86);
+
+            group.add(base, walls, roof, door, win);
+            group.scale.set(1, 0.05, 1);
+            scene.add(group);
+            return group;
+        }
+
+        /**
+         * Tech Tier 1 (Pop 3+): Farm Plot with tilled soil rows & individually growing wheat stalks
+         */
+        function createFarmPlotMesh(x, z, rotY) {
+            const group = new THREE.Group();
+            group.position.set(x, 0, z);
+            group.rotation.y = rotY;
+
+            // Tilled soil bed
+            const soilGeo = new THREE.BoxGeometry(2.5, 0.14, 2.1);
+            const soilMat = new THREE.MeshStandardMaterial({ color: '#5c3d28', roughness: 0.95, flatShading: true });
+            const soil = new THREE.Mesh(soilGeo, soilMat);
+            soil.position.y = 0.07;
+            soil.receiveShadow = true;
+            group.add(soil);
+
+            // Low wooden border rails
+            const railMat = new THREE.MeshStandardMaterial({ color: '#8c6239', flatShading: true });
+            const railLongGeo = new THREE.BoxGeometry(2.6, 0.22, 0.1);
+            const railShortGeo = new THREE.BoxGeometry(0.1, 0.22, 2.2);
+            const r1 = new THREE.Mesh(railLongGeo, railMat); r1.position.set(0, 0.11, 1.05);
+            const r2 = new THREE.Mesh(railLongGeo, railMat); r2.position.set(0, 0.11, -1.05);
+            const r3 = new THREE.Mesh(railShortGeo, railMat); r3.position.set(1.25, 0.11, 0);
+            const r4 = new THREE.Mesh(railShortGeo, railMat); r4.position.set(-1.25, 0.11, 0);
+            group.add(r1, r2, r3, r4);
+
+            // Grid of wheat stalks that physically grow taller & shift from sprout green to harvest gold
+            const stalks = [];
+            const stalkGeo = new THREE.ConeGeometry(0.08, 0.75, 5);
+            stalkGeo.translate(0, 0.375, 0);
+
+            for (let ix = -2; ix <= 2; ix++) {
+                for (let iz = -1; iz <= 1; iz++) {
+                    const stalkMat = new THREE.MeshStandardMaterial({ color: '#65a30d', flatShading: true });
+                    const stalk = new THREE.Mesh(stalkGeo, stalkMat);
+                    stalk.position.set(ix * 0.44 + (Math.random() - 0.5) * 0.08, 0.14, iz * 0.52 + (Math.random() - 0.5) * 0.08);
+                    stalk.scale.set(0.6, 0.05, 0.6);
+                    stalk.castShadow = true;
+                    group.add(stalk);
+                    stalks.push(stalk);
+                }
+            }
+
+            group.scale.set(1, 0.05, 1);
+            scene.add(group);
+            return { group, stalks };
+        }
+
+        /**
+         * Tech Tier 2 (Pop 5+): Sawmill with spinning buzzsaw/waterwheel & stacked timber
+         */
+        function createSawmillMesh(x, z, rotY) {
+            const group = new THREE.Group();
+            group.position.set(x, 0, z);
+            group.rotation.y = rotY;
+
+            // Timber deck platform
+            const deck = new THREE.Mesh(
+                new THREE.BoxGeometry(3.0, 0.28, 2.4),
+                new THREE.MeshStandardMaterial({ color: '#7c5332', flatShading: true })
+            );
+            deck.position.y = 0.14;
+            deck.receiveShadow = true;
+            deck.castShadow = true;
+            group.add(deck);
+
+            // Open-air pitched timber shed roof supported by 4 corner posts
+            const postGeo = new THREE.BoxGeometry(0.18, 1.6, 0.18);
+            const postMat = new THREE.MeshStandardMaterial({ color: '#5c3a21', flatShading: true });
+            [[-1.2, -0.9], [1.2, -0.9], [-1.2, 0.9], [1.2, 0.9]].forEach(([px, pz]) => {
+                const post = new THREE.Mesh(postGeo, postMat);
+                post.position.set(px, 1.0, pz);
+                post.castShadow = true;
+                group.add(post);
+            });
+
+            const roof = new THREE.Mesh(
+                new THREE.ConeGeometry(2.25, 1.1, 4),
+                new THREE.MeshStandardMaterial({ color: '#9a3412', flatShading: true })
+            );
+            roof.position.y = 2.3;
+            roof.rotation.y = Math.PI / 4;
+            roof.castShadow = true;
+            group.add(roof);
+
+            // Spinning vertical sawblade & side wheel
+            const sawWheel = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.62, 0.62, 0.08, 12),
+                new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.4, roughness: 0.3, flatShading: true })
+            );
+            sawWheel.rotation.z = Math.PI / 2;
+            sawWheel.position.set(0, 0.72, 0);
+            group.add(sawWheel);
+
+            // Stacked cut logs beside the saw
+            const logGeo = new THREE.CylinderGeometry(0.14, 0.14, 1.1, 6);
+            const logMat = new THREE.MeshStandardMaterial({ color: '#b47b44', flatShading: true });
+            for (let i = 0; i < 3; i++) {
+                const log = new THREE.Mesh(logGeo, logMat);
+                log.rotation.x = Math.PI / 2;
+                log.position.set(-0.85 + i * 0.26, 0.42, 0.35);
+                log.castShadow = true;
+                group.add(log);
+            }
+
+            group.scale.set(1, 0.05, 1);
+            scene.add(group);
+            return { group, animParts: { sawWheel } };
+        }
+
+        /**
+         * Tech Tier 3 (Pop 7+): Stone Quarry with terraced rock blocks & wooden hoist crane
+         */
+        function createQuarryMesh(x, z, rotY) {
+            const group = new THREE.Group();
+            group.position.set(x, 0, z);
+            group.rotation.y = rotY;
+
+            // Stone quarry foundation slab
+            const slab = new THREE.Mesh(
+                new THREE.BoxGeometry(3.1, 0.35, 2.7),
+                new THREE.MeshStandardMaterial({ color: '#64748b', flatShading: true })
+            );
+            slab.position.y = 0.175;
+            slab.receiveShadow = true;
+            slab.castShadow = true;
+            group.add(slab);
+
+            // Stepped granite quarry blocks
+            const blockMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', flatShading: true });
+            const b1 = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.95, 1.2), blockMat);
+            b1.position.set(-0.65, 0.8, -0.45);
+            b1.castShadow = true;
+            const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.65, 1.0), blockMat);
+            b2.position.set(0.55, 0.65, -0.5);
+            b2.castShadow = true;
+            const b3 = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.48, 0.75), blockMat);
+            b3.position.set(-0.55, 0.55, 0.65);
+            b3.castShadow = true;
+            group.add(b1, b2, b3);
+
+            // Wooden A-frame crane mast & swinging boom
+            const woodMat = new THREE.MeshStandardMaterial({ color: '#78350f', flatShading: true });
+            const mast = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.5, 0.2), woodMat);
+            mast.position.set(0.7, 1.5, 0.55);
+            mast.castShadow = true;
+            group.add(mast);
+
+            const craneArm = new THREE.Group();
+            craneArm.position.set(0.7, 2.6, 0.55);
+            const beam = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.16, 0.16), woodMat);
+            beam.position.set(-0.55, 0, 0);
+            const rope = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.03, 0.03, 0.9, 5),
+                new THREE.MeshStandardMaterial({ color: '#fde68a' })
+            );
+            rope.position.set(-1.2, -0.45, 0);
+            const hangingStone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), blockMat);
+            hangingStone.position.set(-1.2, -0.95, 0);
+            craneArm.add(beam, rope, hangingStone);
+            group.add(craneArm);
+
+            group.scale.set(1, 0.05, 1);
+            scene.add(group);
+            return { group, animParts: { craneArm } };
+        }
+
+        /**
+         * Tech Tier 4 (Pop 10+): Tall Timber & Stone Watchtower with glowing beacon lantern
+         */
+        function createWatchtowerMesh(x, z, rotY) {
+            const group = new THREE.Group();
+            group.position.set(x, 0, z);
+            group.rotation.y = rotY;
+
+            // Stone masonry base
+            const stoneBase = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.15, 1.4, 1.5, 8),
+                new THREE.MeshStandardMaterial({ color: '#64748b', flatShading: true })
+            );
+            stoneBase.position.y = 0.75;
+            stoneBase.castShadow = true;
+            stoneBase.receiveShadow = true;
+            group.add(stoneBase);
+
+            // Timber tower shaft
+            const shaft = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.88, 1.05, 2.3, 8),
+                new THREE.MeshStandardMaterial({ color: '#854d0e', flatShading: true })
+            );
+            shaft.position.y = 2.6;
+            shaft.castShadow = true;
+            group.add(shaft);
+
+            // Lookout deck & crenellations
+            const deck = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.28, 1.15, 0.35, 8),
+                new THREE.MeshStandardMaterial({ color: '#a16207', flatShading: true })
+            );
+            deck.position.y = 3.85;
+            deck.castShadow = true;
+            group.add(deck);
+
+            // Spire roof
+            const spire = new THREE.Mesh(
+                new THREE.ConeGeometry(1.38, 1.45, 8),
+                new THREE.MeshStandardMaterial({ color: '#1d4ed8', flatShading: true })
+            );
+            spire.position.y = 4.95;
+            spire.castShadow = true;
+            group.add(spire);
+
+            // Swaying golden banner / beacon lantern
+            const banner = new THREE.Mesh(
+                new THREE.BoxGeometry(0.08, 0.85, 0.45),
+                new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#b45309', emissiveIntensity: 0.4, flatShading: true })
+            );
+            banner.position.set(0, 3.25, 1.05);
+            group.add(banner);
+
+            const beacon = new THREE.Mesh(
+                new THREE.SphereGeometry(0.24, 8, 8),
+                new THREE.MeshBasicMaterial({ color: '#fef08a' })
+            );
+            beacon.position.set(0, 4.15, 0);
+            group.add(beacon);
+
+            group.scale.set(1, 0.05, 1);
+            scene.add(group);
+            return { group, animParts: { banner, beacon } };
+        }
+
+        function spawnFeedbackBurst(x, y, z, colorHex) {
+            const geo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+            const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+            for (let i = 0; i < 5; i++) {
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.set(x, y, z);
+                scene.add(mesh);
+                state.particles.push({
+                    mesh,
+                    vx: (Math.random() - 0.5) * 2.5,
+                    vy: 1.8 + Math.random() * 2.2,
+                    vz: (Math.random() - 0.5) * 2.5,
+                    life: 0,
+                    maxLife: 0.55 + Math.random() * 0.25
+                });
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 4. WORLD SPAWNING, TECH UNLOCKS & ROLE ASSIGNMENT
+         * ============================================================================
+         */
+        function hasBuilt(type) {
+            return state.buildings.some(b => b.type === type && b.built);
+        }
+
+        function hasPlannedOrBuilt(type) {
+            return state.buildings.some(b => b.type === type);
+        }
+
+        function getActiveBuildRadius() {
+            return hasBuilt('Watchtower') ? SIM_CONFIG.islandRadius - 1.6 : SIM_CONFIG.islandRadius - 3.6;
+        }
+
+        function isSpotClear(x, z, minDist) {
+            if (Math.hypot(x, z) < 4.5) return false;
+            if (Math.hypot(x, z) > SIM_CONFIG.islandRadius - 1.8) return false;
+
+            for (const b of state.buildings) {
+                if (Math.hypot(x - b.x, z - b.z) < minDist + 1.6) return false;
+            }
+            for (const f of state.farms) {
+                if (Math.hypot(x - f.x, z - f.z) < minDist + 1.5) return false;
+            }
+            for (const t of state.trees) {
+                if (Math.hypot(x - t.x, z - t.z) < minDist) return false;
+            }
+            for (const r of state.rocks) {
+                if (Math.hypot(x - r.x, z - r.z) < minDist) return false;
+            }
+            return true;
+        }
+
+        function spawnTree(customX, customZ) {
+            if (state.trees.length >= SIM_CONFIG.maxTrees) return false;
+            let x = customX, z = customZ;
+
+            if (x === undefined || z === undefined) {
+                let found = false;
+                for (let attempt = 0; attempt < 30; attempt++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const radius = 6.5 + Math.random() * (SIM_CONFIG.islandRadius - 8.5);
+                    const tx = Math.cos(angle) * radius;
+                    const tz = Math.sin(angle) * radius;
+                    if (isSpotClear(tx, tz, 1.8)) {
+                        x = tx;
+                        z = tz;
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) return false;
+            }
+
+            const mesh = createPineTreeMesh(x, z);
+            const scale = 0.85 + Math.random() * 0.35;
+            mesh.scale.setScalar(scale);
+
+            state.trees.push({
+                id: Math.random(),
+                x,
+                z,
+                amount: 5,
+                maxAmount: 5,
+                regrowTimer: 0,
+                baseScale: scale,
+                mesh
+            });
+            return true;
+        }
+
+        function spawnRock() {
+            if (state.rocks.length >= SIM_CONFIG.maxRocks) return false;
+            for (let attempt = 0; attempt < 30; attempt++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = 7.5 + Math.random() * (SIM_CONFIG.islandRadius - 9.5);
+                const rx = Math.cos(angle) * radius;
+                const rz = Math.sin(angle) * radius;
+                if (isSpotClear(rx, rz, 2.0)) {
+                    const mesh = createRockMesh(rx, rz);
+                    const scale = 0.85 + Math.random() * 0.3;
+                    mesh.scale.setScalar(scale);
+                    state.rocks.push({
+                        id: Math.random(),
+                        x: rx,
+                        z: rz,
+                        amount: 5,
+                        maxAmount: 5,
+                        regrowTimer: 0,
+                        baseScale: scale,
+                        mesh
+                    });
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function getHousingCapacity() {
+            const builtCottages = state.buildings.filter(b => b.type === 'Cottage' && b.built).length;
+            return SIM_CONFIG.baseHousingCap + builtCottages * SIM_CONFIG.housingPerCottage;
+        }
+
+        function getNextHouseCost() {
+            const cottageCount = state.buildings.filter(b => b.type === 'Cottage').length;
+            const mult = Math.pow(1.22, cottageCount);
+            return {
+                wood: Math.round(SIM_CONFIG.baseHouseCost.wood * mult),
+                stone: Math.round(SIM_CONFIG.baseHouseCost.stone * mult),
+                food: Math.round(SIM_CONFIG.baseHouseCost.food * mult)
+            };
+        }
+
+        function canAfford(cost) {
+            return (
+                state.wood >= (cost.wood || 0) &&
+                state.stone >= (cost.stone || 0) &&
+                state.food >= (cost.food || 0)
+            );
+        }
+
+        function spendResources(cost) {
+            state.wood -= cost.wood || 0;
+            state.stone -= cost.stone || 0;
+            state.food -= cost.food || 0;
+        }
+
+        function planStructure(type) {
+            const maxR = getActiveBuildRadius();
+            const minR = type === 'Farm' ? 4.8 : 5.5;
+            const clearance = type === 'Cottage' || type === 'Farm' ? 2.1 : 2.6;
+
+            for (let attempt = 0; attempt < 55; attempt++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = minR + Math.random() * Math.max(2, maxR - minR);
+                const x = Math.cos(angle) * radius;
+                const z = Math.sin(angle) * radius;
+
+                if (isSpotClear(x, z, clearance)) {
+                    const rotY = Math.atan2(-x, -z) + (Math.random() - 0.5) * 0.4;
+
+                    if (type === 'Farm') {
+                        const { group, stalks } = createFarmPlotMesh(x, z, rotY);
+                        const farm = {
+                            id: state.farms.length + 1,
+                            x,
+                            z,
+                            progress: 0.05,
+                            built: false,
+                            growth: 0.05,
+                            mesh: group,
+                            stalks
+                        };
+                        state.farms.push(farm);
+                        addLog(`Villagers staked out Farm Plot #${farm.id}.`);
+                        return farm;
+                    }
+
+                    let created;
+                    if (type === 'Cottage') {
+                        created = { group: createCottageMesh(x, z, rotY), animParts: null };
+                    } else if (type === 'Sawmill') {
+                        created = createSawmillMesh(x, z, rotY);
+                    } else if (type === 'Quarry') {
+                        created = createQuarryMesh(x, z, rotY);
+                    } else if (type === 'Watchtower') {
+                        created = createWatchtowerMesh(x, z, rotY);
+                    }
+
+                    const sameTypeCount = state.buildings.filter(b => b.type === type).length;
+                    const building = {
+                        id: sameTypeCount + 1,
+                        type,
+                        x,
+                        z,
+                        progress: 0.05,
+                        built: false,
+                        mesh: created.group,
+                        animParts: created.animParts
+                    };
+                    state.buildings.push(building);
+                    addLog(`Villagers began constructing ${type === 'Cottage' ? `Cottage #${building.id}` : `the ${type}`}!`);
+                    return building;
+                }
+            }
+            return null;
+        }
+
+        function spawnVillager(x = 0, z = 0) {
+            if (state.villagers.length >= SIM_CONFIG.maxVillagers) return;
+            const angle = Math.random() * Math.PI * 2;
+            const maxAge = SIM_CONFIG.villagerBaseLifespan * (0.85 + Math.random() * 0.35);
+            const v = {
+                id: state.villagers.length,
+                role: ROLES.GENERAL,
+                hp: 100,
+                maxHp: 100,
+                age: Math.random() * 12, // Slight stagger so founders don't all expire on the exact same tick
+                maxAge,
+                x: x + Math.cos(angle) * 1.4,
+                z: z + Math.sin(angle) * 1.4,
+                targetX: 0,
+                targetZ: 0,
+                state: AI_STATE.IDLE,
+                targetObj: null,
+                timer: 0.2 + Math.random() * 0.4,
+                carryType: null,
+                carryAmount: 0,
+                hopPhase: Math.random() * Math.PI * 2,
+                rotY: 0,
+                colorIndex: Math.floor(Math.random() * TUNIC_PALETTE.length)
+            };
+
+            const idx = state.villagers.length;
+            state.villagers.push(v);
+            villagerInstancedMesh.count = state.villagers.length;
+            villagerHatInstancedMesh.count = state.villagers.length;
+            villagerInstancedMesh.setColorAt(idx, TUNIC_PALETTE[v.colorIndex]);
+            if (villagerInstancedMesh.instanceColor) {
+                villagerInstancedMesh.instanceColor.needsUpdate = true;
+            }
+            rebalanceSpecializations();
+        }
+
+        function removeVillagerAt(idx) {
+            if (idx < 0 || idx >= state.villagers.length) return;
+            state.villagers.splice(idx, 1);
+            villagerInstancedMesh.count = state.villagers.length;
+            villagerHatInstancedMesh.count = state.villagers.length;
+
+            // Re-sync instanced colors for shifted indices
+            for (let i = 0; i < state.villagers.length; i++) {
+                const v = state.villagers[i];
+                villagerInstancedMesh.setColorAt(i, TUNIC_PALETTE[v.colorIndex]);
+                villagerHatInstancedMesh.setColorAt(i, ROLE_HAT_COLORS[v.role]);
+            }
+            if (villagerInstancedMesh.instanceColor) villagerInstancedMesh.instanceColor.needsUpdate = true;
+            if (villagerHatInstancedMesh.instanceColor) villagerHatInstancedMesh.instanceColor.needsUpdate = true;
+            rebalanceSpecializations();
+        }
+
+        function rebalanceSpecializations() {
+            const pop = state.villagers.length;
+            if (pop === 0) return;
+
+            const hasFarms = state.farms.some(f => f.built);
+            const hasSawmill = hasBuilt('Sawmill');
+            const hasQuarry = hasBuilt('Quarry');
+
+            // Determine target counts for each unlocked role while keeping generalists available
+            const targetFarmers = hasFarms ? Math.max(1, Math.floor(pop * 0.25)) : 0;
+            const targetLumber = hasSawmill ? Math.max(1, Math.floor(pop * 0.25)) : 0;
+            const targetMasons = hasQuarry ? Math.max(1, Math.floor(pop * 0.2)) : 0;
+
+            let fCount = 0;
+            let lCount = 0;
+            let mCount = 0;
+
+            for (let i = 0; i < pop; i++) {
+                const v = state.villagers[i];
+                if (fCount < targetFarmers) {
+                    v.role = ROLES.FARMER;
+                    fCount++;
+                } else if (lCount < targetLumber) {
+                    v.role = ROLES.LUMBERJACK;
+                    lCount++;
+                } else if (mCount < targetMasons) {
+                    v.role = ROLES.MASON;
+                    mCount++;
+                } else {
+                    v.role = ROLES.GENERAL;
+                }
+                villagerHatInstancedMesh.setColorAt(i, ROLE_HAT_COLORS[v.role]);
+            }
+
+            if (villagerHatInstancedMesh.instanceColor) {
+                villagerHatInstancedMesh.instanceColor.needsUpdate = true;
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 4B. WATCHTOWER GOBLIN RAIDS & DDR RHYTHM DEFENSE MINIGAME
+         * ============================================================================
+         */
+        const LANE_META = [
+            { symbol: '←', bg: 'bg-rose-500', border: 'border-rose-200' },
+            { symbol: '↓', bg: 'bg-sky-500', border: 'border-sky-200' },
+            { symbol: '↑', bg: 'bg-emerald-500', border: 'border-emerald-200' },
+            { symbol: '→', bg: 'bg-amber-500', border: 'border-amber-200' }
+        ];
+
+        function startGoblinRaidDDR() {
+            state.raidWave++;
+            const goblinCount = Math.min(SIM_CONFIG.maxGoblins, 6 + state.raidWave * 2);
+            const raidAngle = Math.random() * Math.PI * 2;
+            state.goblins = [];
+
+            for (let i = 0; i < goblinCount; i++) {
+                const spread = ((i / goblinCount) - 0.5) * 1.1;
+                const a = raidAngle + spread;
+                const r = SIM_CONFIG.islandRadius - 1.4 - (i % 3) * 0.8;
+                const gx = Math.cos(a) * r;
+                const gz = Math.sin(a) * r;
+                state.goblins.push({
+                    id: i,
+                    x: gx,
+                    z: gz,
+                    startX: gx,
+                    startZ: gz,
+                    rotY: Math.atan2(-gx, -gz),
+                    hopPhase: Math.random() * Math.PI * 2
+                });
+            }
+            goblinInstancedMesh.count = state.goblins.length;
+
+            // Generate a punchier, more challenging DDR beatmap (faster spacing + double chords on later waves)
+            const noteCount = Math.min(36, 15 + state.raidWave * 3);
+            const beatSpacing = Math.max(0.28, 0.54 - state.raidWave * 0.035);
+            const leadIn = 1.25;
+
+            const notesLayer = document.getElementById('ddr-notes-layer');
+            notesLayer.innerHTML = '';
+
+            ddrState.active = true;
+            ddrState.elapsed = 0;
+            ddrState.notes = [];
+            ddrState.totalNotes = 0;
+            ddrState.hits = 0;
+            ddrState.perfects = 0;
+            ddrState.misses = 0;
+            ddrState.combo = 0;
+            ddrState.maxCombo = 0;
+            ddrState.scorePoints = 0;
+
+            let currentTime = leadIn;
+            let noteIdCounter = 0;
+
+            for (let i = 0; i < noteCount; i++) {
+                const lane = Math.floor(Math.random() * 4);
+                const lanesToSpawn = [lane];
+
+                // On Wave 2+, occasionally throw a simultaneous 2-arrow chord!
+                if (state.raidWave >= 2 && i > 2 && Math.random() < Math.min(0.32, 0.12 + state.raidWave * 0.04)) {
+                    const secondLane = (lane + 1 + Math.floor(Math.random() * 3)) % 4;
+                    lanesToSpawn.push(secondLane);
+                }
+
+                for (const activeLane of lanesToSpawn) {
+                    const meta = LANE_META[activeLane];
+                    const el = document.createElement('div');
+                    el.className = `absolute w-12 h-10 rounded-xl ${meta.bg} border-2 ${meta.border} text-white font-extrabold text-lg flex items-center justify-center shadow-lg`;
+                    el.style.left = `calc(${activeLane * 25}% + 12.5% - 1.5rem)`;
+                    el.style.top = '-48px';
+                    el.textContent = meta.symbol;
+                    notesLayer.appendChild(el);
+
+                    ddrState.notes.push({
+                        id: noteIdCounter++,
+                        lane: activeLane,
+                        hitTime: currentTime,
+                        judged: false,
+                        el
+                    });
+                    ddrState.totalNotes++;
+                }
+
+                // Mix occasional half-beat syncopation on higher waves
+                const stepMult = (state.raidWave >= 2 && Math.random() < 0.25) ? 0.65 : 1.0;
+                currentTime += beatSpacing * stepMult;
+            }
+
+            ddrState.maxPossiblePoints = ddrState.totalNotes * 100;
+            ddrState.duration = currentTime + 0.75;
+            document.getElementById('ddr-wave-title').textContent = `GOBLIN RAID WAVE #${state.raidWave}`;
+            document.getElementById('ddr-raid-overlay').classList.remove('hidden');
+            soundEngine.playRaidHorn();
+            updateDDRHud();
+            addLog(`🥁 Goblin Raid Wave #${state.raidWave}! Hit the fast rhythm notes to defend the village!`);
+        }
+
+        function showDDRJudgment(text, colorClass) {
+            const el = document.getElementById('ddr-judgment');
+            el.textContent = text;
+            el.className = `absolute top-6 left-1/2 -translate-x-1/2 text-lg font-extrabold tracking-wider uppercase drop-shadow pointer-events-none transition-opacity duration-150 opacity-100 ${colorClass}`;
+            clearTimeout(el._hideTimer);
+            el._hideTimer = setTimeout(() => {
+                el.style.opacity = '0';
+            }, 320);
+        }
+
+        function handleDDRLaneInput(lane) {
+            if (!ddrState.active) return;
+
+            // Flash receptor button
+            const btn = document.querySelector(`.ddr-receptor[data-lane="${lane}"]`);
+            if (btn) {
+                btn.classList.add('ring-2', 'ring-white', 'scale-95');
+                setTimeout(() => btn.classList.remove('ring-2', 'ring-white', 'scale-95'), 110);
+            }
+
+            // Find closest unjudged note in this lane within timing window
+            let candidate = null;
+            let bestDiff = Infinity;
+            for (const note of ddrState.notes) {
+                if (note.judged || note.lane !== lane) continue;
+                const diff = Math.abs(note.hitTime - ddrState.elapsed);
+                if (diff < bestDiff) {
+                    bestDiff = diff;
+                    candidate = note;
+                }
+            }
+
+            if (candidate && bestDiff <= 0.18) {
+                candidate.judged = true;
+                candidate.el.remove();
+                ddrState.hits++;
+                ddrState.combo++;
+                ddrState.maxCombo = Math.max(ddrState.maxCombo, ddrState.combo);
+
+                if (bestDiff <= 0.08) {
+                    ddrState.perfects++;
+                    ddrState.scorePoints += 100;
+                    soundEngine.playDDRHit(lane, true, ddrState.combo);
+                    showDDRJudgment('PERFECT!', 'text-emerald-300');
+                } else {
+                    ddrState.scorePoints += 65;
+                    soundEngine.playDDRHit(lane, false, ddrState.combo);
+                    showDDRJudgment('GOOD!', 'text-sky-300');
+                }
+
+                // Strike a random goblin in the 3D scene for instant visual feedback!
+                if (state.goblins.length > 0) {
+                    const g = state.goblins[Math.floor(Math.random() * state.goblins.length)];
+                    g.hopPhase += 2.2;
+                    spawnFeedbackBurst(g.x, 1.0, g.z, '#fde047');
+                }
+            } else {
+                // Early/wrong-lane tap penalty
+                ddrState.combo = 0;
+                soundEngine.playDDRMiss();
+                showDDRJudgment('OFF BEAT', 'text-rose-400');
+            }
+
+            updateDDRHud();
+        }
+
+        function calculateRaidConsequences(accuracyRatio) {
+            const pop = state.villagers.length;
+            const builtCottages = state.buildings.filter(b => b.type === 'Cottage' && b.built).length;
+
+            if (accuracyRatio >= 0.92) {
+                return { grade: 'S', casualties: 0, homesDestroyed: 0, bonusLoot: 10 };
+            } else if (accuracyRatio >= 0.78) {
+                return { grade: 'A', casualties: 0, homesDestroyed: 0, bonusLoot: 4 };
+            } else if (accuracyRatio >= 0.60) {
+                return {
+                    grade: 'B',
+                    casualties: pop > 3 ? 1 : 0,
+                    homesDestroyed: 0,
+                    bonusLoot: 0
+                };
+            } else if (accuracyRatio >= 0.40) {
+                return {
+                    grade: 'C',
+                    casualties: Math.min(Math.max(0, pop - 2), 2),
+                    homesDestroyed: builtCottages > 0 ? 1 : 0,
+                    bonusLoot: 0
+                };
+            } else {
+                return {
+                    grade: 'D',
+                    casualties: Math.min(Math.max(0, pop - 2), Math.max(2, Math.floor(pop * 0.35))),
+                    homesDestroyed: Math.min(builtCottages, 2),
+                    bonusLoot: 0
+                };
+            }
+        }
+
+        function updateDDRHud() {
+            const judgedCount = ddrState.hits + ddrState.misses;
+            const currentAcc = judgedCount === 0 ? 1.0 : ddrState.scorePoints / (judgedCount * 100);
+            const pct = Math.round(currentAcc * 100);
+
+            document.getElementById('ddr-defense-bar').style.width = `${pct}%`;
+            document.getElementById('ddr-combo-badge').textContent = `${ddrState.combo}x Combo`;
+            document.getElementById('ddr-hits-label').textContent = `Hits: ${ddrState.hits} / ${ddrState.totalNotes} (${pct}%)`;
+
+            const forecast = calculateRaidConsequences(currentAcc);
+            const forecastEl = document.getElementById('ddr-forecast-label');
+            if (forecast.casualties === 0 && forecast.homesDestroyed === 0) {
+                forecastEl.textContent = `Rank ${forecast.grade}: Zero Losses!`;
+                forecastEl.className = 'text-emerald-700';
+            } else {
+                forecastEl.textContent = `Rank ${forecast.grade}: -${forecast.casualties} Villagers, -${forecast.homesDestroyed} Homes`;
+                forecastEl.className = 'text-rose-700';
+            }
+        }
+
+        function updateDDRMinigame(rawDt) {
+            if (!ddrState.active) return;
+
+            ddrState.elapsed += rawDt;
+            const travelTime = 1.05; // Faster note scroll speed for a snappier challenge
+            const highwayHeight = 256; // Approximate pixel travel to receptor center
+
+            for (const note of ddrState.notes) {
+                if (note.judged) continue;
+
+                const timeUntilHit = note.hitTime - ddrState.elapsed;
+                if (timeUntilHit < -0.18) {
+                    // Missed note!
+                    note.judged = true;
+                    note.el.remove();
+                    ddrState.misses++;
+                    ddrState.combo = 0;
+                    soundEngine.playDDRMiss();
+                    showDDRJudgment('MISS!', 'text-rose-500');
+                    updateDDRHud();
+                    continue;
+                }
+
+                const progress = 1 - timeUntilHit / travelTime;
+                const topPx = progress * highwayHeight;
+                note.el.style.top = `${topPx}px`;
+            }
+
+            // Advance goblin raiders inward based on how poorly the player is currently doing
+            const judgedCount = Math.max(1, ddrState.hits + ddrState.misses);
+            const currentAcc = ddrState.scorePoints / (judgedCount * 100);
+            const breachRatio = Math.max(0.08, (1 - currentAcc) * 0.75 + (ddrState.elapsed / ddrState.duration) * 0.25);
+
+            for (let i = 0; i < state.goblins.length; i++) {
+                const g = state.goblins[i];
+                g.x = g.startX * (1 - breachRatio * 0.72);
+                g.z = g.startZ * (1 - breachRatio * 0.72);
+                g.hopPhase += rawDt * 16;
+            }
+
+            if (ddrState.elapsed >= ddrState.duration) {
+                resolveGoblinRaidDDR();
+            }
+        }
+
+        function resolveGoblinRaidDDR() {
+            ddrState.active = false;
+            document.getElementById('ddr-raid-overlay').classList.add('hidden');
+
+            const finalAcc = ddrState.maxPossiblePoints > 0
+                ? ddrState.scorePoints / ddrState.maxPossiblePoints
+                : 1;
+            const result = calculateRaidConsequences(finalAcc);
+
+            // Clear goblin meshes
+            for (const g of state.goblins) {
+                spawnFeedbackBurst(g.x, 1.0, g.z, result.casualties === 0 ? '#fde047' : '#ef4444');
+            }
+            state.goblins = [];
+            goblinInstancedMesh.count = 0;
+
+            // Apply villager casualties
+            for (let c = 0; c < result.casualties; c++) {
+                if (state.villagers.length > 2) {
+                    const victimIdx = Math.floor(Math.random() * state.villagers.length);
+                    removeVillagerAt(victimIdx);
+                }
+            }
+
+            // Apply home destruction (cottages collapse back into ruins/unbuilt or get demolished)
+            let destroyedCount = 0;
+            for (let h = 0; h < result.homesDestroyed; h++) {
+                const cottageIdx = state.buildings.findIndex(b => b.type === 'Cottage' && b.built);
+                if (cottageIdx !== -1) {
+                    const ruined = state.buildings[cottageIdx];
+                    spawnFeedbackBurst(ruined.x, 1.6, ruined.z, '#f97316');
+                    scene.remove(ruined.mesh);
+                    state.buildings.splice(cottageIdx, 1);
+                    destroyedCount++;
+                }
+            }
+
+            if (result.bonusLoot > 0) {
+                state.wood += result.bonusLoot;
+                state.stone += Math.floor(result.bonusLoot / 2);
+                soundEngine.playRaidResult(true);
+                addLog(`🏆 Rank ${result.grade} Defense (${Math.round(finalAcc * 100)}%)! Raid crushed +${result.bonusLoot}W loot!`);
+            } else if (result.casualties === 0 && destroyedCount === 0) {
+                soundEngine.playRaidResult(true);
+                addLog(`🛡️ Rank ${result.grade} Defense (${Math.round(finalAcc * 100)}%)! All villagers & homes saved.`);
+            } else {
+                soundEngine.playRaidResult(false);
+                addLog(`💥 Rank ${result.grade} Defense (${Math.round(finalAcc * 100)}%): Lost ${result.casualties} villagers & ${destroyedCount} homes!`);
+            }
+
+            state.raidTimer = Math.max(24.0, SIM_CONFIG.goblinWaveInterval - state.raidWave * 1.0);
+            updateHUD();
+        }
+
+        /**
+         * ============================================================================
+         * 5. AUTONOMOUS VILLAGER AI, SPECIALIZATION & TECH PROGRESSION
+         * ============================================================================
+         */
+        function getGlobalEfficiencyMultiplier() {
+            let mult = 1.0;
+            // Well-fed boost when Food stockpile is healthy
+            if (state.food >= state.villagers.length * 2) {
+                mult += 0.20;
+            } else if (state.food <= 0) {
+                mult -= 0.25; // Hungry slowdown
+            }
+            // Watchtower milestone inspiration aura
+            if (hasBuilt('Watchtower')) {
+                mult += 0.25;
+            }
+            return mult;
+        }
+
+        function findNearestAvailableNode(list, vx, vz) {
+            let best = null;
+            let bestDist = Infinity;
+            for (const item of list) {
+                if (item.amount <= 0) continue;
+                const d = Math.hypot(item.x - vx, item.z - vz);
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = item;
+                }
+            }
+            return best;
+        }
+
+        /**
+         * Determines the next autonomous building project based on population tech milestones,
+         * village needs, and optional player Focus priority.
+         */
+        function determineNextBuildProject() {
+            const pop = state.villagers.length;
+            const cap = getHousingCapacity();
+            const totalFarms = state.farms.length;
+            const totalCottages = state.buildings.filter(b => b.type === 'Cottage').length;
+            const desiredFarms = Math.min(6, Math.max(1, Math.ceil(pop / 3)));
+
+            // 1. Urgent food security: build at least 1 Farm Plot right at Pop 3+
+            if (pop >= 3 && totalFarms === 0) {
+                return { type: 'Farm', cost: SIM_CONFIG.farmCost, label: `Farm Plot (${SIM_CONFIG.farmCost.wood}W)` };
+            }
+
+            // 2. Tech Tier Unlocks when population thresholds are reached
+            if (pop >= 5 && !hasPlannedOrBuilt('Sawmill') && state.focus !== 'FOOD') {
+                const c = SIM_CONFIG.sawmillCost;
+                return { type: 'Sawmill', cost: c, label: `Sawmill (${c.wood}W ${c.stone}S ${c.food}F)` };
+            }
+
+            if (pop >= 7 && !hasPlannedOrBuilt('Quarry') && state.focus !== 'FOOD') {
+                const c = SIM_CONFIG.quarryCost;
+                return { type: 'Quarry', cost: c, label: `Quarry (${c.wood}W ${c.stone}S ${c.food}F)` };
+            }
+
+            if (pop >= 10 && !hasPlannedOrBuilt('Watchtower') && state.focus !== 'FOOD') {
+                const c = SIM_CONFIG.watchtowerCost;
+                return { type: 'Watchtower', cost: c, label: `Watchtower (${c.wood}W ${c.stone}S ${c.food}F)` };
+            }
+
+            // 3. Additional Farms if Food is low or Focus is FOOD
+            if (pop >= 3 && totalFarms < desiredFarms && (state.food < pop * 3 || state.focus === 'FOOD')) {
+                return { type: 'Farm', cost: SIM_CONFIG.farmCost, label: `Farm Plot (${SIM_CONFIG.farmCost.wood}W)` };
+            }
+
+            // 4. Cottages to expand housing capacity
+            if (totalCottages < 14 && (pop >= cap - 1 || state.focus === 'EXPAND')) {
+                const c = getNextHouseCost();
+                return { type: 'Cottage', cost: c, label: `Cottage (${c.wood}W ${c.stone}S ${c.food}F)` };
+            }
+
+            // 5. Fallback more farms or cottages
+            if (totalFarms < desiredFarms) {
+                return { type: 'Farm', cost: SIM_CONFIG.farmCost, label: `Farm Plot (${SIM_CONFIG.farmCost.wood}W)` };
+            }
+
+            const c = getNextHouseCost();
+            return { type: 'Cottage', cost: c, label: `Cottage (${c.wood}W ${c.stone}S ${c.food}F)` };
+        }
+
+        function decideVillagerTask(v) {
+            // 1. Help finish any active construction site (Buildings or Farm Plots)
+            const unfinishedBuilding = state.buildings.find(b => !b.built);
+            const unfinishedFarm = state.farms.find(f => !f.built);
+            const activeSite = unfinishedBuilding || unfinishedFarm;
+
+            if (activeSite && (v.role !== ROLES.FARMER || state.food > state.villagers.length * 2)) {
+                v.state = AI_STATE.MOVE_TO_BUILD;
+                v.targetObj = activeSite;
+                v.targetX = activeSite.x + (Math.random() - 0.5) * 1.6;
+                v.targetZ = activeSite.z + (Math.random() - 0.5) * 1.6;
+                return;
+            }
+
+            // 2. Check if village can kick off the next planned Tech Tier / Farm / Cottage
+            const nextProject = determineNextBuildProject();
+            state.nextGoalLabel = nextProject.label;
+
+            if (canAfford(nextProject.cost)) {
+                const site = planStructure(nextProject.type);
+                if (site) {
+                    spendResources(nextProject.cost);
+                    v.state = AI_STATE.MOVE_TO_BUILD;
+                    v.targetObj = site;
+                    v.targetX = site.x;
+                    v.targetZ = site.z;
+                    return;
+                }
+            }
+
+            // 3. Role-specific specialized work!
+            // 3a. Farmers tend & harvest built Farm Plots
+            const builtFarms = state.farms.filter(f => f.built);
+            if (builtFarms.length > 0 && (v.role === ROLES.FARMER || state.food < state.villagers.length * 2 || state.focus === 'FOOD')) {
+                // Pick the ripest farm plot (or one needing tending)
+                let bestFarm = builtFarms[0];
+                for (const f of builtFarms) {
+                    if (f.growth > bestFarm.growth) bestFarm = f;
+                }
+                v.state = AI_STATE.MOVE_TO_FARM;
+                v.targetObj = bestFarm;
+                v.targetX = bestFarm.x + (Math.random() - 0.5) * 1.3;
+                v.targetZ = bestFarm.z + (Math.random() - 0.5) * 1.3;
+                return;
+            }
+
+            // 3b. Determine resource preference based on Specialization, Focus, or nextProject deficit
+            let preferStone = false;
+            if (v.role === ROLES.LUMBERJACK) {
+                preferStone = false;
+            } else if (v.role === ROLES.MASON) {
+                preferStone = true;
+            } else if (state.focus === 'WOOD') {
+                preferStone = false;
+            } else if (state.focus === 'STONE') {
+                preferStone = true;
+            } else {
+                const woodRatio = state.wood / Math.max(1, nextProject.cost.wood || 8);
+                const stoneRatio = state.stone / Math.max(1, nextProject.cost.stone || 6);
+                preferStone = stoneRatio < woodRatio;
+            }
+
+            let node = preferStone
+                ? findNearestAvailableNode(state.rocks, v.x, v.z)
+                : findNearestAvailableNode(state.trees, v.x, v.z);
+
+            if (!node) {
+                node = preferStone
+                    ? findNearestAvailableNode(state.trees, v.x, v.z)
+                    : findNearestAvailableNode(state.rocks, v.x, v.z);
+            }
+
+            if (node) {
+                v.state = AI_STATE.MOVE_TO_RESOURCE;
+                v.targetObj = node;
+                v.carryType = state.trees.includes(node) ? 'wood' : 'stone';
+                const angle = Math.atan2(v.z - node.z, v.x - node.x);
+                v.targetX = node.x + Math.cos(angle) * 0.95;
+                v.targetZ = node.z + Math.sin(angle) * 0.95;
+            } else {
+                const a = Math.random() * Math.PI * 2;
+                v.targetX = Math.cos(a) * 2.5;
+                v.targetZ = Math.sin(a) * 2.5;
+                v.timer = 1.2;
+            }
+        }
+
+        function moveVillagerTowardTarget(v, dt, baseSpeed = 3.2) {
+            const eff = getGlobalEfficiencyMultiplier();
+            const speed = baseSpeed * eff;
+            const dx = v.targetX - v.x;
+            const dz = v.targetZ - v.z;
+            const dist = Math.hypot(dx, dz);
+
+            if (dist < 0.16) {
+                return true;
+            }
+
+            const step = Math.min(dist, speed * dt);
+            v.x += (dx / dist) * step;
+            v.z += (dz / dist) * step;
+            v.rotY = Math.atan2(dx, dz);
+            v.hopPhase += dt * 14 * eff;
+            return false;
+        }
+
+        const greenSproutColor = new THREE.Color('#65a30d');
+        const goldenWheatColor = new THREE.Color('#eab308');
+
+        function updateSimulation(dt) {
+            state.time += dt;
+            const eff = getGlobalEfficiencyMultiplier();
+
+            // 1. Natural resource regrowth
+            for (const tree of state.trees) {
+                if (tree.amount < tree.maxAmount) {
+                    tree.regrowTimer += dt;
+                    if (tree.regrowTimer >= SIM_CONFIG.treeRegrowDuration / tree.maxAmount) {
+                        tree.regrowTimer = 0;
+                        tree.amount++;
+                    }
+                }
+                const targetScale = tree.baseScale * (0.28 + 0.72 * (tree.amount / tree.maxAmount));
+                tree.mesh.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.1);
+            }
+
+            for (const rock of state.rocks) {
+                if (rock.amount < rock.maxAmount) {
+                    rock.regrowTimer += dt;
+                    if (rock.regrowTimer >= SIM_CONFIG.rockRegrowDuration / rock.maxAmount) {
+                        rock.regrowTimer = 0;
+                        rock.amount++;
+                    }
+                }
+                const targetScale = rock.baseScale * (0.35 + 0.65 * (rock.amount / rock.maxAmount));
+                rock.mesh.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.1);
+            }
+
+            // 2. Farm Plot wheat physical growth
+            for (const farm of state.farms) {
+                if (!farm.built) continue;
+                if (farm.growth < 1) {
+                    farm.growth = Math.min(1, farm.growth + dt / SIM_CONFIG.wheatGrowDuration);
+                }
+                // Scale wheat stalks vertically & shift color from green to golden as they ripen
+                const stalkHeightScale = 0.08 + farm.growth * 1.15;
+                const stalkThickness = 0.65 + farm.growth * 0.45;
+                for (let i = 0; i < farm.stalks.length; i++) {
+                    const s = farm.stalks[i];
+                    s.scale.set(stalkThickness, stalkHeightScale, stalkThickness);
+                    s.material.color.lerpColors(greenSproutColor, goldenWheatColor, farm.growth);
+                }
+            }
+
+            // 3. Villager Food upkeep (gentle consumption so Farms stay meaningful)
+            state.foodTickTimer += dt;
+            if (state.foodTickTimer >= 12.0) {
+                state.foodTickTimer = 0;
+                const consumption = Math.max(1, Math.floor(state.villagers.length * 0.35));
+                state.food = Math.max(0, state.food - consumption);
+            }
+
+            // 4. Immigration when housing capacity allows
+            const cap = getHousingCapacity();
+            if (state.villagers.length < cap && state.villagers.length < SIM_CONFIG.maxVillagers) {
+                state.spawnTimer += dt;
+                if (state.spawnTimer >= SIM_CONFIG.villagerSpawnInterval) {
+                    state.spawnTimer = 0;
+                    spawnVillager();
+                    spawnFeedbackBurst(0, 1.0, 0, '#34d399');
+                    soundEngine.playVillagerJoin();
+                    addLog(`A new villager joined Oakridge Hollow! (${state.villagers.length}/${cap})`);
+                }
+            }
+
+            // 4b. Watchtower Raid Timer -> Launches DDR Rhythm Defense Minigame!
+            if (hasBuilt('Watchtower') && !ddrState.active) {
+                state.raidTimer -= dt;
+                if (state.raidTimer <= 0) {
+                    startGoblinRaidDDR();
+                }
+            }
+
+            // 4c. Natural Villager Lifespan & Old Age (keeps population balanced over time)
+            const foodLongevityBonus = state.food >= state.villagers.length * 2 ? 1.15 : (state.food <= 0 ? 0.8 : 1.0);
+            for (let i = state.villagers.length - 1; i >= 0; i--) {
+                const v = state.villagers[i];
+                v.age += dt;
+                if (v.age >= v.maxAge * foodLongevityBonus && state.villagers.length > 2) {
+                    spawnFeedbackBurst(v.x, 1.1, v.z, '#e0f2fe');
+                    soundEngine.playOldAgePassing();
+                    addLog(`🕊️ A village elder passed peacefully of old age.`);
+                    removeVillagerAt(i);
+                }
+            }
+
+            // 5. Autonomous Villager AI Loop
+            for (const v of state.villagers) {
+                switch (v.state) {
+                    case AI_STATE.IDLE:
+                        v.timer -= dt;
+                        if (v.timer <= 0) {
+                            decideVillagerTask(v);
+                        }
+                        break;
+
+                    case AI_STATE.MOVE_TO_RESOURCE:
+                        if (!v.targetObj || v.targetObj.amount <= 0) {
+                            v.state = AI_STATE.IDLE;
+                            v.timer = 0.2;
+                            break;
+                        }
+                        if (moveVillagerTowardTarget(v, dt)) {
+                            v.state = AI_STATE.GATHERING;
+                            // Specialists gather faster!
+                            const roleSpeedBonus =
+                                (v.role === ROLES.LUMBERJACK && v.carryType === 'wood') ||
+                                (v.role === ROLES.MASON && v.carryType === 'stone')
+                                    ? 1.4
+                                    : 1.0;
+                            v.timer = 1.6 / (eff * roleSpeedBonus);
+                        }
+                        break;
+
+                    case AI_STATE.GATHERING:
+                        v.hopPhase += dt * 18 * eff;
+                        v.timer -= dt;
+                        if (v.timer <= 0) {
+                            if (v.targetObj && v.targetObj.amount > 0) {
+                                v.targetObj.amount--;
+                                // +100% yield when specialized (Lumberjack at Sawmill / Mason at Quarry)
+                                let yieldAmt = 2;
+                                if (v.carryType === 'wood' && (v.role === ROLES.LUMBERJACK || hasBuilt('Sawmill'))) {
+                                    yieldAmt = v.role === ROLES.LUMBERJACK ? 4 : 3;
+                                } else if (v.carryType === 'stone' && (v.role === ROLES.MASON || hasBuilt('Quarry'))) {
+                                    yieldAmt = v.role === ROLES.MASON ? 4 : 3;
+                                }
+                                v.carryAmount = yieldAmt;
+
+                                spawnFeedbackBurst(
+                                    v.targetObj.x,
+                                    1.2,
+                                    v.targetObj.z,
+                                    v.carryType === 'wood' ? '#854d0e' : '#94a3b8'
+                                );
+                                const a = Math.random() * Math.PI * 2;
+                                v.targetX = Math.cos(a) * 1.6;
+                                v.targetZ = Math.sin(a) * 1.6;
+                                v.state = AI_STATE.RETURN_RESOURCE;
+                            } else {
+                                v.state = AI_STATE.IDLE;
+                                v.timer = 0.2;
+                            }
+                        }
+                        break;
+
+                    case AI_STATE.RETURN_RESOURCE:
+                        if (moveVillagerTowardTarget(v, dt, 2.95)) {
+                            if (v.carryType === 'wood') state.wood += v.carryAmount;
+                            else if (v.carryType === 'stone') state.stone += v.carryAmount;
+                            else if (v.carryType === 'food') state.food += v.carryAmount;
+
+                            v.carryAmount = 0;
+                            v.carryType = null;
+                            v.state = AI_STATE.IDLE;
+                            v.timer = 0.15;
+                        }
+                        break;
+
+                    case AI_STATE.MOVE_TO_FARM:
+                        if (!v.targetObj || !v.targetObj.built) {
+                            v.state = AI_STATE.IDLE;
+                            v.timer = 0.2;
+                            break;
+                        }
+                        if (moveVillagerTowardTarget(v, dt)) {
+                            v.state = AI_STATE.FARMING;
+                            v.timer = 1.4 / eff;
+                        }
+                        break;
+
+                    case AI_STATE.FARMING: {
+                        const farm = v.targetObj;
+                        if (!farm || !farm.built) {
+                            v.state = AI_STATE.IDLE;
+                            v.timer = 0.2;
+                            break;
+                        }
+                        v.hopPhase += dt * 16 * eff;
+                        // Tending accelerates wheat growth
+                        farm.growth = Math.min(1, farm.growth + dt * 0.14 * eff);
+                        v.timer -= dt;
+
+                        if (v.timer <= 0) {
+                            if (farm.growth >= 0.92) {
+                                // Harvest ripe golden wheat!
+                                farm.growth = 0.05;
+                                v.carryType = 'food';
+                                v.carryAmount = v.role === ROLES.FARMER ? 7 : 5;
+                                spawnFeedbackBurst(farm.x, 0.9, farm.z, '#facc15');
+                                const a = Math.random() * Math.PI * 2;
+                                v.targetX = Math.cos(a) * 1.6;
+                                v.targetZ = Math.sin(a) * 1.6;
+                                v.state = AI_STATE.RETURN_RESOURCE;
+                            } else {
+                                // Keep tending until ripe
+                                v.timer = 1.0;
+                            }
+                        }
+                        break;
+                    }
+
+                    case AI_STATE.MOVE_TO_BUILD:
+                        if (!v.targetObj || v.targetObj.built) {
+                            v.state = AI_STATE.IDLE;
+                            v.timer = 0.2;
+                            break;
+                        }
+                        if (moveVillagerTowardTarget(v, dt)) {
+                            v.state = AI_STATE.BUILDING;
+                        }
+                        break;
+
+                    case AI_STATE.BUILDING: {
+                        const site = v.targetObj;
+                        if (!site || site.built) {
+                            v.state = AI_STATE.IDLE;
+                            v.timer = 0.2;
+                            break;
+                        }
+                        v.hopPhase += dt * 20 * eff;
+                        const masonBonus = v.role === ROLES.MASON ? 1.5 : 1.0;
+                        site.progress += dt * 0.22 * eff * masonBonus;
+                        site.mesh.scale.y = Math.min(1, Math.max(0.05, site.progress));
+
+                        if (site.progress >= 1) {
+                            site.progress = 1;
+                            site.built = true;
+                            site.mesh.scale.y = 1;
+                            spawnFeedbackBurst(site.x, 1.8, site.z, '#fbbf24');
+                            soundEngine.playBuildComplete();
+
+                            if (site.type === 'Cottage') {
+                                addLog(`Cottage #${site.id} completed! Housing +${SIM_CONFIG.housingPerCottage}.`);
+                            } else if (site.type) {
+                                addLog(`Tech Unlocked: ${site.type} completed!`);
+                            } else {
+                                addLog(`Farm Plot #${site.id} tilled & ready for crops!`);
+                            }
+
+                            rebalanceSpecializations();
+                            v.state = AI_STATE.IDLE;
+                            v.timer = 0.25;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 6. RENDER LOOP & INSTANCE MATRIX UPDATES
+         * ============================================================================
+         */
+        function updateVisuals(rawDt) {
+            if (flameMesh && campfireLight) {
+                const flicker = 0.9 + Math.sin(state.time * 12) * 0.12 + Math.cos(state.time * 19) * 0.08;
+                flameMesh.scale.set(1, flicker, 1);
+                campfireLight.intensity = 2.0 * flicker;
+            }
+
+            // Animate specialized tech buildings (Sawmill blade, Quarry crane, Watchtower banner)
+            for (const b of state.buildings) {
+                if (!b.built || !b.animParts) continue;
+                if (b.type === 'Sawmill' && b.animParts.sawWheel) {
+                    b.animParts.sawWheel.rotation.x += rawDt * 6.5 * state.speed;
+                } else if (b.type === 'Quarry' && b.animParts.craneArm) {
+                    b.animParts.craneArm.rotation.y = Math.sin(state.time * 1.4) * 0.45;
+                } else if (b.type === 'Watchtower' && b.animParts.banner) {
+                    b.animParts.banner.rotation.z = Math.sin(state.time * 4.5) * 0.18;
+                    b.animParts.beacon.scale.setScalar(0.9 + Math.sin(state.time * 6) * 0.15);
+                }
+            }
+
+            // Update all villagers & their specialization hats in two InstancedMesh buffers
+            for (let i = 0; i < state.villagers.length; i++) {
+                const v = state.villagers[i];
+                const isMovingOrWorking =
+                    v.state === AI_STATE.MOVE_TO_RESOURCE ||
+                    v.state === AI_STATE.RETURN_RESOURCE ||
+                    v.state === AI_STATE.MOVE_TO_BUILD ||
+                    v.state === AI_STATE.MOVE_TO_FARM ||
+                    v.state === AI_STATE.GATHERING ||
+                    v.state === AI_STATE.FARMING ||
+                    v.state === AI_STATE.BUILDING;
+
+                const ageRatio = v.age / v.maxAge;
+                const speedScale = ageRatio > 0.8 ? 0.72 : 1.0; // Elders move a bit more gently
+                const hopY = isMovingOrWorking ? Math.abs(Math.sin(v.hopPhase * speedScale)) * (ageRatio > 0.8 ? 0.09 : 0.16) : 0;
+                // Elders stoop slightly forward as they near old age
+                const elderPitch = ageRatio > 0.78 ? (ageRatio - 0.78) * 1.1 : 0;
+
+                dummy.position.set(v.x, hopY, v.z);
+                dummy.rotation.set(elderPitch, v.rotY, 0);
+                dummy.scale.set(1, 1, 1);
+                dummy.updateMatrix();
+                villagerInstancedMesh.setMatrixAt(i, dummy.matrix);
+
+                hatDummy.position.set(v.x, hopY, v.z);
+                hatDummy.rotation.set(elderPitch, v.rotY, 0);
+                hatDummy.scale.set(1, 1, 1);
+                hatDummy.updateMatrix();
+                villagerHatInstancedMesh.setMatrixAt(i, hatDummy.matrix);
+            }
+            villagerInstancedMesh.instanceMatrix.needsUpdate = true;
+            villagerHatInstancedMesh.instanceMatrix.needsUpdate = true;
+
+            // Update Goblin Raider InstancedMesh transforms
+            for (let i = 0; i < state.goblins.length; i++) {
+                const g = state.goblins[i];
+                const hopY = Math.abs(Math.sin(g.hopPhase)) * 0.18;
+                goblinDummy.position.set(g.x, hopY, g.z);
+                goblinDummy.rotation.set(0, g.rotY, 0);
+                goblinDummy.scale.set(1, 1, 1);
+                goblinDummy.updateMatrix();
+                goblinInstancedMesh.setMatrixAt(i, goblinDummy.matrix);
+            }
+            goblinInstancedMesh.instanceMatrix.needsUpdate = true;
+
+            // Update floating particle bursts
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.life += rawDt;
+                if (p.life >= p.maxLife) {
+                    scene.remove(p.mesh);
+                    state.particles.splice(i, 1);
+                } else {
+                    p.mesh.position.x += p.vx * rawDt;
+                    p.mesh.position.y += p.vy * rawDt;
+                    p.mesh.position.z += p.vz * rawDt;
+                    p.vy -= 6.5 * rawDt;
+                    const s = 1 - p.life / p.maxLife;
+                    p.mesh.scale.setScalar(s);
+                }
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 7. HUD & UI UPDATES
+         * ============================================================================
+         */
+        let lastHudUpdate = 0;
+
+        function updateHUD() {
+            const pop = state.villagers.length;
+            const cap = getHousingCapacity();
+            const builtCount = 1 + state.buildings.filter(b => b.built).length + state.farms.filter(f => f.built).length;
+            const effPct = Math.round(getGlobalEfficiencyMultiplier() * 100);
+
+            document.getElementById('stat-pop').textContent = pop;
+            document.getElementById('stat-cap').textContent = cap;
+            document.getElementById('stat-buildings').textContent = builtCount;
+            document.getElementById('stat-food').textContent = state.food;
+            document.getElementById('stat-wood').textContent = state.wood;
+            document.getElementById('stat-stone').textContent = state.stone;
+            document.getElementById('stat-eff').textContent = `${effPct}%`;
+            document.getElementById('next-goal-badge').textContent = `Next: ${state.nextGoalLabel}`;
+
+            // Well-fed status pill
+            const fedBadge = document.getElementById('fed-badge');
+            if (state.food >= pop * 2) {
+                fedBadge.textContent = 'Well-Fed';
+                fedBadge.className = 'text-[9px] px-1 rounded bg-emerald-100 text-emerald-700 font-semibold';
+            } else if (state.food > 0) {
+                fedBadge.textContent = 'Fed';
+                fedBadge.className = 'text-[9px] px-1 rounded bg-amber-100 text-amber-800 font-semibold';
+            } else {
+                fedBadge.textContent = 'Hungry';
+                fedBadge.className = 'text-[9px] px-1 rounded bg-rose-100 text-rose-700 font-semibold';
+            }
+
+            // Specialization counts & Tech Tier unlocks
+            const farmers = state.villagers.filter(v => v.role === ROLES.FARMER).length;
+            const lumberjacks = state.villagers.filter(v => v.role === ROLES.LUMBERJACK).length;
+            const masons = state.villagers.filter(v => v.role === ROLES.MASON).length;
+
+            document.getElementById('role-farmer').textContent = `${farmers} Farm`;
+
+            const sawmillEl = document.getElementById('tech-sawmill');
+            if (hasBuilt('Sawmill')) {
+                sawmillEl.className = 'rounded-lg px-1.5 py-1 bg-rose-100/90 border border-rose-300/70 text-rose-900 font-semibold text-center truncate';
+                document.getElementById('role-lumber').textContent = `${lumberjacks} Wood`;
+            } else if (pop >= 5) {
+                sawmillEl.className = 'rounded-lg px-1.5 py-1 bg-amber-50 border border-amber-300/70 text-amber-800 font-semibold text-center truncate';
+                document.getElementById('role-lumber').textContent = 'Ready';
+            }
+
+            const quarryEl = document.getElementById('tech-quarry');
+            if (hasBuilt('Quarry')) {
+                quarryEl.className = 'rounded-lg px-1.5 py-1 bg-sky-100/90 border border-sky-300/70 text-sky-900 font-semibold text-center truncate';
+                document.getElementById('role-mason').textContent = `${masons} Stone`;
+            } else if (pop >= 7) {
+                quarryEl.className = 'rounded-lg px-1.5 py-1 bg-amber-50 border border-amber-300/70 text-amber-800 font-semibold text-center truncate';
+                document.getElementById('role-mason').textContent = 'Ready';
+            }
+
+            const towerEl = document.getElementById('tech-tower');
+            const defenseBar = document.getElementById('defense-bar');
+            if (hasBuilt('Watchtower')) {
+                towerEl.className = 'rounded-lg px-1.5 py-1 bg-indigo-100/90 border border-indigo-300/70 text-indigo-900 font-semibold text-center truncate';
+                document.getElementById('role-tower').textContent = '+25%';
+
+                // Show Watchtower Rhythm Defense status bar
+                defenseBar.classList.remove('hidden');
+                const raidPill = document.getElementById('raid-status-pill');
+                if (ddrState.active) {
+                    raidPill.textContent = `🥁 Defending Raid #${state.raidWave}!`;
+                    raidPill.className = 'px-2 py-0.5 rounded-full font-semibold bg-rose-100 text-rose-800 animate-pulse';
+                } else {
+                    raidPill.textContent = `Next Raid: ${Math.ceil(state.raidTimer)}s`;
+                    raidPill.className = 'px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800';
+                }
+            } else if (pop >= 10) {
+                towerEl.className = 'rounded-lg px-1.5 py-1 bg-amber-50 border border-amber-300/70 text-amber-800 font-semibold text-center truncate';
+                document.getElementById('role-tower').textContent = 'Ready';
+            }
+
+            // Next Population Milestone text
+            const milestoneEl = document.getElementById('next-milestone-label');
+            if (pop < 5) milestoneEl.textContent = 'Pop 5: Sawmill';
+            else if (pop < 7) milestoneEl.textContent = 'Pop 7: Quarry';
+            else if (pop < 10) milestoneEl.textContent = 'Pop 10: Watchtower';
+            else milestoneEl.textContent = 'Watchtower Active (DDR Raids)';
+
+            const activeBuilders = state.villagers.filter(v => v.state === AI_STATE.BUILDING || v.state === AI_STATE.MOVE_TO_BUILD).length;
+            const statusEl = document.getElementById('village-status');
+            if (ddrState.active) {
+                statusEl.textContent = `🥁 Defending Goblin Raid #${state.raidWave}!`;
+            } else if (activeBuilders > 0) {
+                statusEl.textContent = `Constructing (${activeBuilders} working)`;
+            } else {
+                statusEl.textContent = `Harvesting, Milling & Expanding`;
+            }
+        }
+
+        function addLog(message) {
+            state.logs.unshift(message);
+            if (state.logs.length > 3) state.logs.pop();
+
+            const logContainer = document.getElementById('event-log');
+            logContainer.innerHTML = state.logs
+                .map((msg, idx) => `<div class="event-fade truncate ${idx === 0 ? 'text-stone-800 font-medium' : 'text-stone-500'}">${msg}</div>`)
+                .join('');
+        }
+
+        function setupUIControls() {
+            // Speed multiplier buttons
+            document.querySelectorAll('.speed-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.speed = Number(btn.dataset.speed);
+                    document.querySelectorAll('.speed-btn').forEach(b => {
+                        b.classList.remove('bg-emerald-600', 'text-white', 'shadow-sm');
+                        b.classList.add('text-stone-700', 'hover:bg-white/80');
+                    });
+                    btn.classList.add('bg-emerald-600', 'text-white', 'shadow-sm');
+                    btn.classList.remove('text-stone-700', 'hover:bg-white/80');
+                });
+            });
+
+            // Focus priority buttons
+            document.querySelectorAll('.focus-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.focus = btn.dataset.focus;
+                    document.querySelectorAll('.focus-btn').forEach(b => {
+                        b.classList.remove('bg-stone-800', 'text-white', 'shadow-sm');
+                        b.classList.add('text-stone-700', 'hover:bg-white/80');
+                    });
+                    btn.classList.add('bg-stone-800', 'text-white', 'shadow-sm');
+                    btn.classList.remove('text-stone-700', 'hover:bg-white/80');
+                    addLog(`Village priority set to: ${state.focus}`);
+                });
+            });
+
+            // Plant Pine helper button
+            document.getElementById('btn-plant-tree').addEventListener('click', () => {
+                if (spawnTree()) {
+                    const lastTree = state.trees[state.trees.length - 1];
+                    spawnFeedbackBurst(lastTree.x, 1.5, lastTree.z, '#4ade80');
+                    soundEngine.playPlantTree();
+                    addLog('You planted a young pine tree in the meadow.');
+                } else {
+                    addLog('The meadow forest is already full!');
+                }
+            });
+
+            // Sound toggle button
+            const soundBtn = document.getElementById('btn-sound-toggle');
+            soundBtn.addEventListener('click', () => {
+                soundEngine.muted = !soundEngine.muted;
+                if (soundEngine.muted) {
+                    soundBtn.textContent = '🔇 Muted';
+                    soundBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold text-stone-500 bg-stone-200/80 hover:bg-stone-300/80 border border-stone-300/60 transition active:scale-95';
+                } else {
+                    soundBtn.textContent = '🔊 Sound';
+                    soundBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-900 bg-amber-100/80 hover:bg-amber-200/80 border border-amber-300/60 transition active:scale-95';
+                    soundEngine.playVillagerJoin();
+                }
+            });
+
+            // Reset Camera button
+            document.getElementById('btn-reset-cam').addEventListener('click', () => {
+                camera.position.copy(DEFAULT_CAM_POS);
+                controls.target.copy(DEFAULT_CAM_TARGET);
+                controls.update();
+            });
+
+            // DDR Minigame Keyboard & Touch/Click Inputs
+            window.addEventListener('keydown', (e) => {
+                if (!ddrState.active) return;
+                const key = e.key.toLowerCase();
+                if (key === 'arrowleft' || key === 'a') { e.preventDefault(); handleDDRLaneInput(0); }
+                else if (key === 'arrowdown' || key === 's') { e.preventDefault(); handleDDRLaneInput(1); }
+                else if (key === 'arrowup' || key === 'w') { e.preventDefault(); handleDDRLaneInput(2); }
+                else if (key === 'arrowright' || key === 'd') { e.preventDefault(); handleDDRLaneInput(3); }
+            });
+
+            document.querySelectorAll('.ddr-receptor').forEach(btn => {
+                btn.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    handleDDRLaneInput(Number(btn.dataset.lane));
+                });
+            });
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function initWorld() {
+            for (let i = 0; i < 22; i++) spawnTree();
+            for (let i = 0; i < 9; i++) spawnRock();
+            for (let i = 0; i < SIM_CONFIG.initialVillagers; i++) spawnVillager();
+            updateHUD();
+            addLog('Oakridge Hollow founded! Reach Pop 5, 7 & 10 to unlock Watchtower DDR Raids.');
+        }
+
+        /**
+         * ============================================================================
+         * 8. MAIN LOOP & BOOTSTRAP
+         * ============================================================================
+         */
+        let lastFrameTime = performance.now();
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+
+            // Clamp raw delta to prevent giant jumps when switching tabs, while still allowing catch-up
+            const rawDt = Math.min((now - lastFrameTime) / 1000, 0.25);
+            lastFrameTime = now;
+
+            if (ddrState.active) {
+                // Pause village economy while player plays the DDR raid defense minigame
+                updateDDRMinigame(rawDt);
+            } else {
+                // Step decoupled simulation by speed multiplier
+                const simDt = rawDt * state.speed;
+                updateSimulation(simDt);
+            }
+
+            // Render visuals
+            updateVisuals(rawDt);
+            controls.update();
+            renderer.render(scene, camera);
+
+            // Throttle DOM HUD updates to ~5 times per second
+            if (now - lastHudUpdate > 200) {
+                updateHUD();
+                lastHudUpdate = now;
+            }
+        }
+
+        window.onload = function () {
+            if (initThree()) {
+                setupUIControls();
+                initWorld();
+                lastFrameTime = performance.now();
+                animate(lastFrameTime);
+            }
+        };
+    </script>
+</body>
+</html>

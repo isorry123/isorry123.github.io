@@ -1,0 +1,2600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>3D Lemonade Stand Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #gl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    #gl-canvas:active { cursor: grabbing; }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Frosted glass panels with crisp readable contrast */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 12px 32px rgba(2, 6, 23, 0.35);
+    }
+    .glass-text {
+      text-shadow: 0 1px 3px rgba(2, 6, 23, 0.85);
+    }
+
+    /* Smooth horizontal scroll only when text overflows its container */
+    .marquee-box {
+      position: relative;
+      overflow: hidden;
+      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+    }
+    .marquee-inner {
+      display: inline-block;
+      white-space: nowrap;
+      transform: translateX(0);
+    }
+    .marquee-box.is-overflowing .marquee-inner {
+      padding-right: 1.5rem;
+      animation: marquee-bounce var(--marquee-dur, 7s) ease-in-out infinite alternate;
+    }
+    .marquee-box.is-overflowing:hover .marquee-inner {
+      animation-play-state: paused;
+    }
+    @keyframes marquee-bounce {
+      0%, 15% { transform: translateX(0); }
+      85%, 100% { transform: translateX(calc(-1 * var(--marquee-shift, 0px))); }
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.24);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fde047;
+      border: 2px solid #0f172a;
+      cursor: pointer;
+    }
+
+    /* Portrait & mobile layout breathing room so the stand stays visible */
+    @media (max-width: 639px) {
+      #hud-top-left {
+        top: max(0.5rem, env(safe-area-inset-top));
+        left: 0.625rem;
+        width: calc(100vw - 1.25rem);
+        padding: 0.6rem 0.7rem;
+      }
+      #hud-top-right {
+        top: auto;
+        bottom: calc(6.35rem + env(safe-area-inset-bottom));
+        right: 0.625rem;
+        left: 0.625rem;
+        justify-content: space-between;
+        padding: 0.35rem 0.5rem;
+      }
+      #hud-bottom-left {
+        bottom: max(0.5rem, env(safe-area-inset-bottom));
+        left: 0.625rem;
+        width: calc(100vw - 1.25rem);
+        padding: 0.55rem 0.7rem;
+      }
+      #management-drawer {
+        left: 0.625rem;
+        right: 0.625rem;
+        width: calc(100vw - 1.25rem);
+        top: 52dvh;
+        bottom: calc(9.5rem + env(safe-area-inset-bottom));
+      }
+      #management-drawer.drawer-expanded {
+        top: 10.75rem;
+      }
+      .prep-step-btn {
+        width: 2.25rem !important;
+        height: 2.25rem !important;
+        font-size: 1rem;
+      }
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.28); border-radius: 999px; }
+  </style>
+</head>
+<body>
+
+  <!-- Fullscreen 3D WebGL2 Diorama Canvas -->
+  <canvas id="gl-canvas"></canvas>
+
+  <!-- TOP-LEFT HUD: Title, Weather, Cash, Reputation, Inventory & Live Ticker -->
+  <div id="hud-top-left" class="glass-panel glass-text fixed top-3 left-3 z-20 w-[calc(100vw-24px)] sm:w-[390px] rounded-2xl p-3 sm:p-4 text-slate-50 transition-opacity duration-200">
+    <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/15">
+      <div class="flex items-center gap-2.5 min-w-0 flex-1">
+        <div class="w-9 h-9 shrink-0 rounded-xl bg-amber-300/25 border border-amber-200/40 flex items-center justify-center text-xl">🍋</div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <h1 class="text-xs sm:text-sm font-extrabold tracking-tight text-white whitespace-nowrap">Lemonade Tycoon 3D</h1>
+            <span id="day-badge" class="mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-300 text-slate-950 shrink-0" style="text-shadow:none">DAY 1</span>
+          </div>
+          <div id="weather-marquee" class="marquee-box mt-0.5">
+            <p id="weather-banner" class="marquee-inner text-[11px] font-semibold text-amber-100">☀️ Sunny • 85°F • Suburban Park Corner</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <button id="debug-btn" onclick="openDebugModal()" title="Debug & Location Tester" class="px-2 sm:px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-amber-400/30 border border-white/15 text-[11px] font-bold text-amber-200 transition cursor-pointer whitespace-nowrap">🛠️<span class="hidden sm:inline"> Debug</span></button>
+        <button id="mute-btn" onclick="toggleMute()" title="Toggle Sound" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 flex items-center justify-center text-sm transition cursor-pointer">🔊</button>
+        <button onclick="openResetModal()" title="Reset Save" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-rose-500/40 border border-white/15 text-[11px] font-semibold text-white transition cursor-pointer">Reset</button>
+      </div>
+    </div>
+
+    <!-- Primary KPI Strip -->
+    <div class="grid grid-cols-4 gap-1.5 sm:gap-2 py-2.5 border-b border-white/15 text-center">
+      <div class="rounded-xl bg-slate-950/35 py-1.5 px-1">
+        <div class="text-[9px] uppercase tracking-wider text-slate-200/80 font-bold">Cash</div>
+        <div id="cash-display" class="mono text-xs sm:text-sm font-bold text-emerald-300">$25.00</div>
+      </div>
+      <div class="rounded-xl bg-slate-950/35 py-1.5 px-1">
+        <div class="text-[9px] uppercase tracking-wider text-slate-200/80 font-bold">Rep</div>
+        <div id="rep-display" class="mono text-xs sm:text-sm font-bold text-amber-300">50%</div>
+      </div>
+      <div class="rounded-xl bg-slate-950/35 py-1.5 px-1">
+        <div class="text-[9px] uppercase tracking-wider text-slate-200/80 font-bold">Pitcher</div>
+        <div id="pitcher-display" class="mono text-xs sm:text-sm font-bold text-yellow-200">0/8</div>
+      </div>
+      <div class="rounded-xl bg-slate-950/35 py-1.5 px-1">
+        <div class="text-[9px] uppercase tracking-wider text-slate-200/80 font-bold">Time</div>
+        <div id="clock-display" class="mono text-[11px] sm:text-xs font-bold text-sky-200">Prep</div>
+      </div>
+    </div>
+
+    <!-- Quick Inventory Strip -->
+    <div class="grid grid-cols-4 gap-1.5 sm:gap-2 py-2 border-b border-white/15 text-center text-[11px]">
+      <div class="rounded-lg bg-slate-950/30 py-1">
+        <span class="text-slate-200/85 block text-[9px] font-semibold">LEMONS</span>
+        <strong id="inv-lemons" class="mono text-amber-200">10</strong>
+      </div>
+      <div class="rounded-lg bg-slate-950/30 py-1">
+        <span class="text-slate-200/85 block text-[9px] font-semibold">SUGAR</span>
+        <strong id="inv-sugar" class="mono text-sky-200">10</strong>
+      </div>
+      <div class="rounded-lg bg-slate-950/30 py-1">
+        <span class="text-slate-200/85 block text-[9px] font-semibold">ICE</span>
+        <strong id="inv-ice" class="mono text-cyan-200">30</strong>
+      </div>
+      <div class="rounded-lg bg-slate-950/30 py-1">
+        <span class="text-slate-200/85 block text-[9px] font-semibold">CUPS</span>
+        <strong id="inv-cups" class="mono text-emerald-200">25</strong>
+      </div>
+    </div>
+
+    <!-- Live Customer / Forecast Ticker -->
+    <div class="pt-2 flex items-center justify-between gap-2 text-[11px]">
+      <div id="ticker-marquee" class="marquee-box">
+        <span id="live-ticker" class="marquee-inner text-slate-100">Forecast looks sunny! Adjust recipe & open stand.</span>
+      </div>
+      <span id="live-sold-badge" class="mono shrink-0 text-amber-200 font-bold">0 sold</span>
+    </div>
+  </div>
+
+  <!-- TOP-RIGHT CAMERA & SPEED CONTROLS -->
+  <div id="hud-top-right" class="glass-panel glass-text fixed top-3 right-3 z-20 rounded-2xl p-1.5 flex items-center gap-1 sm:gap-1.5 text-xs text-slate-100">
+    <div id="speed-controls" class="hidden flex items-center gap-1 pr-1.5 border-r border-white/15">
+      <button onclick="setSpeed(1)" id="spd-1" style="text-shadow:none" class="px-2 py-1 rounded-lg bg-amber-300 text-slate-950 font-extrabold text-[11px] cursor-pointer">1x</button>
+      <button onclick="setSpeed(2)" id="spd-2" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-100 font-bold text-[11px] cursor-pointer">2x</button>
+      <button onclick="setSpeed(3)" id="spd-3" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-100 font-bold text-[11px] cursor-pointer">3x</button>
+    </div>
+    <button onclick="resetCamera()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 font-semibold text-[11px] transition cursor-pointer whitespace-nowrap">Stand View</button>
+    <button id="expand-drawer-btn" onclick="toggleDrawerHeight()" class="sm:hidden px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 font-semibold text-[11px] transition cursor-pointer">Tall</button>
+    <button id="toggle-hud-btn" onclick="toggleDrawer()" class="px-2.5 py-1.5 rounded-xl bg-amber-300/25 hover:bg-amber-300/35 border border-amber-200/30 text-amber-100 font-bold text-[11px] transition cursor-pointer whitespace-nowrap">Hide Menu</button>
+  </div>
+
+  <!-- BOTTOM-LEFT PRIMARY ACTION BAR -->
+  <div id="hud-bottom-left" class="glass-panel glass-text fixed bottom-3 left-3 z-20 w-[calc(100vw-24px)] sm:w-[390px] rounded-2xl p-3 sm:p-3.5 text-slate-100">
+    <div class="flex items-center justify-between text-[11px] mb-2 px-1">
+      <span class="text-slate-200">Unit Cost: <strong id="unit-cost-display" class="mono text-white">$0.28</strong></span>
+      <span class="text-slate-200">Margin: <strong id="margin-display" class="mono text-emerald-300">+$0.72</strong></span>
+      <span class="text-slate-200">Stock: <strong id="max-cups-display" class="mono text-amber-200">10 cups</strong></span>
+    </div>
+    <button id="open-stand-btn" onclick="startDay()" style="text-shadow:none" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 disabled:from-slate-600 disabled:to-slate-700 disabled:text-slate-300 text-slate-950 font-extrabold text-sm shadow-lg transition active:scale-[0.99] cursor-pointer">
+      🔔 Open Stand for Day <span id="btn-day-num">1</span>
+    </button>
+  </div>
+
+  <!-- RIGHT MANAGEMENT DRAWER (Supplies, Recipe, Locations, Upgrades, Profit Chart) -->
+  <div id="management-drawer" class="glass-panel glass-text fixed right-3 bottom-3 top-[225px] sm:top-[72px] z-20 w-[calc(100vw-24px)] sm:w-[385px] rounded-2xl flex flex-col overflow-hidden text-slate-100 transition-all duration-200">
+    <!-- Drawer Tabs -->
+    <div class="flex border-b border-white/15 bg-slate-950/30 text-[11px] font-bold shrink-0">
+      <button onclick="switchTab('prep')" id="tab-prep" class="flex-1 py-2.5 border-b-2 border-amber-300 text-amber-200 cursor-pointer">🍋 Stock & Recipe</button>
+      <button onclick="switchTab('locations')" id="tab-locations" class="flex-1 py-2.5 border-b-2 border-transparent text-slate-200/80 hover:text-white cursor-pointer">🗺️ Locations</button>
+      <button onclick="switchTab('upgrades')" id="tab-upgrades" class="flex-1 py-2.5 border-b-2 border-transparent text-slate-200/80 hover:text-white cursor-pointer">⚡ Upgrades</button>
+      <button onclick="switchTab('finance')" id="tab-finance" class="flex-1 py-2.5 border-b-2 border-transparent text-slate-200/80 hover:text-white cursor-pointer">📈 Profit</button>
+    </div>
+
+    <!-- Scrollable Drawer Body -->
+    <div class="p-3 sm:p-4 overflow-y-auto flex-1 space-y-3">
+
+      <!-- PANEL 1: STOCK & RECIPE -->
+      <div id="panel-prep" class="space-y-3">
+        <!-- Recipe & Pricing Card -->
+        <div class="rounded-xl p-3 bg-slate-950/35 border border-white/15 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-white">🧪 Recipe & Cup Price</span>
+            <span id="taste-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/25 text-emerald-100 border border-emerald-300/35">Classic Balance 👍</span>
+          </div>
+
+          <!-- Price -->
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-100">Price per Cup</span>
+              <strong id="price-display" class="mono text-emerald-300">$1.00</strong>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="adjustSetting('price', -0.10)" class="prep-control prep-step-btn w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">-</button>
+              <input id="price-slider" type="range" min="0.25" max="4.00" step="0.05" value="1.00" oninput="setSetting('price', parseFloat(this.value))" class="prep-control flex-1">
+              <button onclick="adjustSetting('price', 0.10)" class="prep-control prep-step-btn w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">+</button>
+            </div>
+          </div>
+
+          <!-- Lemons / Pitcher -->
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-100">Lemons / Pitcher (<span id="pitcher-yield-hint">8</span> cups)</span>
+              <strong id="rec-lemons-display" class="mono text-amber-200">4</strong>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="adjustSetting('lemons', -1)" class="prep-control prep-step-btn w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">-</button>
+              <input id="lemons-slider" type="range" min="1" max="10" step="1" value="4" oninput="setSetting('lemons', parseInt(this.value))" class="prep-control flex-1">
+              <button onclick="adjustSetting('lemons', 1)" class="prep-control prep-step-btn w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">+</button>
+            </div>
+          </div>
+
+          <!-- Sugar / Pitcher -->
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-100">Sugar / Pitcher</span>
+              <strong id="rec-sugar-display" class="mono text-sky-200">4</strong>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="adjustSetting('sugar', -1)" class="prep-control prep-step-btn w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">-</button>
+              <input id="sugar-slider" type="range" min="1" max="10" step="1" value="4" oninput="setSetting('sugar', parseInt(this.value))" class="prep-control flex-1">
+              <button onclick="adjustSetting('sugar', 1)" class="prep-control prep-step-btn w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">+</button>
+            </div>
+          </div>
+
+          <!-- Ice / Cup -->
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-100">Ice Cubes / Cup</span>
+              <strong id="rec-ice-display" class="mono text-cyan-200">3</strong>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="adjustSetting('ice', -1)" class="prep-control prep-step-btn w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">-</button>
+              <input id="ice-slider" type="range" min="0" max="8" step="1" value="3" oninput="setSetting('ice', parseInt(this.value))" class="prep-control flex-1">
+              <button onclick="adjustSetting('ice', 1)" class="prep-control prep-step-btn w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 font-bold cursor-pointer">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bulk Supply Store Card -->
+        <div class="rounded-xl p-3 bg-slate-950/35 border border-white/15 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-white">📦 Buy Supplies</span>
+            <span id="rent-reminder" class="text-[10px] text-slate-200">Rent: $0/day</span>
+          </div>
+
+          <!-- Lemons -->
+          <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-950/35 border border-white/10">
+            <div>
+              <div class="text-xs font-bold text-amber-200">🍋 Lemons: <span id="store-lemons" class="mono">10</span></div>
+              <div class="text-[10px] text-slate-200/85">$0.20 ea • Fresh citrus</div>
+            </div>
+            <div class="flex gap-1 shrink-0">
+              <button onclick="buySupply('lemons', 10, 2.00)" class="prep-control px-2.5 py-2 rounded-lg bg-amber-300/25 hover:bg-amber-300/35 disabled:opacity-40 text-amber-100 font-bold text-[11px] cursor-pointer">+10 ($2)</button>
+              <button onclick="buySupply('lemons', 25, 4.50)" style="text-shadow:none" class="prep-control px-2.5 py-2 rounded-lg bg-amber-300 hover:bg-amber-200 disabled:opacity-40 text-slate-950 font-bold text-[11px] cursor-pointer">+25 ($4.50)</button>
+            </div>
+          </div>
+
+          <!-- Sugar -->
+          <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-950/35 border border-white/10">
+            <div>
+              <div class="text-xs font-bold text-sky-200">🍬 Sugar: <span id="store-sugar" class="mono">10</span></div>
+              <div class="text-[10px] text-slate-200/85">$0.15 ea • Sweetener</div>
+            </div>
+            <div class="flex gap-1 shrink-0">
+              <button onclick="buySupply('sugar', 10, 1.50)" class="prep-control px-2.5 py-2 rounded-lg bg-sky-300/25 hover:bg-sky-300/35 disabled:opacity-40 text-sky-100 font-bold text-[11px] cursor-pointer">+10 ($1.50)</button>
+              <button onclick="buySupply('sugar', 25, 3.25)" style="text-shadow:none" class="prep-control px-2.5 py-2 rounded-lg bg-sky-300 hover:bg-sky-200 disabled:opacity-40 text-slate-950 font-bold text-[11px] cursor-pointer">+25 ($3.25)</button>
+            </div>
+          </div>
+
+          <!-- Ice -->
+          <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-950/35 border border-white/10">
+            <div>
+              <div class="text-xs font-bold text-cyan-200">🧊 Ice: <span id="store-ice" class="mono">30</span></div>
+              <div id="ice-melt-note" class="text-[10px] text-slate-200/85">$0.03 ea • Melts overnight!</div>
+            </div>
+            <div class="flex gap-1 shrink-0">
+              <button onclick="buySupply('ice', 30, 1.00)" class="prep-control px-2.5 py-2 rounded-lg bg-cyan-300/25 hover:bg-cyan-300/35 disabled:opacity-40 text-cyan-100 font-bold text-[11px] cursor-pointer">+30 ($1)</button>
+              <button onclick="buySupply('ice', 80, 2.25)" style="text-shadow:none" class="prep-control px-2.5 py-2 rounded-lg bg-cyan-300 hover:bg-cyan-200 disabled:opacity-40 text-slate-950 font-bold text-[11px] cursor-pointer">+80 ($2.25)</button>
+            </div>
+          </div>
+
+          <!-- Cups -->
+          <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-950/35 border border-white/10">
+            <div>
+              <div class="text-xs font-bold text-emerald-200">🥤 Cups: <span id="store-cups" class="mono">25</span></div>
+              <div class="text-[10px] text-slate-200/85">$0.04 ea • Serving cups</div>
+            </div>
+            <div class="flex gap-1 shrink-0">
+              <button onclick="buySupply('cups', 25, 1.00)" class="prep-control px-2.5 py-2 rounded-lg bg-emerald-300/25 hover:bg-emerald-300/35 disabled:opacity-40 text-emerald-100 font-bold text-[11px] cursor-pointer">+25 ($1)</button>
+              <button onclick="buySupply('cups', 75, 2.50)" style="text-shadow:none" class="prep-control px-2.5 py-2 rounded-lg bg-emerald-300 hover:bg-emerald-200 disabled:opacity-40 text-slate-950 font-bold text-[11px] cursor-pointer">+75 ($2.50)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 2: LOCATIONS -->
+      <div id="panel-locations" class="hidden space-y-2.5"></div>
+
+      <!-- PANEL 3: UPGRADES -->
+      <div id="panel-upgrades" class="hidden space-y-2.5"></div>
+
+      <!-- PANEL 4: PROFIT CHART & LEDGER -->
+      <div id="panel-finance" class="hidden space-y-3">
+        <div class="rounded-xl p-3 bg-slate-950/35 border border-white/15">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-white">📈 Daily Profit & Revenue</span>
+            <div class="flex items-center gap-2 text-[10px]">
+              <span class="text-emerald-300">■ Rev</span>
+              <span class="text-rose-300">■ Exp</span>
+              <span class="text-amber-200">● Net</span>
+            </div>
+          </div>
+          <div id="chart-wrapper" class="w-full h-44 rounded-lg bg-slate-950/45 p-1">
+            <canvas id="profit-canvas"></canvas>
+          </div>
+        </div>
+
+        <div class="rounded-xl p-3 bg-slate-950/35 border border-white/15 overflow-x-auto">
+          <div class="text-xs font-bold text-white mb-2">📋 Daily Ledger</div>
+          <table class="w-full text-left text-[11px]">
+            <thead>
+              <tr class="border-b border-white/15 text-slate-200">
+                <th class="py-1">Day</th>
+                <th class="py-1">Spot</th>
+                <th class="py-1">Sold</th>
+                <th class="py-1">Rev</th>
+                <th class="py-1">Net</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-body" class="divide-y divide-white/10">
+              <tr><td colspan="5" class="py-3 text-center text-slate-300">Complete Day 1 to see history!</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- End of Day Summary Modal -->
+  <div id="eod-modal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 text-slate-100 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-amber-300/30">
+      <div class="text-center mb-4">
+        <div class="text-4xl mb-1">🌅</div>
+        <h2 id="eod-title" class="text-xl font-extrabold text-white">End of Day 1 Report</h2>
+        <p id="eod-subtitle" class="text-xs text-slate-400">Suburban Park Corner • Sunny</p>
+      </div>
+
+      <div class="bg-slate-950/80 rounded-xl p-4 space-y-2.5 text-sm border border-white/10">
+        <div class="flex justify-between">
+          <span class="text-slate-400">Cups Sold:</span>
+          <strong id="eod-sold" class="mono text-white">0 cups</strong>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Customer Satisfaction:</span>
+          <strong id="eod-sat" class="mono text-amber-300">100%</strong>
+        </div>
+        <div class="border-t border-white/10 pt-2 flex justify-between">
+          <span class="text-slate-400">Gross Revenue:</span>
+          <strong id="eod-rev" class="mono text-emerald-400">+$0.00</strong>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Daily Expenses (Supplies + Rent):</span>
+          <strong id="eod-exp" class="mono text-rose-400">-$0.00</strong>
+        </div>
+        <div class="border-t border-white/10 pt-2 flex justify-between text-base">
+          <span class="font-bold text-white">Net Profit:</span>
+          <strong id="eod-net" class="mono font-extrabold text-emerald-400">$0.00</strong>
+        </div>
+      </div>
+
+      <p id="eod-ice-note" class="text-xs text-cyan-200 bg-cyan-950/60 border border-cyan-400/20 rounded-xl p-2.5 mt-3 text-center">
+        🧊 Leftover ice melted overnight.
+      </p>
+
+      <button onclick="closeEodModal()" class="mt-5 w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-3 rounded-xl shadow transition cursor-pointer">
+        Prepare for Next Day ➡️
+      </button>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 text-slate-100 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-white/15 text-center">
+      <div class="text-3xl mb-2">⚠️</div>
+      <h3 class="text-lg font-extrabold text-white">Start a New Game?</h3>
+      <p class="text-xs text-slate-400 mt-1 mb-5">This will erase your saved cash, unlocked locations, upgrades, and profit history.</p>
+      <div class="flex gap-2">
+        <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-sm text-slate-200 cursor-pointer">Cancel</button>
+        <button onclick="confirmReset()" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 font-bold text-sm text-white cursor-pointer">Reset Game</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Password-Protected Debug Modal (Password: 123) -->
+  <div id="debug-modal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 text-slate-100 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-amber-300/30">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🛠️</span>
+          <h3 class="text-lg font-extrabold text-white">Developer Debug Mode</h3>
+        </div>
+        <button onclick="closeDebugModal()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-300 cursor-pointer">✕</button>
+      </div>
+
+      <!-- Password Gate -->
+      <div id="debug-lock-view" class="space-y-3">
+        <p class="text-xs text-slate-300">Enter developer password to unlock instant location teleporting, weather overrides, and test funds.</p>
+        <div class="flex gap-2">
+          <input id="debug-pass-input" type="password" placeholder="Enter password..." onkeydown="if(event.key==='Enter') unlockDebugMode()" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-white/20 text-sm text-white focus:outline-none focus:border-amber-300" />
+          <button onclick="unlockDebugMode()" class="px-4 py-2 rounded-xl bg-amber-300 hover:bg-amber-200 text-slate-950 font-extrabold text-xs cursor-pointer">Unlock</button>
+        </div>
+        <p id="debug-pass-error" class="hidden text-xs text-rose-400 font-semibold">Incorrect password.</p>
+      </div>
+
+      <!-- Unlocked Debug Controls -->
+      <div id="debug-controls-view" class="hidden space-y-4">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold mb-1.5">Teleport to Location (Free Preview)</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="debugSetLocation('park_corner')" class="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-amber-300/25 border border-white/15 text-xs font-bold text-left cursor-pointer">🌳 Park Corner</button>
+            <button onclick="debugSetLocation('lake_trail')" class="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-amber-300/25 border border-white/15 text-xs font-bold text-left cursor-pointer">🦆 Duck Pond Trail</button>
+            <button onclick="debugSetLocation('downtown')" class="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-amber-300/25 border border-white/15 text-xs font-bold text-left cursor-pointer">🏙️ Downtown Plaza</button>
+            <button onclick="debugSetLocation('beach')" class="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-amber-300/25 border border-white/15 text-xs font-bold text-left cursor-pointer">🏖️ Boardwalk Beach</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold mb-1.5">Override Weather</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="debugSetWeather('heatwave')" class="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-left cursor-pointer">🔥 Heatwave (96°F)</button>
+            <button onclick="debugSetWeather('sunny')" class="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-left cursor-pointer">☀️ Sunny (85°F)</button>
+            <button onclick="debugSetWeather('cloudy')" class="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-left cursor-pointer">⛅ Cloudy (74°F)</button>
+            <button onclick="debugSetWeather('rainy')" class="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-left cursor-pointer">🌧️ Rainy (62°F)</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold mb-1.5">Quick Cheats</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="debugAddCash(250)" class="py-2 px-2 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/30 text-emerald-200 font-bold text-xs cursor-pointer">+$250 Cash</button>
+            <button onclick="debugUnlockAll()" class="py-2 px-2 rounded-xl bg-amber-400/25 hover:bg-amber-400/40 border border-amber-300/30 text-amber-200 font-bold text-xs cursor-pointer">Unlock All</button>
+            <button onclick="debugRestock()" class="py-2 px-2 rounded-xl bg-sky-400/25 hover:bg-sky-400/40 border border-sky-300/30 text-sky-200 font-bold text-xs cursor-pointer">+100 Stock</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SYNTHESIZED WEB AUDIO ENGINE (Zero External Sound URLs)
+    // =========================================================================
+    const SoundFX = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      playTone(freq, type, duration, offset = 0, vol = 0.12, endFreq = null) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + offset;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      },
+      coin() {
+        this.playTone(987.77, 'sine', 0.10, 0, 0.12);
+        this.playTone(1318.51, 'triangle', 0.25, 0.07, 0.14);
+      },
+      pop() {
+        this.playTone(520, 'sine', 0.08, 0, 0.10, 760);
+      },
+      pour() {
+        this.playTone(340, 'triangle', 0.12, 0, 0.09, 600);
+        this.playTone(880, 'sine', 0.08, 0.08, 0.07);
+      },
+      sad() {
+        this.playTone(310, 'sawtooth', 0.15, 0, 0.06, 260);
+        this.playTone(246, 'sawtooth', 0.22, 0.12, 0.06, 195);
+      },
+      bell() {
+        this.playTone(1046.5, 'sine', 0.50, 0, 0.13);
+        this.playTone(1567.98, 'sine', 0.40, 0.05, 0.07);
+      },
+      fanfare() {
+        this.playTone(523.25, 'triangle', 0.12, 0, 0.13);
+        this.playTone(659.25, 'triangle', 0.12, 0.10, 0.13);
+        this.playTone(783.99, 'triangle', 0.12, 0.20, 0.13);
+        this.playTone(1046.5, 'triangle', 0.34, 0.30, 0.15);
+      }
+    };
+
+    function toggleMute() {
+      SoundFX.muted = !SoundFX.muted;
+      document.getElementById('mute-btn').textContent = SoundFX.muted ? '🔇' : '🔊';
+      if (!SoundFX.muted) SoundFX.pop();
+    }
+
+    // =========================================================================
+    // 2. TYCOON CONFIGURATION DATA (All 4 3D Procedural Locations, Upgrades, Weather)
+    // =========================================================================
+    const LOCATIONS = [
+      {
+        id: 'park_corner',
+        sceneIndex: 0,
+        name: 'Suburban Park Corner',
+        icon: '🌳',
+        unlockCost: 0,
+        rent: 0,
+        trafficMult: 1.05,
+        priceTolerance: 1.08,
+        qualityExpectation: 0.62,
+        heatBonus: 1.15,
+        groundTint: [0.34, 0.66, 0.31],
+        desc: 'Shady oak trees, joggers, and neighborhood families right on the park corner. Zero daily rent!'
+      },
+      {
+        id: 'lake_trail',
+        sceneIndex: 1,
+        name: 'Duck Pond Trail',
+        icon: '🦆',
+        unlockCost: 40,
+        rent: 6,
+        trafficMult: 1.40,
+        priceTolerance: 1.22,
+        qualityExpectation: 0.68,
+        heatBonus: 1.30,
+        groundTint: [0.30, 0.63, 0.36],
+        desc: 'Sunny lakeside path with wooden pier, reeds, and weekend strollers craving ice-cold drinks.'
+      },
+      {
+        id: 'downtown',
+        sceneIndex: 2,
+        name: 'Downtown Plaza',
+        icon: '🏙️',
+        unlockCost: 95,
+        rent: 15,
+        trafficMult: 1.80,
+        priceTolerance: 1.48,
+        qualityExpectation: 0.78,
+        heatBonus: 1.08,
+        groundTint: [0.46, 0.49, 0.54],
+        desc: 'Busy lunch rush surrounded by skyscrapers, streetlamps, and office workers paying top dollar.'
+      },
+      {
+        id: 'beach',
+        sceneIndex: 3,
+        name: 'Boardwalk Beach',
+        icon: '🏖️',
+        unlockCost: 200,
+        rent: 30,
+        trafficMult: 2.30,
+        priceTolerance: 1.68,
+        qualityExpectation: 0.75,
+        heatBonus: 1.55,
+        groundTint: [0.92, 0.82, 0.54],
+        desc: 'Golden beach sand, rolling turquoise surf, boardwalk railings, and huge heatwave multipliers!'
+      }
+    ];
+
+    const UPGRADES = [
+      {
+        id: 'cooler',
+        name: 'Insulated Cooler',
+        icon: '🧊',
+        cost: 25,
+        requires: null,
+        desc: 'Spawns a blue cooler beside your stand and keeps 80% of leftover ice frozen overnight.'
+      },
+      {
+        id: 'freezer',
+        name: 'Cryo Freezer',
+        icon: '❄️',
+        cost: 75,
+        requires: 'cooler',
+        desc: 'Upgrades your cooler to zero-melt storage: 100% of leftover ice survives overnight!'
+      },
+      {
+        id: 'juicer',
+        name: 'Electric Juicer',
+        icon: '⚡',
+        cost: 30,
+        requires: null,
+        desc: 'Places a citrus juicer on your counter: yields 12 cups per pitcher instead of 8!'
+      },
+      {
+        id: 'sign',
+        name: 'Golden A-Frame Sign',
+        icon: '🪧',
+        cost: 20,
+        requires: null,
+        desc: 'Places a sidewalk sign near the curb that attracts +20% more park walkers to stop.'
+      },
+      {
+        id: 'vip',
+        name: 'VIP Canopy Banner',
+        icon: '👑',
+        cost: 50,
+        requires: null,
+        desc: 'Adds deluxe gold trim to your canopy and boosts reputation gains by +35%.'
+      }
+    ];
+
+    const WEATHERS = [
+      {
+        id: 'heatwave',
+        name: 'Heatwave',
+        icon: '🔥',
+        temp: 96,
+        traffic: 1.45,
+        thirst: 1.38,
+        cloud: 0.06,
+        rain: 0.0,
+        sunElev: 1.05,
+        skyTop: [0.16, 0.48, 0.88],
+        skyHorizon: [0.76, 0.89, 0.96],
+        news: 'Heatwave alert! Thirsty park visitors are craving extra ice.'
+      },
+      {
+        id: 'sunny',
+        name: 'Sunny',
+        icon: '☀️',
+        temp: 85,
+        traffic: 1.15,
+        thirst: 1.12,
+        cloud: 0.18,
+        rain: 0.0,
+        sunElev: 0.82,
+        skyTop: [0.22, 0.55, 0.90],
+        skyHorizon: [0.72, 0.86, 0.96],
+        news: 'Bright sunshine and gentle breeze—prime lemonade weather!'
+      },
+      {
+        id: 'cloudy',
+        name: 'Partly Cloudy',
+        icon: '⛅',
+        temp: 74,
+        traffic: 0.95,
+        thirst: 0.90,
+        cloud: 0.58,
+        rain: 0.0,
+        sunElev: 0.62,
+        skyTop: [0.36, 0.52, 0.72],
+        skyHorizon: [0.70, 0.78, 0.85],
+        news: 'Scattered clouds over the park. Fair prices keep sales steady.'
+      },
+      {
+        id: 'rainy',
+        name: 'Rainy',
+        icon: '🌧️',
+        temp: 62,
+        traffic: 0.52,
+        thirst: 0.65,
+        cloud: 0.92,
+        rain: 1.0,
+        sunElev: 0.40,
+        skyTop: [0.24, 0.30, 0.38],
+        skyHorizon: [0.48, 0.54, 0.60],
+        news: 'Passing rain showers—fewer walkers out unless prices are tempting!'
+      }
+    ];
+
+    // =========================================================================
+    // 3. GAME STATE & PERSISTENCE
+    // =========================================================================
+    const SAVE_KEY = 'lemonade_tycoon_3d_park_v1';
+
+    function getDefaultState() {
+      return {
+        day: 1,
+        cash: 25.00,
+        rep: 50,
+        currentLocation: 'park_corner',
+        unlockedLocations: ['park_corner'],
+        upgrades: [],
+        inv: { lemons: 10, sugar: 10, ice: 30, cups: 25 },
+        recipe: { lemons: 4, sugar: 4, ice: 3 },
+        price: 1.00,
+        weatherId: 'sunny',
+        todayExpenses: 0,
+        history: []
+      };
+    }
+
+    let state = getDefaultState();
+    let debugUnlocked = false;
+    let sim = {
+      running: false,
+      speed: 1,
+      pitcherCups: 0,
+      minute: 8 * 60,
+      daySold: 0,
+      dayRevenue: 0,
+      dayHappy: 0,
+      dayUnhappy: 0,
+      spawnAccum: 0
+    };
+
+    function getWeatherObj() {
+      return WEATHERS.find(w => w.id === state.weatherId) || WEATHERS[1];
+    }
+
+    function getLocationObj() {
+      return LOCATIONS.find(l => l.id === state.currentLocation) || LOCATIONS[0];
+    }
+
+    function saveGame() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...getDefaultState(), ...parsed };
+          if (!LOCATIONS.some(l => l.id === state.currentLocation)) {
+            state.currentLocation = 'park_corner';
+          }
+        }
+      } catch (e) {}
+    }
+
+    // Debug Modal Handlers (Password: 123)
+    function openDebugModal() {
+      document.getElementById('debug-modal').classList.remove('hidden');
+      document.getElementById('debug-pass-error').classList.add('hidden');
+      if (debugUnlocked) {
+        document.getElementById('debug-lock-view').classList.add('hidden');
+        document.getElementById('debug-controls-view').classList.remove('hidden');
+      } else {
+        document.getElementById('debug-lock-view').classList.remove('hidden');
+        document.getElementById('debug-controls-view').classList.add('hidden');
+        const inp = document.getElementById('debug-pass-input');
+        inp.value = '';
+        setTimeout(() => inp.focus(), 50);
+      }
+      SoundFX.pop();
+    }
+
+    function closeDebugModal() {
+      document.getElementById('debug-modal').classList.add('hidden');
+    }
+
+    function unlockDebugMode() {
+      const val = document.getElementById('debug-pass-input').value.trim();
+      if (val === '123') {
+        debugUnlocked = true;
+        document.getElementById('debug-lock-view').classList.add('hidden');
+        document.getElementById('debug-controls-view').classList.remove('hidden');
+        document.getElementById('debug-btn').innerHTML = '🛠️<span class="hidden sm:inline"> Debug ON</span>';
+        SoundFX.fanfare();
+        renderAll();
+      } else {
+        document.getElementById('debug-pass-error').classList.remove('hidden');
+        SoundFX.sad();
+      }
+    }
+
+    function debugSetLocation(locId) {
+      if (!debugUnlocked || sim.running) return;
+      state.currentLocation = locId;
+      rebuildSceneryForLocation(locId);
+      SoundFX.pop();
+      renderAll();
+    }
+
+    function debugSetWeather(weatherId) {
+      if (!debugUnlocked) return;
+      state.weatherId = weatherId;
+      SoundFX.pop();
+      renderAll();
+    }
+
+    function debugAddCash(amt) {
+      if (!debugUnlocked) return;
+      state.cash = +(state.cash + amt).toFixed(2);
+      SoundFX.coin();
+      renderAll();
+    }
+
+    function debugUnlockAll() {
+      if (!debugUnlocked) return;
+      state.unlockedLocations = LOCATIONS.map(l => l.id);
+      state.upgrades = UPGRADES.map(u => u.id);
+      SoundFX.fanfare();
+      renderAll();
+    }
+
+    function debugRestock() {
+      if (!debugUnlocked) return;
+      state.inv.lemons += 100;
+      state.inv.sugar += 100;
+      state.inv.ice += 100;
+      state.inv.cups += 100;
+      SoundFX.pop();
+      renderAll();
+    }
+
+    function openResetModal() {
+      if (sim.running) return;
+      document.getElementById('reset-modal').classList.remove('hidden');
+    }
+    function closeResetModal() {
+      document.getElementById('reset-modal').classList.add('hidden');
+    }
+    function confirmReset() {
+      localStorage.removeItem(SAVE_KEY);
+      state = getDefaultState();
+      sim.pitcherCups = 0;
+      rebuildSceneryForLocation(state.currentLocation);
+      closeResetModal();
+      SoundFX.pop();
+      renderAll();
+    }
+
+    // =========================================================================
+    // 4. CORE TYCOON ECONOMICS & RECIPE EVALUATION
+    // =========================================================================
+    function getPitcherCapacity() {
+      return state.upgrades.includes('juicer') ? 12 : 8;
+    }
+
+    function calculateUnitCost() {
+      const cap = getPitcherCapacity();
+      return (state.recipe.lemons * 0.20) / cap +
+             (state.recipe.sugar * 0.15) / cap +
+             (state.recipe.ice * 0.03) + 0.04;
+    }
+
+    function calculateMaxCupsAvailable() {
+      const cap = getPitcherCapacity();
+      const fromPitchers = sim.pitcherCups +
+        Math.floor(Math.min(
+          state.inv.lemons / state.recipe.lemons,
+          state.inv.sugar / state.recipe.sugar
+        )) * cap;
+      const byIce = state.recipe.ice > 0 ? Math.floor(state.inv.ice / state.recipe.ice) : 9999;
+      return Math.min(fromPitchers, state.inv.cups, byIce);
+    }
+
+    function evaluateRecipeQuality() {
+      const w = getWeatherObj();
+      const idealIce = w.temp >= 90 ? 5 : w.temp >= 80 ? 3 : 2;
+      const lemonDiff = Math.abs(state.recipe.lemons - 5);
+      const sugarDiff = Math.abs(state.recipe.sugar - 5);
+      const iceDiff = Math.abs(state.recipe.ice - idealIce);
+      const ratioDiff = Math.abs(state.recipe.lemons - state.recipe.sugar);
+      const score = 1.0 - (lemonDiff * 0.06) - (sugarDiff * 0.06) - (iceDiff * 0.08) - (ratioDiff * 0.07);
+      return Math.max(0.15, Math.min(1.0, score));
+    }
+
+    function getTasteLabel() {
+      const ratio = state.recipe.lemons - state.recipe.sugar;
+      if (state.recipe.lemons <= 2 && state.recipe.sugar <= 2) return { text: 'Watery 💧', cls: 'bg-slate-400/25 text-slate-100 border-white/20' };
+      if (ratio >= 3) return { text: 'Super Sour 🍋', cls: 'bg-yellow-400/25 text-yellow-100 border-yellow-300/35' };
+      if (ratio <= -3) return { text: 'Extra Sweet 🍬', cls: 'bg-pink-400/25 text-pink-100 border-pink-300/35' };
+      if (state.recipe.lemons >= 4 && state.recipe.sugar >= 4) return { text: 'Rich & Balanced ⭐', cls: 'bg-emerald-400/25 text-emerald-100 border-emerald-300/35' };
+      return { text: 'Classic Balance 👍', cls: 'bg-amber-400/25 text-amber-100 border-amber-300/35' };
+    }
+
+    // =========================================================================
+    // 5. PREP ACTIONS (Store, Sliders, Locations, Upgrades)
+    // =========================================================================
+    function buySupply(item, qty, cost) {
+      if (sim.running) return;
+      if (state.cash < cost) { SoundFX.sad(); return; }
+      state.cash = +(state.cash - cost).toFixed(2);
+      state.todayExpenses = +(state.todayExpenses + cost).toFixed(2);
+      state.inv[item] += qty;
+      SoundFX.pop();
+      saveGame();
+      renderAll();
+    }
+
+    function adjustSetting(field, delta) {
+      if (sim.running) return;
+      if (field === 'price') {
+        setSetting('price', Math.max(0.25, Math.min(4.00, +(state.price + delta).toFixed(2))));
+      } else {
+        const min = field === 'ice' ? 0 : 1;
+        const max = field === 'ice' ? 8 : 10;
+        setSetting(field, Math.max(min, Math.min(max, state.recipe[field] + delta)));
+      }
+    }
+
+    function setSetting(field, value) {
+      if (sim.running) return;
+      if (field === 'price') state.price = value;
+      else state.recipe[field] = value;
+      SoundFX.pop();
+      saveGame();
+      renderAll();
+    }
+
+    function selectOrUnlockLocation(locId) {
+      if (sim.running) return;
+      const loc = LOCATIONS.find(l => l.id === locId);
+      if (!loc) return;
+      if (state.unlockedLocations.includes(locId) || debugUnlocked) {
+        state.currentLocation = locId;
+        rebuildSceneryForLocation(locId);
+        SoundFX.pop();
+      } else if (state.cash >= loc.unlockCost) {
+        state.cash = +(state.cash - loc.unlockCost).toFixed(2);
+        state.todayExpenses = +(state.todayExpenses + loc.unlockCost).toFixed(2);
+        state.unlockedLocations.push(locId);
+        state.currentLocation = locId;
+        rebuildSceneryForLocation(locId);
+        SoundFX.fanfare();
+      } else {
+        SoundFX.sad();
+        return;
+      }
+      saveGame();
+      renderAll();
+    }
+
+    function buyUpgrade(upgId) {
+      if (sim.running) return;
+      const upg = UPGRADES.find(u => u.id === upgId);
+      if (!upg || state.upgrades.includes(upgId)) return;
+      if (upg.requires && !state.upgrades.includes(upg.requires)) return;
+      if (state.cash < upg.cost) { SoundFX.sad(); return; }
+      state.cash = +(state.cash - upg.cost).toFixed(2);
+      state.todayExpenses = +(state.todayExpenses + upg.cost).toFixed(2);
+      state.upgrades.push(upgId);
+      SoundFX.fanfare();
+      saveGame();
+      renderAll();
+    }
+
+    // =========================================================================
+    // 6. DAY SIMULATION LOOP & CUSTOMER PURCHASE EVALUATION
+    // =========================================================================
+    function setSpeed(mult) {
+      sim.speed = mult;
+      [1, 2, 3].forEach(s => {
+        const btn = document.getElementById(`spd-${s}`);
+        if (s === mult) {
+          btn.className = 'px-2 py-1 rounded-lg bg-amber-300 text-slate-950 font-extrabold text-[11px] cursor-pointer';
+          btn.style.textShadow = 'none';
+        } else {
+          btn.className = 'px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-100 font-bold text-[11px] cursor-pointer';
+          btn.style.textShadow = '';
+        }
+      });
+    }
+
+    function ensurePitcherReady() {
+      if (sim.pitcherCups > 0) return true;
+      if (state.inv.lemons >= state.recipe.lemons && state.inv.sugar >= state.recipe.sugar) {
+        state.inv.lemons -= state.recipe.lemons;
+        state.inv.sugar -= state.recipe.sugar;
+        sim.pitcherCups = getPitcherCapacity();
+        SoundFX.pour();
+        return true;
+      }
+      return false;
+    }
+
+    function setTickerText(msg) {
+      const el = document.getElementById('live-ticker');
+      if (el.textContent !== msg) {
+        el.textContent = msg;
+        updateMarquees();
+      }
+    }
+
+    function evaluateCustomerAtStand() {
+      const loc = getLocationObj();
+      const w = getWeatherObj();
+      const quality = evaluateRecipeQuality();
+      const vipBonus = state.upgrades.includes('vip') ? 1.12 : 1.0;
+      const weatherThirst = w.thirst * (w.temp >= 90 ? loc.heatBonus : 1.0);
+      const maxPrice = (0.75 + quality * 0.95) * loc.priceTolerance * weatherThirst * vipBonus * (0.85 + Math.random() * 0.35);
+      const idealIce = w.temp >= 85 ? 3 : 1;
+
+      if (state.price > maxPrice) {
+        state.rep = Math.max(0, state.rep - 0.5);
+        sim.dayUnhappy++;
+        SoundFX.sad();
+        setTickerText(`💸 Customer thought $${state.price.toFixed(2)} was too steep!`);
+        return false;
+      }
+      if (state.inv.cups < 1 || state.inv.ice < state.recipe.ice || !ensurePitcherReady()) {
+        state.rep = Math.max(0, state.rep - 1.2);
+        sim.dayUnhappy++;
+        SoundFX.sad();
+        setTickerText(`😞 Sold out of ingredients!`);
+        return false;
+      }
+
+      // Sale succeeds!
+      state.inv.cups -= 1;
+      state.inv.ice -= state.recipe.ice;
+      sim.pitcherCups -= 1;
+      state.cash = +(state.cash + state.price).toFixed(2);
+      sim.daySold += 1;
+      sim.dayRevenue = +(sim.dayRevenue + state.price).toFixed(2);
+      SoundFX.coin();
+
+      const repGainMult = state.upgrades.includes('vip') ? 1.35 : 1.0;
+      if (state.recipe.ice < idealIce && w.temp >= 85) {
+        state.rep = Math.min(100, state.rep + 0.25);
+        sim.dayHappy++;
+        setTickerText(`🧊 +$${state.price.toFixed(2)} — "Good, though needs more ice!"`);
+      } else if (quality < loc.qualityExpectation - 0.15) {
+        state.rep = Math.max(0, state.rep - 0.3);
+        sim.dayUnhappy++;
+        setTickerText(state.recipe.lemons > state.recipe.sugar
+          ? `🍋 +$${state.price.toFixed(2)} — "Whoa, super sour!"`
+          : `😐 +$${state.price.toFixed(2)} — "A bit watery."`);
+      } else {
+        state.rep = Math.min(100, state.rep + 0.9 * repGainMult);
+        sim.dayHappy++;
+        setTickerText(quality >= 0.82
+          ? `😋 +$${state.price.toFixed(2)} — "Best lemonade around!"`
+          : `🥤 +$${state.price.toFixed(2)} — "Super refreshing!"`);
+      }
+      updateLiveHUD();
+      return true;
+    }
+
+    function startDay() {
+      if (sim.running) return;
+      SoundFX.init();
+      SoundFX.bell();
+
+      const loc = getLocationObj();
+      if (loc.rent > 0) {
+        state.cash = +(state.cash - loc.rent).toFixed(2);
+        state.todayExpenses = +(state.todayExpenses + loc.rent).toFixed(2);
+      }
+
+      sim.running = true;
+      sim.minute = 8 * 60;
+      sim.daySold = 0;
+      sim.dayRevenue = 0;
+      sim.dayHappy = 0;
+      sim.dayUnhappy = 0;
+      sim.pitcherCups = 0;
+      sim.spawnAccum = 0;
+      setSpeed(1);
+
+      document.getElementById('speed-controls').classList.remove('hidden');
+      renderAll();
+    }
+
+    function finishDay() {
+      sim.running = false;
+      document.getElementById('speed-controls').classList.add('hidden');
+      SoundFX.bell();
+
+      const loc = getLocationObj();
+      const w = getWeatherObj();
+      const expenses = state.todayExpenses;
+      const netProfit = +(sim.dayRevenue - expenses).toFixed(2);
+
+      state.history.push({
+        day: state.day,
+        locationName: loc.name,
+        weatherIcon: w.icon,
+        sold: sim.daySold,
+        revenue: sim.dayRevenue,
+        expenses: expenses,
+        profit: netProfit
+      });
+
+      const startingIce = state.inv.ice;
+      let iceNote = '';
+      if (state.upgrades.includes('freezer')) {
+        iceNote = `❄️ Cryo Freezer kept all ${startingIce} ice cubes frozen overnight!`;
+      } else if (state.upgrades.includes('cooler')) {
+        const kept = Math.floor(startingIce * 0.8);
+        const melted = startingIce - kept;
+        state.inv.ice = kept;
+        iceNote = `🧊 Insulated Cooler saved ${kept} ice cubes (${melted} melted overnight).`;
+      } else {
+        state.inv.ice = 0;
+        iceNote = `💧 All ${startingIce} leftover ice cubes melted overnight.`;
+      }
+
+      sim.pitcherCups = 0;
+
+      const total = sim.dayHappy + sim.dayUnhappy;
+      const satPct = total > 0 ? Math.round((sim.dayHappy / total) * 100) : 100;
+
+      document.getElementById('eod-title').textContent = `End of Day ${state.day} Report`;
+      document.getElementById('eod-subtitle').textContent = `${loc.icon} ${loc.name} • ${w.icon} ${w.name}`;
+      document.getElementById('eod-sold').textContent = `${sim.daySold} cups`;
+      document.getElementById('eod-sat').textContent = `${satPct}%`;
+      document.getElementById('eod-rev').textContent = `+$${sim.dayRevenue.toFixed(2)}`;
+      document.getElementById('eod-exp').textContent = `-$${expenses.toFixed(2)}`;
+
+      const netEl = document.getElementById('eod-net');
+      netEl.textContent = `${netProfit >= 0 ? '+' : '-'}$${Math.abs(netProfit).toFixed(2)}`;
+      netEl.className = `mono font-extrabold ${netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('eod-ice-note').textContent = iceNote;
+      document.getElementById('eod-modal').classList.remove('hidden');
+
+      state.day += 1;
+      state.todayExpenses = 0;
+      state.weatherId = WEATHERS[Math.floor(Math.random() * WEATHERS.length)].id;
+
+      saveGame();
+      renderAll();
+    }
+
+    function closeEodModal() {
+      document.getElementById('eod-modal').classList.add('hidden');
+      SoundFX.pop();
+    }
+
+    // =========================================================================
+    // 7. ZERO-DEPENDENCY WEBGL2 3D DIORAMA ENGINE
+    // =========================================================================
+    const canvas = document.getElementById('gl-canvas');
+    const gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
+    if (!gl) {
+      throw new Error('WebGL2 is required for 3D Lemonade Tycoon.');
+    }
+
+    function createShader(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        const info = gl.getShaderInfoLog(sh);
+        gl.deleteShader(sh);
+        throw new Error('Shader compile error: ' + info);
+      }
+      return sh;
+    }
+
+    function createProgram(vsSrc, fsSrc) {
+      const prog = gl.createProgram();
+      const vs = createShader(gl.VERTEX_SHADER, vsSrc);
+      const fs = createShader(gl.FRAGMENT_SHADER, fsSrc);
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        const info = gl.getProgramInfoLog(prog);
+        gl.deleteProgram(prog);
+        throw new Error('Program link error: ' + info);
+      }
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      return prog;
+    }
+
+    // --- 1) Atmospheric Sky Dome Shader ---
+    const skyVS = `#version 300 es
+      out vec2 vNDC;
+      void main() {
+        vec2 pos = vec2(float((gl_VertexID & 1) * 4 - 1), float((gl_VertexID >> 1) * 4 - 1));
+        vNDC = pos;
+        gl_Position = vec4(pos, 0.9999, 1.0);
+      }
+    `;
+    const skyFS = `#version 300 es
+      precision highp float;
+      in vec2 vNDC;
+      uniform mat4 uInvVP;
+      uniform vec3 uCamPos;
+      uniform vec3 uSunDir;
+      uniform vec3 uSkyTop;
+      uniform vec3 uSkyHorizon;
+      uniform float uCloud;
+      uniform float uTime;
+      out vec4 fragColor;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+      float vnoise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+          mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+      float fbm(vec2 p) {
+        float s = 0.0, a = 0.5;
+        for (int i = 0; i < 4; i++) {
+          s += a * vnoise(p);
+          p = p * 2.03 + vec2(13.1, 7.7);
+          a *= 0.5;
+        }
+        return s;
+      }
+
+      void main() {
+        vec4 farPt = uInvVP * vec4(vNDC, 1.0, 1.0);
+        vec3 rd = normalize(farPt.xyz / farPt.w - uCamPos);
+        float up = clamp(rd.y, 0.0, 1.0);
+        vec3 col = mix(uSkyHorizon, uSkyTop, pow(up, 0.58));
+
+        vec3 sun = normalize(uSunDir);
+        float mu = max(dot(rd, sun), 0.0);
+        float sunVis = 1.0 - uCloud * 0.78;
+        col += vec3(1.0, 0.92, 0.72) * (pow(mu, 18.0) * 0.25 + pow(mu, 240.0) * 1.4) * sunVis;
+
+        if (rd.y > 0.02) {
+          vec2 cuv = rd.xz / (rd.y + 0.18) * 1.8 + vec2(uTime * 0.018, uTime * 0.008);
+          float c = fbm(cuv);
+          float thresh = mix(0.62, 0.34, uCloud);
+          float puff = smoothstep(thresh, thresh + 0.26, c);
+          vec3 cloudCol = mix(vec3(0.98, 0.99, 1.0), vec3(0.55, 0.60, 0.68), uCloud * 0.85);
+          col = mix(col, cloudCol, puff * smoothstep(0.02, 0.22, rd.y) * 0.82);
+        }
+
+        fragColor = vec4(col, 1.0);
+      }
+    `;
+    const skyProg = createProgram(skyVS, skyFS);
+    const skyVAO = gl.createVertexArray();
+
+    // --- 2) Procedural Multi-Location Ground Shader ---
+    const groundVS = `#version 300 es
+      layout(location = 0) in vec3 aPos;
+      uniform mat4 uVP;
+      out vec3 vWorldPos;
+      void main() {
+        vWorldPos = aPos;
+        gl_Position = uVP * vec4(aPos, 1.0);
+      }
+    `;
+    const groundFS = `#version 300 es
+      precision highp float;
+      in vec3 vWorldPos;
+      uniform vec3 uCamPos;
+      uniform vec3 uSunDir;
+      uniform vec3 uFogColor;
+      uniform vec3 uGrassTint;
+      uniform float uRain;
+      uniform int uSceneType;
+      uniform float uTime;
+      out vec4 fragColor;
+
+      void main() {
+        vec2 p = vWorldPos.xz;
+        vec3 col = uGrassTint;
+        bool wetSurface = false;
+
+        if (uSceneType == 0) {
+          // 0: SUBURBAN PARK CORNER
+          float stripe = step(0.0, sin(p.x * 0.95));
+          col *= mix(0.95, 1.05, stripe);
+          bool onSidewalk = (p.y >= 1.2 && p.y <= 5.4 && abs(p.x) <= 26.0) ||
+                            (abs(p.x) <= 2.3 && p.y >= -18.0 && p.y <= 1.2);
+          bool onStreet = (p.y > 5.4 && p.y <= 12.6 && abs(p.x) <= 32.0);
+          bool onCurb = (abs(p.y - 5.4) < 0.16 && abs(p.x) <= 26.0) ||
+                        (abs(p.y - 12.6) < 0.16 && abs(p.x) <= 32.0);
+          if (onSidewalk) {
+            vec2 tile = fract(p * 0.85);
+            float seam = smoothstep(0.03, 0.06, tile.x) * smoothstep(0.03, 0.06, tile.y);
+            col = mix(vec3(0.64, 0.66, 0.68), vec3(0.80, 0.82, 0.83), seam);
+            wetSurface = true;
+          } else if (onStreet) {
+            col = vec3(0.24, 0.26, 0.29);
+            if (abs(p.y - 9.0) < 0.12 && fract(p.x * 0.22) < 0.52) col = vec3(0.95, 0.78, 0.22);
+            if (abs(p.x) < 2.2 && fract(p.y * 0.75) < 0.52) col = vec3(0.88, 0.90, 0.92);
+            wetSurface = true;
+          }
+          if (onCurb) col = vec3(0.56, 0.58, 0.61);
+
+        } else if (uSceneType == 1) {
+          // 1: DUCK POND TRAIL
+          float meadow = 0.94 + 0.10 * sin(p.x * 0.5) * cos(p.y * 0.5);
+          col *= meadow;
+          float pondDist = length((p - vec2(0.0, -10.5)) * vec2(0.55, 1.0));
+          bool onTrail = (p.y >= 1.2 && p.y <= 5.2 && abs(p.x) <= 28.0);
+          if (onTrail) {
+            float pebble = fract(sin(dot(floor(p * 6.0), vec2(12.9898, 78.233))) * 43758.5453);
+            col = mix(vec3(0.72, 0.65, 0.52), vec3(0.82, 0.76, 0.64), pebble * 0.45);
+            wetSurface = true;
+          } else if (pondDist < 6.4) {
+            float ripple = sin(pondDist * 5.0 - uTime * 2.4) * 0.04;
+            vec3 waterCol = vec3(0.14, 0.52, 0.68) + ripple;
+            float shore = smoothstep(5.4, 6.4, pondDist);
+            col = mix(waterCol, vec3(0.68, 0.62, 0.46), shore);
+          }
+
+        } else if (uSceneType == 2) {
+          // 2: DOWNTOWN PLAZA
+          vec2 plazaTile = fract(p * 0.65);
+          float seam = smoothstep(0.025, 0.05, plazaTile.x) * smoothstep(0.025, 0.05, plazaTile.y);
+          float checker = mod(floor(p.x * 0.65) + floor(p.y * 0.65), 2.0);
+          col = mix(vec3(0.52, 0.55, 0.60), mix(vec3(0.72, 0.74, 0.78), vec3(0.65, 0.68, 0.72), checker), seam);
+          wetSurface = true;
+          bool onAvenue = (p.y > 5.5 && p.y <= 13.5 && abs(p.x) <= 34.0);
+          if (onAvenue) {
+            col = vec3(0.20, 0.22, 0.26);
+            if (abs(p.y - 9.5) < 0.14) col = vec3(0.96, 0.78, 0.20);
+            if (abs(p.x) < 2.6 && fract(p.y * 0.75) < 0.52) col = vec3(0.92, 0.94, 0.96);
+          }
+          if (abs(p.y - 5.5) < 0.18) col = vec3(0.45, 0.48, 0.52);
+
+        } else {
+          // 3: BOARDWALK BEACH
+          float sandRipple = sin(p.x * 1.4 + sin(p.y * 0.8)) * 0.03;
+          col = vec3(0.93, 0.83, 0.55) + sandRipple;
+          bool onBoardwalk = (p.y >= 1.1 && p.y <= 5.4 && abs(p.x) <= 28.0);
+          if (onBoardwalk) {
+            float plank = fract(p.x * 2.2);
+            float grain = 0.92 + 0.08 * sin(p.y * 14.0 + floor(p.x * 2.2) * 3.1);
+            col = mix(vec3(0.36, 0.22, 0.12), vec3(0.58, 0.39, 0.22) * grain, smoothstep(0.05, 0.12, plank));
+            wetSurface = true;
+          } else if (p.y > 5.4) {
+            float wave = sin(p.y * 1.9 - uTime * 2.8 + sin(p.x * 0.35) * 1.6);
+            float foam = smoothstep(0.76, 0.96, wave) * smoothstep(13.0, 5.6, p.y);
+            float depth = smoothstep(5.4, 15.0, p.y);
+            vec3 surf = mix(vec3(0.18, 0.72, 0.78), vec3(0.06, 0.36, 0.62), depth);
+            col = mix(surf, vec3(0.95, 0.98, 1.0), foam * 0.85);
+          }
+        }
+
+        if (wetSurface && uRain > 0.05) {
+          col *= mix(1.0, 0.68, uRain);
+        }
+
+        float ndl = max(dot(vec3(0.0, 1.0, 0.0), normalize(uSunDir)), 0.0);
+        col *= (0.48 + 0.62 * ndl);
+
+        float dist = length(vWorldPos - uCamPos);
+        float fogFactor = 1.0 - exp(-pow(dist * 0.014, 2.0));
+        fragColor = vec4(mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0)), 1.0);
+      }
+    `;
+
+    const groundProg = createProgram(groundVS, groundFS);
+    const groundVAO = gl.createVertexArray();
+    gl.bindVertexArray(groundVAO);
+    const groundVBO = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, groundVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+      -90, 0, -90,  90, 0, -90,  90, 0, 90,
+      -90, 0, -90,  90, 0,  90, -90, 0, 90
+    ]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.bindVertexArray(null);
+
+    // --- 3) Lit Prop & Instanced Mesh Shader ---
+    const propVS = `#version 300 es
+      layout(location = 0) in vec3 aPos;
+      layout(location = 1) in vec3 aNormal;
+      layout(location = 2) in vec3 aColor;
+      layout(location = 3) in vec4 aInstPosScale;
+      layout(location = 4) in vec4 aInstRotTint;
+      uniform mat4 uVP;
+      out vec3 vNormal;
+      out vec3 vColor;
+      out vec3 vWorldPos;
+      void main() {
+        float c = cos(aInstRotTint.x), s = sin(aInstRotTint.x);
+        vec3 scaled = aPos * aInstPosScale.w;
+        vec3 rot = vec3(scaled.x * c - scaled.z * s, scaled.y, scaled.x * s + scaled.z * c);
+        vec3 world = rot + aInstPosScale.xyz;
+        vWorldPos = world;
+        vNormal = vec3(aNormal.x * c - aNormal.z * s, aNormal.y, aNormal.x * s + aNormal.z * c);
+        vColor = aColor * aInstRotTint.yzw;
+        gl_Position = uVP * vec4(world, 1.0);
+      }
+    `;
+    const propFS = `#version 300 es
+      precision highp float;
+      in vec3 vNormal;
+      in vec3 vColor;
+      in vec3 vWorldPos;
+      uniform vec3 uCamPos;
+      uniform vec3 uSunDir;
+      uniform vec3 uFogColor;
+      uniform float uRain;
+      out vec4 fragColor;
+      void main() {
+        vec3 n = normalize(vNormal);
+        vec3 sun = normalize(uSunDir);
+        float ndl = max(dot(n, sun), 0.0);
+        float hemi = 0.5 + 0.5 * n.y;
+        vec3 light = mix(vec3(0.42, 0.48, 0.58), vec3(0.68, 0.78, 0.90), hemi) * 0.52 + vec3(1.0, 0.95, 0.85) * ndl * (0.85 - 0.35 * uRain);
+        vec3 col = vColor * light;
+        float dist = length(vWorldPos - uCamPos);
+        float fogFactor = 1.0 - exp(-pow(dist * 0.014, 2.0));
+        fragColor = vec4(mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0)), 1.0);
+      }
+    `;
+    const propProg = createProgram(propVS, propFS);
+
+    function createStaticPropVAO(verts) {
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      const vbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+      const stride = 9 * 4;
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 3 * 4);
+      gl.enableVertexAttribArray(2);
+      gl.vertexAttribPointer(2, 3, gl.FLOAT, false, stride, 6 * 4);
+      gl.bindVertexArray(null);
+      return { vao, count: verts.length / 9 };
+    }
+
+    function pushBox(out, x0, y0, z0, x1, y1, z1, r, g, b) {
+      const faces = [
+        { n: [0, 1, 0], pts: [[x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x0,y1,z0],[x1,y1,z1],[x1,y1,z0]] },
+        { n: [0,-1, 0], pts: [[x0,y0,z0],[x1,y0,z1],[x0,y0,z1],[x0,y0,z0],[x1,y0,z0],[x1,y0,z1]] },
+        { n: [0, 0, 1], pts: [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y0,z1],[x1,y1,z1],[x0,y1,z1]] },
+        { n: [0, 0,-1], pts: [[x0,y0,z0],[x1,y1,z0],[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]] },
+        { n: [1, 0, 0], pts: [[x1,y0,z0],[x1,y1,z1],[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]] },
+        { n: [-1,0, 0], pts: [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y0,z0],[x0,y1,z1],[x0,y1,z0]] }
+      ];
+      for (const f of faces) {
+        for (const p of f.pts) {
+          out.push(p[0], p[1], p[2], f.n[0], f.n[1], f.n[2], r, g, b);
+        }
+      }
+    }
+
+    // Build Procedural Lemonade Stand
+    const standVerts = [];
+    pushBox(standVerts, -1.52, 0.002, -0.82, 1.52, 0.012, 0.82, 0.36, 0.38, 0.40);
+    pushBox(standVerts, -1.35, 0.0, -0.65, 1.35, 0.96, 0.65, 0.76, 0.52, 0.28);
+    pushBox(standVerts, -1.44, 0.94, -0.74, 1.44, 1.04, 0.74, 0.58, 0.36, 0.18);
+    pushBox(standVerts, -0.95, 0.22, 0.65, 0.95, 0.82, 0.69, 0.16, 0.22, 0.20);
+    pushBox(standVerts, -1.32, 1.02, -0.62, -1.20, 2.35, -0.50, 0.62, 0.40, 0.20);
+    pushBox(standVerts, 1.20, 1.02, -0.62, 1.32, 2.35, -0.50, 0.62, 0.40, 0.20);
+    pushBox(standVerts, -1.32, 1.02, 0.50, -1.20, 2.22, 0.62, 0.62, 0.40, 0.20);
+    pushBox(standVerts, 1.20, 1.02, 0.50, 1.32, 2.22, 0.62, 0.62, 0.40, 0.20);
+    for (let s = 0; s < 6; s++) {
+      const x0 = -1.50 + s * 0.50;
+      const x1 = x0 + 0.50;
+      const isYellow = s % 2 === 0;
+      pushBox(
+        standVerts,
+        x0, 2.22, -0.82,
+        x1, 2.38, 0.84,
+        isYellow ? 0.98 : 0.97,
+        isYellow ? 0.80 : 0.96,
+        isYellow ? 0.18 : 0.90
+      );
+    }
+    pushBox(standVerts, 0.82, 1.04, 0.10, 1.04, 1.34, 0.32, 0.96, 0.95, 0.92);
+    pushBox(standVerts, -1.12, 1.04, -0.10, -0.64, 1.20, 0.34, 0.68, 0.46, 0.24);
+    pushBox(standVerts, -1.04, 1.18, -0.02, -0.72, 1.30, 0.26, 0.96, 0.84, 0.14);
+    const standMesh = createStaticPropVAO(standVerts);
+
+    // Location-Specific 3D Props
+    function buildLocationPropsMesh(locId) {
+      const v = [];
+      if (locId === 'park_corner') {
+        for (const bx of [-6.2, 6.2]) {
+          pushBox(v, bx - 1.18, 0.002, -1.48, bx + 1.18, 0.012, -0.80, 0.16, 0.34, 0.16);
+          pushBox(v, bx - 1.1, 0.38, -1.4, bx + 1.1, 0.46, -0.85, 0.64, 0.42, 0.22);
+          pushBox(v, bx - 1.1, 0.46, -1.42, bx + 1.1, 0.92, -1.32, 0.64, 0.42, 0.22);
+          pushBox(v, bx - 0.95, 0.0, -1.35, bx - 0.82, 0.42, -0.92, 0.22, 0.25, 0.28);
+          pushBox(v, bx + 0.82, 0.0, -1.35, bx + 0.95, 0.42, -0.92, 0.22, 0.25, 0.28);
+        }
+      } else if (locId === 'lake_trail') {
+        pushBox(v, -1.3, 0.16, -6.2, 1.3, 0.28, -2.6, 0.58, 0.38, 0.20);
+        for (const px of [-1.1, 1.1]) {
+          for (const pz of [-6.0, -4.4, -2.8]) {
+            pushBox(v, px - 0.10, 0.0, pz - 0.10, px + 0.10, 0.72, pz + 0.10, 0.46, 0.30, 0.16);
+          }
+        }
+        for (const [dx, dz] of [[-3.4, -9.2], [3.8, -10.4], [-1.8, -11.5]]) {
+          pushBox(v, dx - 0.22, 0.02, dz - 0.16, dx + 0.22, 0.22, dz + 0.16, 0.96, 0.96, 0.92);
+          pushBox(v, dx + 0.12, 0.20, dz - 0.10, dx + 0.28, 0.34, dz + 0.10, 0.20, 0.56, 0.34);
+          pushBox(v, dx + 0.26, 0.22, dz - 0.06, dx + 0.38, 0.27, dz + 0.06, 0.96, 0.68, 0.14);
+        }
+      } else if (locId === 'downtown') {
+        const towers = [
+          [-11.5, -11.0, 4.2, 16.5, 4.2, [0.34, 0.44, 0.56]],
+          [-4.8, -12.5, 3.8, 21.0, 3.8, [0.26, 0.36, 0.48]],
+          [4.6, -12.0, 4.0, 18.5, 4.0, [0.42, 0.48, 0.55]],
+          [11.8, -10.5, 4.4, 15.0, 4.2, [0.30, 0.40, 0.52]]
+        ];
+        for (const [tx, tz, hw, h, hd, col] of towers) {
+          pushBox(v, tx - hw, 0.0, tz - hd, tx + hw, h, tz + hd, col[0], col[1], col[2]);
+          for (let wy = 2.2; wy < h - 1.5; wy += 2.6) {
+            pushBox(v, tx - hw - 0.04, wy, tz - hd * 0.72, tx + hw + 0.04, wy + 1.1, tz + hd * 0.72, 0.68, 0.84, 0.96);
+          }
+        }
+        for (const lx of [-6.0, 6.0]) {
+          pushBox(v, lx - 0.85, 0.0, -1.8, lx + 0.85, 0.52, -0.5, 0.62, 0.64, 0.68);
+          pushBox(v, lx - 0.72, 0.52, -1.68, lx + 0.72, 0.88, -0.62, 0.26, 0.58, 0.30);
+          pushBox(v, lx - 0.08, 0.0, 5.1, lx + 0.08, 3.8, 5.26, 0.18, 0.22, 0.26);
+          pushBox(v, lx - 0.24, 3.7, 4.85, lx + 0.24, 3.92, 5.32, 0.98, 0.90, 0.55);
+        }
+      } else if (locId === 'beach') {
+        for (let rx = -16; rx <= 16; rx += 2.0) {
+          pushBox(v, rx - 0.07, 0.0, 5.25, rx + 0.07, 0.92, 5.39, 0.56, 0.38, 0.20);
+        }
+        pushBox(v, -16.5, 0.82, 5.24, 16.5, 0.94, 5.40, 0.64, 0.44, 0.24);
+        pushBox(v, -9.2, 0.0, -4.6, -6.8, 2.2, -2.4, 0.58, 0.38, 0.20);
+        pushBox(v, -9.4, 2.2, -4.8, -6.6, 4.1, -2.2, 0.94, 0.96, 0.98);
+        pushBox(v, -9.6, 4.1, -5.0, -6.4, 4.5, -2.0, 0.88, 0.24, 0.22);
+        const umbrellas = [
+          [6.5, -3.5, [0.94, 0.28, 0.32]],
+          [10.2, -5.2, [0.22, 0.64, 0.92]],
+          [-4.5, -6.0, [0.96, 0.72, 0.18]]
+        ];
+        for (const [ux, uz, ucol] of umbrellas) {
+          pushBox(v, ux - 0.05, 0.0, uz - 0.05, ux + 0.05, 2.1, uz + 0.05, 0.88, 0.86, 0.82);
+          pushBox(v, ux - 1.05, 1.95, uz - 1.05, ux + 1.05, 2.18, uz + 1.05, ucol[0], ucol[1], ucol[2]);
+          pushBox(v, ux - 0.75, 0.01, uz + 0.35, ux + 0.75, 0.04, uz + 1.55, 0.96, 0.94, 0.88);
+        }
+      }
+      return createStaticPropVAO(v);
+    }
+
+    let locationPropsMesh = buildLocationPropsMesh('park_corner');
+
+    // Upgrade 3D Meshes
+    const pitcherGlassVerts = [];
+    pushBox(pitcherGlassVerts, -0.22, 1.04, -0.18, 0.22, 1.56, 0.18, 0.86, 0.95, 0.98);
+    const pitcherGlassMesh = createStaticPropVAO(pitcherGlassVerts);
+
+    const pitcherLiquidVerts = [];
+    pushBox(pitcherLiquidVerts, -0.18, 0.0, -0.14, 0.18, 0.46, 0.14, 0.98, 0.88, 0.18);
+    const pitcherLiquidMesh = createStaticPropVAO(pitcherLiquidVerts);
+
+    const coolerVerts = [];
+    pushBox(coolerVerts, 1.55, 0.002, -0.52, 2.40, 0.012, 0.42, 0.38, 0.40, 0.42);
+    pushBox(coolerVerts, 1.60, 0.0, -0.45, 2.35, 0.56, 0.35, 0.14, 0.56, 0.88);
+    pushBox(coolerVerts, 1.58, 0.56, -0.47, 2.37, 0.66, 0.37, 0.95, 0.97, 0.99);
+    const coolerMesh = createStaticPropVAO(coolerVerts);
+
+    const juicerVerts = [];
+    pushBox(juicerVerts, 0.34, 1.04, -0.22, 0.64, 1.32, 0.08, 0.85, 0.88, 0.92);
+    pushBox(juicerVerts, 0.40, 1.32, -0.16, 0.58, 1.44, 0.02, 0.98, 0.78, 0.14);
+    const juicerMesh = createStaticPropVAO(juicerVerts);
+
+    const signVerts = [];
+    pushBox(signVerts, -2.55, 0.002, 0.95, -1.75, 0.012, 1.55, 0.38, 0.40, 0.42);
+    pushBox(signVerts, -2.45, 0.0, 1.05, -1.85, 0.95, 1.45, 0.96, 0.76, 0.16);
+    pushBox(signVerts, -2.38, 0.25, 1.03, -1.92, 0.82, 1.47, 0.16, 0.20, 0.24);
+    const signMesh = createStaticPropVAO(signVerts);
+
+    const vipCrownVerts = [];
+    pushBox(vipCrownVerts, -1.52, 2.38, -0.84, 1.52, 2.48, 0.86, 0.98, 0.76, 0.16);
+    const vipCrownMesh = createStaticPropVAO(vipCrownVerts);
+
+    // --- 4) Swaying Low-Poly Trees & Planar Shadows ---
+    const MAX_TREES = 18;
+    const treeInstanceData = new Float32Array(MAX_TREES * 8);
+
+    function createRng(seed) {
+      let s = seed >>> 0;
+      return () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    function buildLowPolyTreeVerts() {
+      const v = [];
+      pushBox(v, -0.22, 0.0, -0.22, 0.22, 1.9, 0.22, 0.45, 0.30, 0.18);
+      const tiers = [
+        { y0: 1.5, y1: 2.9, r0: 1.55, r1: 0.95, c: [0.24, 0.56, 0.26] },
+        { y0: 2.5, y1: 3.9, r0: 1.25, r1: 0.62, c: [0.30, 0.64, 0.30] },
+        { y0: 3.5, y1: 4.7, r0: 0.85, r1: 0.12, c: [0.36, 0.72, 0.34] }
+      ];
+      for (const t of tiers) {
+        const sides = 7;
+        for (let i = 0; i < sides; i++) {
+          const a0 = (i / sides) * Math.PI * 2;
+          const a1 = ((i + 1) / sides) * Math.PI * 2;
+          const p00 = [Math.cos(a0)*t.r0, t.y0, Math.sin(a0)*t.r0];
+          const p10 = [Math.cos(a1)*t.r0, t.y0, Math.sin(a1)*t.r0];
+          const p01 = [Math.cos(a0)*t.r1, t.y1, Math.sin(a0)*t.r1];
+          const p11 = [Math.cos(a1)*t.r1, t.y1, Math.sin(a1)*t.r1];
+          const nx = Math.cos((a0 + a1) * 0.5);
+          const nz = Math.sin((a0 + a1) * 0.5);
+          const pts = [p00, p10, p11, p00, p11, p01];
+          for (const p of pts) {
+            v.push(p[0], p[1], p[2], nx, 0.42, nz, t.c[0], t.c[1], t.c[2]);
+          }
+        }
+      }
+      return new Float32Array(v);
+    }
+
+    const treeVerts = buildLowPolyTreeVerts();
+    const treeVertexCount = treeVerts.length / 9;
+
+    const treeVS = `#version 300 es
+      layout(location = 0) in vec3 aPos;
+      layout(location = 1) in vec3 aNormal;
+      layout(location = 2) in vec3 aColor;
+      layout(location = 3) in vec4 aInstPosScale;
+      layout(location = 4) in vec4 aInstRotTint;
+      uniform mat4 uVP;
+      uniform float uTime;
+      uniform float uWindMult;
+      out vec3 vNormal;
+      out vec3 vColor;
+      out vec3 vWorldPos;
+      void main() {
+        float c = cos(aInstRotTint.x), s = sin(aInstRotTint.x);
+        vec3 scaled = aPos * aInstPosScale.w;
+        float sway = sin(uTime * 1.9 * uWindMult + aInstPosScale.x * 0.7 + aInstPosScale.z * 0.5) * 0.06 * uWindMult * max(0.0, aPos.y - 1.2);
+        scaled.x += sway;
+        vec3 rot = vec3(scaled.x * c - scaled.z * s, scaled.y, scaled.x * s + scaled.z * c);
+        vec3 world = rot + aInstPosScale.xyz;
+        vWorldPos = world;
+        vNormal = vec3(aNormal.x * c - aNormal.z * s, aNormal.y, aNormal.x * s + aNormal.z * c);
+        vColor = aColor * aInstRotTint.yzw;
+        gl_Position = uVP * vec4(world, 1.0);
+      }
+    `;
+    const treeProg = createProgram(treeVS, propFS);
+
+    const shadowVS = `#version 300 es
+      layout(location = 0) in vec3 aPos;
+      layout(location = 3) in vec4 aInstPosScale;
+      layout(location = 4) in vec4 aInstRotTint;
+      uniform mat4 uVP;
+      uniform vec3 uSunDir;
+      void main() {
+        float c = cos(aInstRotTint.x), s = sin(aInstRotTint.x);
+        vec3 scaled = aPos * aInstPosScale.w;
+        vec3 rot = vec3(scaled.x * c - scaled.z * s, scaled.y, scaled.x * s + scaled.z * c);
+        vec3 world = rot + aInstPosScale.xyz;
+        vec3 sun = normalize(uSunDir);
+        float t = world.y / max(0.22, sun.y);
+        vec3 proj = vec3(world.x - sun.x * t, 0.015, world.z - sun.z * t);
+        gl_Position = uVP * vec4(proj, 1.0);
+      }
+    `;
+    const shadowFS = `#version 300 es
+      precision highp float;
+      uniform float uShadowAlpha;
+      out vec4 fragColor;
+      void main() {
+        fragColor = vec4(0.06, 0.10, 0.08, uShadowAlpha);
+      }
+    `;
+    const shadowProg = createProgram(shadowVS, shadowFS);
+
+    const treeVAO = gl.createVertexArray();
+    gl.bindVertexArray(treeVAO);
+    const treeVBO = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, treeVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, treeVerts, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 36, 0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 36, 12);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 36, 24);
+
+    const treeInstVBO = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, treeInstVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, treeInstanceData, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(3);
+    gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 32, 0);
+    gl.vertexAttribDivisor(3, 1);
+    gl.enableVertexAttribArray(4);
+    gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 32, 16);
+    gl.vertexAttribDivisor(4, 1);
+    gl.bindVertexArray(null);
+
+    let parkSeed = 202607;
+    let activeTreeCount = MAX_TREES;
+
+    function rebuildSceneryForLocation(locId) {
+      locationPropsMesh = buildLocationPropsMesh(locId);
+      populateParkTrees(parkSeed, locId);
+    }
+
+    function populateParkTrees(seed, locId = state.currentLocation) {
+      const rng = createRng(seed);
+      const tints = [
+        [0.92, 1.05, 0.88],
+        [1.04, 0.98, 0.82],
+        [0.82, 0.98, 0.94],
+        [1.14, 0.88, 0.72]
+      ];
+      const targetTrees = locId === 'downtown' ? 4 : locId === 'beach' ? 5 : MAX_TREES;
+      let count = 0;
+      for (let attempt = 0; attempt < 280 && count < targetTrees; attempt++) {
+        const x = (rng() - 0.5) * 44;
+        const z = -22 + rng() * 38;
+        if (z > -2.5 && z < 15.5) continue;
+        if (Math.abs(x) < 4.2 && z < 3.0) continue;
+        if (locId === 'lake_trail' && Math.hypot(x * 0.55, z + 10.5) < 7.8) continue;
+        if (locId === 'downtown' && z < -5.5 && Math.abs(x) < 16.5) continue;
+        if (locId === 'beach' && z > -7.5) continue;
+
+        let ok = true;
+        for (let i = 0; i < count; i++) {
+          const dx = x - treeInstanceData[i * 8];
+          const dz = z - treeInstanceData[i * 8 + 2];
+          if (dx * dx + dz * dz < 18.0) { ok = false; break; }
+        }
+        if (!ok) continue;
+        const tint = tints[Math.floor(rng() * tints.length)];
+        const o = count * 8;
+        treeInstanceData[o] = x;
+        treeInstanceData[o + 1] = 0;
+        treeInstanceData[o + 2] = z;
+        treeInstanceData[o + 3] = 0.88 + rng() * 0.55;
+        treeInstanceData[o + 4] = rng() * Math.PI * 2;
+        treeInstanceData[o + 5] = tint[0];
+        treeInstanceData[o + 6] = tint[1];
+        treeInstanceData[o + 7] = tint[2];
+        count++;
+      }
+      activeTreeCount = count;
+      gl.bindBuffer(gl.ARRAY_BUFFER, treeInstVBO);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, treeInstanceData);
+    }
+
+    // --- 5) Instanced 3D Park Pedestrians ---
+    const MAX_CUSTOMERS = 24;
+    const customerInstData = new Float32Array(MAX_CUSTOMERS * 8);
+    const customers = [];
+
+    function buildPersonVerts() {
+      const v = [];
+      pushBox(v, -0.22, 0.0, -0.14, -0.04, 0.68, 0.14, 0.22, 0.28, 0.42);
+      pushBox(v, 0.04, 0.0, -0.14, 0.22, 0.68, 0.14, 0.22, 0.28, 0.42);
+      pushBox(v, -0.26, 0.68, -0.18, 0.26, 1.38, 0.18, 0.95, 0.95, 0.95);
+      pushBox(v, -0.20, 1.38, -0.18, 0.20, 1.76, 0.18, 0.94, 0.76, 0.62);
+      pushBox(v, -0.21, 1.66, -0.19, 0.21, 1.80, 0.19, 0.24, 0.18, 0.14);
+      return new Float32Array(v);
+    }
+
+    const personVerts = buildPersonVerts();
+    const personVertexCount = personVerts.length / 9;
+
+    const personVAO = gl.createVertexArray();
+    gl.bindVertexArray(personVAO);
+    const personVBO = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, personVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, personVerts, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 36, 0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 36, 12);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 36, 24);
+
+    const personInstVBO = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, personInstVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, customerInstData, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(3);
+    gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 32, 0);
+    gl.vertexAttribDivisor(3, 1);
+    gl.enableVertexAttribArray(4);
+    gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 32, 16);
+    gl.vertexAttribDivisor(4, 1);
+    gl.bindVertexArray(null);
+
+    const SHIRT_COLORS = [
+      [0.95, 0.34, 0.36],
+      [0.24, 0.64, 0.96],
+      [0.98, 0.78, 0.20],
+      [0.64, 0.42, 0.94],
+      [0.22, 0.80, 0.62],
+      [0.96, 0.54, 0.22]
+    ];
+
+    function spawn3DCustomer() {
+      if (customers.length >= MAX_CUSTOMERS) return;
+      const fromLeft = Math.random() < 0.5;
+      const shirt = SHIRT_COLORS[Math.floor(Math.random() * SHIRT_COLORS.length)];
+      customers.push({
+        x: fromLeft ? -16.5 : 16.5,
+        z: 2.2 + Math.random() * 2.4,
+        dir: fromLeft ? 1 : -1,
+        speed: 2.2 + Math.random() * 0.9,
+        scale: 0.92 + Math.random() * 0.16,
+        phase: Math.random() * Math.PI * 2,
+        shirt,
+        state: 'walking',
+        pauseTimer: 0
+      });
+    }
+
+    // --- 6) Instanced 3D Rain Streaks ---
+    const MAX_RAIN = 320;
+    const rainData = new Float32Array(MAX_RAIN * 4);
+    for (let i = 0; i < MAX_RAIN; i++) {
+      rainData[i * 4] = (Math.random() - 0.5) * 34;
+      rainData[i * 4 + 1] = Math.random() * 16;
+      rainData[i * 4 + 2] = (Math.random() - 0.5) * 34;
+      rainData[i * 4 + 3] = 0.7 + Math.random() * 0.6;
+    }
+
+    const rainVS = `#version 300 es
+      layout(location = 0) in vec4 aDrop;
+      uniform mat4 uVP;
+      uniform float uTime;
+      void main() {
+        float y = mod(aDrop.y - uTime * 15.0 * aDrop.w, 16.0);
+        float isBottom = float(gl_VertexID & 1);
+        vec3 pos = vec3(aDrop.x - isBottom * 0.08, y - isBottom * 0.55, aDrop.z);
+        gl_Position = uVP * vec4(pos, 1.0);
+      }
+    `;
+    const rainFS = `#version 300 es
+      precision highp float;
+      out vec4 fragColor;
+      void main() {
+        fragColor = vec4(0.80, 0.88, 0.98, 0.55);
+      }
+    `;
+    const rainProg = createProgram(rainVS, rainFS);
+    const rainVAO = gl.createVertexArray();
+    gl.bindVertexArray(rainVAO);
+    const rainVBO = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, rainVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, rainData, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+    gl.vertexAttribDivisor(0, 1);
+    gl.bindVertexArray(null);
+
+    // =========================================================================
+    // 8. ORBIT CAMERA CONTROLLER & ZERO-ALLOCATION MATRIX MATH
+    // =========================================================================
+    const cam = {
+      yaw: 0.42,
+      pitch: 0.36,
+      dist: 12.2,
+      target: [0.0, 1.15, 1.0],
+      dragging: false,
+      lastX: 0,
+      lastY: 0
+    };
+
+    function applyResponsiveCameraFraming() {
+      const isPortraitMobile = window.innerWidth < 640 && window.innerHeight > window.innerWidth;
+      if (isPortraitMobile) {
+        cam.yaw = 0.34;
+        cam.pitch = 0.34;
+        cam.dist = 13.6;
+        cam.target[0] = 0.0;
+        cam.target[1] = 0.55;
+        cam.target[2] = 0.8;
+      } else {
+        cam.yaw = 0.42;
+        cam.pitch = 0.36;
+        cam.dist = 12.2;
+        cam.target[0] = 0.0;
+        cam.target[1] = 1.15;
+        cam.target[2] = 1.0;
+      }
+    }
+
+    function resetCamera() {
+      applyResponsiveCameraFraming();
+      SoundFX.pop();
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      cam.dragging = true;
+      cam.lastX = e.clientX;
+      cam.lastY = e.clientY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!cam.dragging) return;
+      const dx = e.clientX - cam.lastX;
+      const dy = e.clientY - cam.lastY;
+      cam.lastX = e.clientX;
+      cam.lastY = e.clientY;
+      cam.yaw -= dx * 0.0065;
+      cam.pitch = Math.max(0.14, Math.min(1.18, cam.pitch + dy * 0.0055));
+    });
+    window.addEventListener('pointerup', () => { cam.dragging = false; });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      cam.dist = Math.max(6.2, Math.min(22.0, cam.dist + e.deltaY * 0.008));
+    }, { passive: false });
+
+    const projMat = new Float32Array(16);
+    const viewMat = new Float32Array(16);
+    const vpMat = new Float32Array(16);
+    const invVpMat = new Float32Array(16);
+    const eyeVec = new Float32Array(3);
+    const sunVec = new Float32Array(3);
+    const fogVec = new Float32Array(3);
+
+    function mat4Perspective(out, fovy, aspect, near, far) {
+      const f = 1.0 / Math.tan(fovy * 0.5);
+      out.fill(0);
+      out[0] = f / aspect;
+      out[5] = f;
+      out[10] = (far + near) / (near - far);
+      out[11] = -1;
+      out[14] = (2 * far * near) / (near - far);
+    }
+
+    function mat4LookAt(out, eye, target) {
+      let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+      let len = Math.hypot(zx, zy, zz) || 1;
+      zx /= len; zy /= len; zz /= len;
+      let xx = zz, xy = 0, xz = -zx;
+      len = Math.hypot(xx, xy, xz) || 1;
+      xx /= len; xz /= len;
+      const yx = zy * xz - zz * xy;
+      const yy = zz * xx - zx * xz;
+      const yz = zx * xy - zy * xx;
+      out[0] = xx; out[1] = yx; out[2] = zx; out[3] = 0;
+      out[4] = xy; out[5] = yy; out[6] = zy; out[7] = 0;
+      out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
+      out[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
+      out[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
+      out[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]);
+      out[15] = 1;
+    }
+
+    function mat4Multiply(out, a, b) {
+      for (let c = 0; c < 4; c++) {
+        const b0 = b[c * 4], b1 = b[c * 4 + 1], b2 = b[c * 4 + 2], b3 = b[c * 4 + 3];
+        out[c * 4]     = a[0]*b0 + a[4]*b1 + a[8]*b2  + a[12]*b3;
+        out[c * 4 + 1] = a[1]*b0 + a[5]*b1 + a[9]*b2  + a[13]*b3;
+        out[c * 4 + 2] = a[2]*b0 + a[6]*b1 + a[10]*b2 + a[14]*b3;
+        out[c * 4 + 3] = a[3]*b0 + a[7]*b1 + a[11]*b2 + a[15]*b3;
+      }
+    }
+
+    function mat4Invert(out, m) {
+      const a00 = m[0], a01 = m[1], a02 = m[2], a03 = m[3];
+      const a10 = m[4], a11 = m[5], a12 = m[6], a13 = m[7];
+      const a20 = m[8], a21 = m[9], a22 = m[10], a23 = m[11];
+      const a30 = m[12], a31 = m[13], a32 = m[14], a33 = m[15];
+      const b00 = a00 * a11 - a01 * a10, b01 = a00 * a12 - a02 * a10;
+      const b02 = a00 * a13 - a03 * a10, b03 = a01 * a12 - a02 * a11;
+      const b04 = a01 * a13 - a03 * a11, b05 = a02 * a13 - a03 * a12;
+      const b06 = a20 * a31 - a21 * a30, b07 = a20 * a32 - a22 * a30;
+      const b08 = a20 * a33 - a23 * a30, b09 = a21 * a32 - a22 * a31;
+      const b10 = a21 * a33 - a23 * a31, b11 = a22 * a33 - a23 * a32;
+      let det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+      if (!det) return;
+      det = 1.0 / det;
+      out[0]  = (a11 * b11 - a12 * b10 + a13 * b09) * det;
+      out[1]  = (a02 * b10 - a01 * b11 - a03 * b09) * det;
+      out[2]  = (a31 * b05 - a32 * b04 + a33 * b03) * det;
+      out[3]  = (a22 * b04 - a21 * b05 - a23 * b03) * det;
+      out[4]  = (a12 * b08 - a10 * b11 - a13 * b07) * det;
+      out[5]  = (a00 * b11 - a02 * b08 + a03 * b07) * det;
+      out[6]  = (a32 * b02 - a30 * b05 - a33 * b01) * det;
+      out[7]  = (a20 * b05 - a22 * b02 + a23 * b01) * det;
+      out[8]  = (a10 * b10 - a11 * b08 + a13 * b06) * det;
+      out[9]  = (a01 * b08 - a00 * b10 - a03 * b06) * det;
+      out[10] = (a30 * b04 - a31 * b02 + a33 * b00) * det;
+      out[11] = (a21 * b02 - a20 * b04 - a23 * b00) * det;
+      out[12] = (a11 * b07 - a10 * b09 - a12 * b06) * det;
+      out[13] = (a00 * b09 - a01 * b07 + a02 * b06) * det;
+      out[14] = (a31 * b01 - a30 * b03 - a32 * b00) * det;
+      out[15] = (a20 * b03 - a21 * b01 + a22 * b00) * det;
+    }
+
+    // =========================================================================
+    // 9. MAIN ANIMATION & SIMULATION FRAME LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+    let simMinuteAccum = 0;
+
+    function updateSimulation(dt) {
+      const w = getWeatherObj();
+      const loc = getLocationObj();
+
+      if (sim.running) {
+        simMinuteAccum += dt * 16.5 * sim.speed;
+        while (simMinuteAccum >= 1.0 && sim.running) {
+          simMinuteAccum -= 1.0;
+          sim.minute += 1;
+
+          const hrs = Math.floor(sim.minute / 60);
+          const mins = String(sim.minute % 60).padStart(2, '0');
+          const ampm = hrs >= 12 ? 'PM' : 'AM';
+          const dispHr = hrs > 12 ? hrs - 12 : hrs;
+          document.getElementById('clock-display').textContent = `${dispHr}:${mins}${ampm}`;
+
+          const signBonus = state.upgrades.includes('sign') ? 1.22 : 1.0;
+          const rushBonus = (hrs >= 12 && hrs <= 15) ? 1.28 : 1.0;
+          const rate = 0.045 * loc.trafficMult * w.traffic * (0.55 + state.rep / 110) * signBonus * rushBonus;
+          sim.spawnAccum += rate;
+          if (sim.spawnAccum >= 1.0) {
+            sim.spawnAccum -= 1.0;
+            spawn3DCustomer();
+          }
+
+          if (sim.minute >= 18 * 60) {
+            finishDay();
+            break;
+          }
+        }
+      } else if (customers.length < 3 && Math.random() < dt * 0.5) {
+        spawn3DCustomer();
+      }
+
+      const speedMult = sim.running ? sim.speed : 1.0;
+      for (let i = customers.length - 1; i >= 0; i--) {
+        const c = customers[i];
+        c.phase += dt * 8.5 * speedMult;
+
+        if (c.state === 'walking') {
+          c.x += c.dir * c.speed * dt * speedMult;
+          if (sim.running && Math.abs(c.x) < 0.85) {
+            c.state = 'stopping';
+            c.pauseTimer = state.upgrades.includes('juicer') ? 0.35 : 0.65;
+            evaluateCustomerAtStand();
+          }
+        } else if (c.state === 'stopping') {
+          c.pauseTimer -= dt * speedMult;
+          if (c.pauseTimer <= 0) {
+            c.state = 'leaving';
+          }
+        } else {
+          c.x += c.dir * c.speed * dt * speedMult;
+        }
+
+        if (Math.abs(c.x) > 18.5) {
+          customers.splice(i, 1);
+        }
+      }
+    }
+
+    function renderFrame(nowMs) {
+      const now = nowMs * 0.001;
+      const dt = Math.min(0.05, (nowMs - lastTime) * 0.001);
+      lastTime = nowMs;
+
+      updateSimulation(dt);
+
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const wPx = Math.floor(canvas.clientWidth * dpr);
+      const hPx = Math.floor(canvas.clientHeight * dpr);
+      if (canvas.width !== wPx || canvas.height !== hPx) {
+        canvas.width = wPx;
+        canvas.height = hPx;
+      }
+      gl.viewport(0, 0, wPx, hPx);
+
+      const w = getWeatherObj();
+      const cloud = w.cloud;
+      const rain = w.rain;
+
+      const dayFrac = sim.running ? (sim.minute - 480) / 600 : 0.35;
+      const sunAz = -0.65 + dayFrac * 1.3;
+      const sunEl = w.sunElev * (0.78 + 0.25 * Math.sin(dayFrac * Math.PI));
+      sunVec[0] = Math.cos(sunEl) * Math.sin(sunAz);
+      sunVec[1] = Math.sin(sunEl);
+      sunVec[2] = -Math.cos(sunEl) * Math.cos(sunAz);
+
+      eyeVec[0] = cam.target[0] + cam.dist * Math.cos(cam.pitch) * Math.sin(cam.yaw);
+      eyeVec[1] = cam.target[1] + cam.dist * Math.sin(cam.pitch);
+      eyeVec[2] = cam.target[2] + cam.dist * Math.cos(cam.pitch) * Math.cos(cam.yaw);
+
+      mat4Perspective(projMat, 0.78, wPx / Math.max(1, hPx), 0.15, 160.0);
+      mat4LookAt(viewMat, eyeVec, cam.target);
+      mat4Multiply(vpMat, projMat, viewMat);
+      mat4Invert(invVpMat, vpMat);
+
+      fogVec[0] = w.skyHorizon[0];
+      fogVec[1] = w.skyHorizon[1];
+      fogVec[2] = w.skyHorizon[2];
+
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+
+      // 1) Sky Dome
+      gl.useProgram(skyProg);
+      gl.uniformMatrix4fv(gl.getUniformLocation(skyProg, 'uInvVP'), false, invVpMat);
+      gl.uniform3fv(gl.getUniformLocation(skyProg, 'uCamPos'), eyeVec);
+      gl.uniform3fv(gl.getUniformLocation(skyProg, 'uSunDir'), sunVec);
+      gl.uniform3fv(gl.getUniformLocation(skyProg, 'uSkyTop'), w.skyTop);
+      gl.uniform3fv(gl.getUniformLocation(skyProg, 'uSkyHorizon'), w.skyHorizon);
+      gl.uniform1f(gl.getUniformLocation(skyProg, 'uCloud'), cloud);
+      gl.uniform1f(gl.getUniformLocation(skyProg, 'uTime'), now);
+      gl.bindVertexArray(skyVAO);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      // 2) Multi-Location Ground, Sidewalk, Pond, Plaza & Beach Surf
+      const loc = getLocationObj();
+      gl.useProgram(groundProg);
+      gl.uniformMatrix4fv(gl.getUniformLocation(groundProg, 'uVP'), false, vpMat);
+      gl.uniform3fv(gl.getUniformLocation(groundProg, 'uCamPos'), eyeVec);
+      gl.uniform3fv(gl.getUniformLocation(groundProg, 'uSunDir'), sunVec);
+      gl.uniform3fv(gl.getUniformLocation(groundProg, 'uFogColor'), fogVec);
+      gl.uniform3fv(gl.getUniformLocation(groundProg, 'uGrassTint'), loc.groundTint);
+      gl.uniform1f(gl.getUniformLocation(groundProg, 'uRain'), rain);
+      gl.uniform1i(gl.getUniformLocation(groundProg, 'uSceneType'), loc.sceneIndex);
+      gl.uniform1f(gl.getUniformLocation(groundProg, 'uTime'), now);
+      gl.bindVertexArray(groundVAO);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+      // 3) Planar Tree Shadows
+      if (activeTreeCount > 0) {
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        gl.useProgram(shadowProg);
+        gl.uniformMatrix4fv(gl.getUniformLocation(shadowProg, 'uVP'), false, vpMat);
+        gl.uniform3fv(gl.getUniformLocation(shadowProg, 'uSunDir'), sunVec);
+        gl.uniform1f(gl.getUniformLocation(shadowProg, 'uShadowAlpha'), 0.24 * (1.0 - cloud * 0.72));
+        gl.bindVertexArray(treeVAO);
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, treeVertexCount, activeTreeCount);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+
+        // 4) Swaying Low-Poly Trees
+        gl.useProgram(treeProg);
+        gl.uniformMatrix4fv(gl.getUniformLocation(treeProg, 'uVP'), false, vpMat);
+        gl.uniform3fv(gl.getUniformLocation(treeProg, 'uCamPos'), eyeVec);
+        gl.uniform3fv(gl.getUniformLocation(treeProg, 'uSunDir'), sunVec);
+        gl.uniform3fv(gl.getUniformLocation(treeProg, 'uFogColor'), fogVec);
+        gl.uniform1f(gl.getUniformLocation(treeProg, 'uRain'), rain);
+        gl.uniform1f(gl.getUniformLocation(treeProg, 'uTime'), now);
+        gl.uniform1f(gl.getUniformLocation(treeProg, 'uWindMult'), rain > 0.5 ? 1.85 : 1.0);
+        gl.bindVertexArray(treeVAO);
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, treeVertexCount, activeTreeCount);
+      }
+
+      // 5) Lemonade Stand, Location Scenery Props & Unlocked 3D Upgrades
+      gl.useProgram(propProg);
+      gl.uniformMatrix4fv(gl.getUniformLocation(propProg, 'uVP'), false, vpMat);
+      gl.uniform3fv(gl.getUniformLocation(propProg, 'uCamPos'), eyeVec);
+      gl.uniform3fv(gl.getUniformLocation(propProg, 'uSunDir'), sunVec);
+      gl.uniform3fv(gl.getUniformLocation(propProg, 'uFogColor'), fogVec);
+      gl.uniform1f(gl.getUniformLocation(propProg, 'uRain'), rain);
+
+      gl.bindVertexArray(standMesh.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, standMesh.count);
+
+      if (locationPropsMesh.count > 0) {
+        gl.bindVertexArray(locationPropsMesh.vao);
+        gl.drawArrays(gl.TRIANGLES, 0, locationPropsMesh.count);
+      }
+
+      if (state.upgrades.includes('cooler')) {
+        gl.bindVertexArray(coolerMesh.vao);
+        gl.drawArrays(gl.TRIANGLES, 0, coolerMesh.count);
+      }
+      if (state.upgrades.includes('juicer')) {
+        gl.bindVertexArray(juicerMesh.vao);
+        gl.drawArrays(gl.TRIANGLES, 0, juicerMesh.count);
+      }
+      if (state.upgrades.includes('sign')) {
+        gl.bindVertexArray(signMesh.vao);
+        gl.drawArrays(gl.TRIANGLES, 0, signMesh.count);
+      }
+      if (state.upgrades.includes('vip')) {
+        gl.bindVertexArray(vipCrownMesh.vao);
+        gl.drawArrays(gl.TRIANGLES, 0, vipCrownMesh.count);
+      }
+
+      // Pitcher Liquid Fill Level (scales Y based on remaining pitcher cups)
+      const cap = getPitcherCapacity();
+      const fillRatio = sim.running ? (sim.pitcherCups / cap) : 0.75;
+      if (fillRatio > 0.02) {
+        gl.bindVertexArray(pitcherLiquidMesh.vao);
+        gl.vertexAttrib4f(3, 0.0, 1.05, 0.0, fillRatio);
+        gl.vertexAttrib4f(4, 0.0, 1.0, 1.0, 1.0);
+        gl.drawArrays(gl.TRIANGLES, 0, pitcherLiquidMesh.count);
+        gl.vertexAttrib4f(3, 0.0, 0.0, 0.0, 1.0);
+        gl.vertexAttrib4f(4, 0.0, 1.0, 1.0, 1.0);
+      }
+
+      // Translucent Glass Pitcher Shell
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.bindVertexArray(pitcherGlassMesh.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, pitcherGlassMesh.count);
+      gl.disable(gl.BLEND);
+
+      // 6) Instanced 3D Park Pedestrians
+      if (customers.length > 0) {
+        for (let i = 0; i < customers.length; i++) {
+          const c = customers[i];
+          const bob = c.state === 'stopping' ? 0.0 : Math.abs(Math.sin(c.phase)) * 0.08;
+          const o = i * 8;
+          customerInstData[o] = c.x;
+          customerInstData[o + 1] = bob;
+          customerInstData[o + 2] = c.z;
+          customerInstData[o + 3] = c.scale;
+          customerInstData[o + 4] = c.state === 'stopping' ? Math.PI : (c.dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5);
+          customerInstData[o + 5] = c.shirt[0];
+          customerInstData[o + 6] = c.shirt[1];
+          customerInstData[o + 7] = c.shirt[2];
+        }
+        gl.bindVertexArray(personVAO);
+        gl.bindBuffer(gl.ARRAY_BUFFER, personInstVBO);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, customerInstData.subarray(0, customers.length * 8));
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, personVertexCount, customers.length);
+        gl.bindVertexArray(null);
+      }
+
+      // 7) Instanced Rain Streaks
+      if (rain > 0.1) {
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.useProgram(rainProg);
+        gl.uniformMatrix4fv(gl.getUniformLocation(rainProg, 'uVP'), false, vpMat);
+        gl.uniform1f(gl.getUniformLocation(rainProg, 'uTime'), now);
+        gl.bindVertexArray(rainVAO);
+        gl.drawArraysInstanced(gl.LINES, 0, 2, MAX_RAIN);
+        gl.disable(gl.BLEND);
+      }
+
+      requestAnimationFrame(renderFrame);
+    }
+
+    // =========================================================================
+    // 10. UI TABS, HUD RENDERERS & PROFIT CHART
+    // =========================================================================
+    function updateMarquees() {
+      document.querySelectorAll('.marquee-box').forEach(box => {
+        const inner = box.querySelector('.marquee-inner');
+        if (!inner) return;
+        box.classList.remove('is-overflowing');
+        inner.style.removeProperty('--marquee-shift');
+        inner.style.removeProperty('--marquee-dur');
+        const overflow = inner.scrollWidth - box.clientWidth;
+        if (overflow > 4) {
+          const shift = overflow + 18;
+          const dur = Math.max(4.5, Math.min(11, shift / 28));
+          inner.style.setProperty('--marquee-shift', `${shift}px`);
+          inner.style.setProperty('--marquee-dur', `${dur}s`);
+          box.classList.add('is-overflowing');
+        }
+      });
+    }
+
+    let drawerVisible = true;
+    let drawerExpanded = false;
+
+    function toggleDrawer() {
+      drawerVisible = !drawerVisible;
+      document.getElementById('management-drawer').classList.toggle('hidden', !drawerVisible);
+      document.getElementById('toggle-hud-btn').textContent = drawerVisible ? 'Hide Menu' : 'Show Menu';
+      SoundFX.pop();
+    }
+
+    function toggleDrawerHeight() {
+      drawerExpanded = !drawerExpanded;
+      const drawer = document.getElementById('management-drawer');
+      drawer.classList.toggle('drawer-expanded', drawerExpanded);
+      document.getElementById('expand-drawer-btn').textContent = drawerExpanded ? 'Compact' : 'Tall';
+      if (!document.getElementById('panel-finance').classList.contains('hidden')) {
+        setTimeout(renderProfitChart, 220);
+      }
+      SoundFX.pop();
+    }
+
+    function switchTab(tab) {
+      ['prep', 'locations', 'upgrades', 'finance'].forEach(t => {
+        const panel = document.getElementById(`panel-${t}`);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          panel.classList.remove('hidden');
+          btn.className = 'flex-1 py-2.5 border-b-2 border-amber-300 text-amber-200 cursor-pointer';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'flex-1 py-2.5 border-b-2 border-transparent text-slate-200/80 hover:text-white cursor-pointer';
+        }
+      });
+      if (tab === 'finance') renderProfitChart();
+      SoundFX.pop();
+    }
+
+    function updateLiveHUD() {
+      const cap = getPitcherCapacity();
+      document.getElementById('cash-display').textContent = `$${state.cash.toFixed(2)}`;
+      document.getElementById('rep-display').textContent = `${Math.round(state.rep)}%`;
+      document.getElementById('pitcher-display').textContent = `${sim.pitcherCups}/${cap}`;
+      document.getElementById('inv-lemons').textContent = state.inv.lemons;
+      document.getElementById('inv-sugar').textContent = state.inv.sugar;
+      document.getElementById('inv-ice').textContent = state.inv.ice;
+      document.getElementById('inv-cups').textContent = state.inv.cups;
+      document.getElementById('store-lemons').textContent = state.inv.lemons;
+      document.getElementById('store-sugar').textContent = state.inv.sugar;
+      document.getElementById('store-ice').textContent = state.inv.ice;
+      document.getElementById('store-cups').textContent = state.inv.cups;
+      document.getElementById('live-sold-badge').textContent = `${sim.daySold} sold`;
+    }
+
+    function renderLocationsTab() {
+      const container = document.getElementById('panel-locations');
+      container.innerHTML = LOCATIONS.map(loc => {
+        const unlocked = state.unlockedLocations.includes(loc.id) || debugUnlocked;
+        const isCurrent = state.currentLocation === loc.id;
+        const canAfford = state.cash >= loc.unlockCost;
+        let btn = '';
+        if (isCurrent) {
+          btn = `<button disabled class="w-full py-2 rounded-lg bg-emerald-400/25 border border-emerald-300/35 text-emerald-100 font-bold text-xs">✅ Current Corner</button>`;
+        } else if (unlocked) {
+          btn = `<button onclick="selectOrUnlockLocation('${loc.id}')" ${sim.running ? 'disabled' : ''} style="text-shadow:none" class="w-full py-2 rounded-lg bg-amber-300 hover:bg-amber-200 disabled:opacity-40 text-slate-950 font-bold text-xs cursor-pointer">${debugUnlocked && !state.unlockedLocations.includes(loc.id) ? '🛠️ Debug Preview Here' : 'Move Stand Here'}</button>`;
+        } else {
+          btn = `<button onclick="selectOrUnlockLocation('${loc.id}')" ${sim.running || !canAfford ? 'disabled' : ''} class="w-full py-2 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 text-white font-bold text-xs cursor-pointer">🔓 Unlock Permit ($${loc.unlockCost})</button>`;
+        }
+        return `
+          <div class="rounded-xl p-3 bg-slate-950/35 border ${isCurrent ? 'border-amber-300/60' : 'border-white/15'}">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-white">${loc.icon} ${loc.name}</span>
+              <span class="mono text-[10px] px-2 py-0.5 rounded-full bg-white/15 text-slate-100">Rent $${loc.rent}/d</span>
+            </div>
+            <p class="text-[11px] text-slate-100/90 mb-2">${loc.desc}</p>
+            <div class="flex justify-between text-[10px] text-slate-200/85 mb-2">
+              <span>Traffic: <strong class="text-white">${Math.round(loc.trafficMult * 100)}%</strong></span>
+              <span>Price Cap: <strong class="text-white">${Math.round(loc.priceTolerance * 100)}%</strong></span>
+            </div>
+            ${btn}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderUpgradesTab() {
+      const container = document.getElementById('panel-upgrades');
+      container.innerHTML = UPGRADES.map(upg => {
+        const owned = state.upgrades.includes(upg.id);
+        const locked = upg.requires && !state.upgrades.includes(upg.requires);
+        const canAfford = state.cash >= upg.cost;
+        let btn = '';
+        if (owned) {
+          btn = `<button disabled class="w-full py-2 rounded-lg bg-emerald-400/25 border border-emerald-300/35 text-emerald-100 font-bold text-xs">✅ Installed on Stand</button>`;
+        } else if (locked) {
+          btn = `<button disabled class="w-full py-2 rounded-lg bg-white/10 text-slate-300 font-bold text-xs">🔒 Requires Insulated Cooler</button>`;
+        } else {
+          btn = `<button onclick="buyUpgrade('${upg.id}')" ${sim.running || !canAfford ? 'disabled' : ''} style="text-shadow:none" class="w-full py-2 rounded-lg bg-amber-300 hover:bg-amber-200 disabled:opacity-40 text-slate-950 font-bold text-xs cursor-pointer">Buy Upgrade ($${upg.cost})</button>`;
+        }
+        return `
+          <div class="rounded-xl p-3 bg-slate-950/35 border ${owned ? 'border-emerald-300/40' : 'border-white/15'}">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-white">${upg.icon} ${upg.name}</span>
+              <span class="mono text-[10px] px-2 py-0.5 rounded-full bg-white/15 text-amber-200">$${upg.cost}</span>
+            </div>
+            <p class="text-[11px] text-slate-100/90 mb-2">${upg.desc}</p>
+            ${btn}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLedger() {
+      const body = document.getElementById('ledger-body');
+      if (state.history.length === 0) {
+        body.innerHTML = `<tr><td colspan="5" class="py-3 text-center text-slate-300">Complete Day 1 to see history!</td></tr>`;
+        return;
+      }
+      body.innerHTML = [...state.history].reverse().map(row => `
+        <tr>
+          <td class="py-1.5 font-bold text-white">D${row.day} ${row.weatherIcon}</td>
+          <td class="py-1.5 text-slate-200 truncate max-w-[90px]">${row.locationName}</td>
+          <td class="py-1.5 mono text-slate-100">${row.sold}</td>
+          <td class="py-1.5 mono text-emerald-300">$${row.revenue.toFixed(2)}</td>
+          <td class="py-1.5 mono font-bold ${row.profit >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${row.profit >= 0 ? '+' : '-'}$${Math.abs(row.profit).toFixed(2)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderProfitChart() {
+      const wrapper = document.getElementById('chart-wrapper');
+      const canvasEl = document.getElementById('profit-canvas');
+      if (!wrapper || !canvasEl) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = wrapper.getBoundingClientRect();
+      const w = Math.max(220, rect.width - 8);
+      const h = Math.max(140, rect.height - 8);
+      canvasEl.width = w * dpr;
+      canvasEl.height = h * dpr;
+      canvasEl.style.width = `${w}px`;
+      canvasEl.style.height = `${h}px`;
+
+      const ctx = canvasEl.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      if (state.history.length === 0) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Finish Day 1 to chart revenue & profit!', w / 2, h / 2);
+        return;
+      }
+
+      const data = state.history.slice(-8);
+      const padL = 36, padR = 12, padT = 14, padB = 22;
+      const cw = w - padL - padR, ch = h - padT - padB;
+      const vals = data.flatMap(d => [d.revenue, d.expenses, d.profit, 0]);
+      const maxV = Math.max(10, Math.ceil(Math.max(...vals) / 5) * 5);
+      const minV = Math.min(0, Math.floor(Math.min(...vals) / 5) * 5);
+      const rng = maxV - minV || 1;
+      const yFor = v => padT + ch - ((v - minV) / rng) * ch;
+      const zeroY = yFor(0);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '500 9px JetBrains Mono, monospace';
+      ctx.textAlign = 'right';
+      for (let i = 0; i <= 3; i++) {
+        const val = minV + (rng * i) / 3;
+        const y = yFor(val);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.fillText(`$${val.toFixed(0)}`, padL - 4, y + 3);
+      }
+
+      const gw = cw / data.length;
+      const bw = Math.min(14, gw * 0.28);
+      data.forEach((d, i) => {
+        const cx = padL + gw * i + gw * 0.5;
+        ctx.fillStyle = '#34d399';
+        ctx.fillRect(cx - bw - 1, yFor(d.revenue), bw, Math.max(2, zeroY - yFor(d.revenue)));
+        ctx.fillStyle = '#fb7185';
+        ctx.fillRect(cx + 1, yFor(d.expenses), bw, Math.max(2, zeroY - yFor(d.expenses)));
+        ctx.fillStyle = '#f8fafc';
+        ctx.textAlign = 'center';
+        ctx.fillText(`D${d.day}`, cx, h - 6);
+      });
+
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      data.forEach((d, i) => {
+        const cx = padL + gw * i + gw * 0.5;
+        const py = yFor(d.profit);
+        if (i === 0) ctx.moveTo(cx, py); else ctx.lineTo(cx, py);
+      });
+      ctx.stroke();
+    }
+
+    function renderAll() {
+      const loc = getLocationObj();
+      const w = getWeatherObj();
+      const cap = getPitcherCapacity();
+      const unitCost = calculateUnitCost();
+      const margin = state.price - unitCost;
+      const maxCups = calculateMaxCupsAvailable();
+      const taste = getTasteLabel();
+
+      document.getElementById('day-badge').textContent = `DAY ${state.day}`;
+      document.getElementById('weather-banner').textContent = `${w.icon} ${w.name} • ${w.temp}°F • ${loc.name}`;
+      document.getElementById('rent-reminder').textContent = `Rent: $${loc.rent}/day`;
+      document.getElementById('btn-day-num').textContent = state.day;
+      document.getElementById('pitcher-yield-hint').textContent = cap;
+
+      if (!sim.running) {
+        document.getElementById('clock-display').textContent = 'Prep';
+        document.getElementById('live-ticker').textContent = w.news;
+      }
+
+      document.getElementById('unit-cost-display').textContent = `$${unitCost.toFixed(2)}`;
+      const marginEl = document.getElementById('margin-display');
+      marginEl.textContent = `${margin >= 0 ? '+' : '-'}$${Math.abs(margin).toFixed(2)}`;
+      marginEl.className = `mono ${margin >= 0 ? 'text-emerald-300' : 'text-rose-300'}`;
+      document.getElementById('max-cups-display').textContent = `${maxCups} cups`;
+
+      document.getElementById('price-display').textContent = `$${state.price.toFixed(2)}`;
+      document.getElementById('price-slider').value = state.price;
+      document.getElementById('rec-lemons-display').textContent = state.recipe.lemons;
+      document.getElementById('lemons-slider').value = state.recipe.lemons;
+      document.getElementById('rec-sugar-display').textContent = state.recipe.sugar;
+      document.getElementById('sugar-slider').value = state.recipe.sugar;
+      document.getElementById('rec-ice-display').textContent = state.recipe.ice;
+      document.getElementById('ice-slider').value = state.recipe.ice;
+
+      const tasteBadge = document.getElementById('taste-badge');
+      tasteBadge.textContent = taste.text;
+      tasteBadge.className = `text-[10px] font-bold px-2 py-0.5 rounded-full border ${taste.cls}`;
+
+      const iceNote = document.getElementById('ice-melt-note');
+      if (state.upgrades.includes('freezer')) iceNote.textContent = '$0.03 ea • Cryo Freezer: 0% melt';
+      else if (state.upgrades.includes('cooler')) iceNote.textContent = '$0.03 ea • Cooler: 80% saved';
+      else iceNote.textContent = '$0.03 ea • Melts overnight!';
+
+      document.querySelectorAll('.prep-control').forEach(el => { el.disabled = sim.running; });
+      document.getElementById('open-stand-btn').disabled = sim.running;
+
+      updateLiveHUD();
+      renderLocationsTab();
+      renderUpgradesTab();
+      renderLedger();
+      if (!document.getElementById('panel-finance').classList.contains('hidden')) {
+        renderProfitChart();
+      }
+      requestAnimationFrame(updateMarquees);
+    }
+
+    window.addEventListener('resize', () => {
+      applyResponsiveCameraFraming();
+      updateMarquees();
+      if (!document.getElementById('panel-finance').classList.contains('hidden')) {
+        renderProfitChart();
+      }
+    });
+
+    window.onload = function () {
+      loadGame();
+      applyResponsiveCameraFraming();
+      rebuildSceneryForLocation(state.currentLocation);
+      renderAll();
+      requestAnimationFrame(renderFrame);
+    };
+  </script>
+</body>
+</html>

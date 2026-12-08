@@ -97,6 +97,7 @@
         <a href="#garden">/garden</a>
         <a href="#workbench">/media-and-prints</a>
         <a href="/notes/">/notes</a>
+        <a href="/games/">/games</a>
       </nav>
     </header>
 
@@ -138,6 +139,7 @@
           <button class="filter-btn" data-filter="music">Music</button>
           <button class="filter-btn" data-filter="writing">Writing</button>
           <button class="filter-btn" data-filter="firearms">Firearms &amp; Gear</button>
+          <button class="filter-btn" data-filter="game">Games</button>
         </div>
 
         <!-- 3D Interactive Knowledge Constellation -->
@@ -236,7 +238,7 @@
               <h3><a href="/tuswc/">Submarine Game</a></h3>
               <p class="card-excerpt">Simplified submarine hunting game.</p>
             </div>
-            <div class="card-tags">#navy #code</div>
+            <div class="card-tags">#navy #game #code</div>
           </article>
 
           <!-- CARD 8: Lemonade Game -->
@@ -246,10 +248,62 @@
                 <span class="stage-badge">Seedling</span>
                 <time datetime="2026-11-28">Dec 2026</time>
               </div>
-              <h3><a href="/notes/lemonade.html">Lemonade Game</a></h3>
-              <p class="card-excerpt">Lemonade game running in browser.</p>
+              <h3><a href="/games/lemonade.html">Lemonade Game</a></h3>
+              <p class="card-excerpt">3D lemonade stand tycoon. Tweak the recipe, read the weather, pick a location, and buy upgrades.</p>
             </div>
             <div class="card-tags">#game #code</div>
+          </article>
+
+          <!-- GAME: Starsector Frontier -->
+          <article class="note-card" data-topic="game" data-status="seedling">
+            <div>
+              <div class="card-meta">
+                <span class="stage-badge">Seedling</span>
+                <time datetime="2026-12-07">Dec 2026</time>
+              </div>
+              <h3><a href="/games/starsector-frontier.html">Starsector: Frontier</a></h3>
+              <p class="card-excerpt">Sci-fi tile-placement strategy. Chart hyperlanes, build orbital stations, and claim sectors of deep space.</p>
+            </div>
+            <div class="card-tags">#game #code #strategy</div>
+          </article>
+
+          <!-- GAME: Highland Coin Hunt -->
+          <article class="note-card" data-topic="game" data-status="seedling">
+            <div>
+              <div class="card-meta">
+                <span class="stage-badge">Seedling</span>
+                <time datetime="2026-12-07">Dec 2026</time>
+              </div>
+              <h3><a href="/games/highland-coin-hunt.html">Highland Coin Hunt</a></h3>
+              <p class="card-excerpt">Procedural low-poly platformer in WebGL2. Climb to the summit, grab the coins, and reroll the seed for a new course.</p>
+            </div>
+            <div class="card-tags">#game #code #3d</div>
+          </article>
+
+          <!-- GAME: Crown & Dragon Slots -->
+          <article class="note-card" data-topic="game" data-status="seedling">
+            <div>
+              <div class="card-meta">
+                <span class="stage-badge">Seedling</span>
+                <time datetime="2026-12-07">Dec 2026</time>
+              </div>
+              <h3><a href="/games/crown-and-dragon-slots.html">Crown &amp; Dragon Slots</a></h3>
+              <p class="card-excerpt">A medieval royal slot machine with a torchlit cabinet. Play money only.</p>
+            </div>
+            <div class="card-tags">#game #code #arcade</div>
+          </article>
+
+          <!-- GAME: Cozy Idle Village -->
+          <article class="note-card" data-topic="game" data-status="seedling">
+            <div>
+              <div class="card-meta">
+                <span class="stage-badge">Seedling</span>
+                <time datetime="2026-12-07">Dec 2026</time>
+              </div>
+              <h3><a href="/games/cozy-idle-village.html">Cozy Idle Village</a></h3>
+              <p class="card-excerpt">3D idle prototype. Watch Oakridge Hollow grow as villagers farm, build, and defend the watchtower.</p>
+            </div>
+            <div class="card-tags">#game #code #3d</div>
           </article>
         </div>
       </section>
@@ -319,7 +373,9 @@
       const query = searchInput.value.trim().toLowerCase().replace(/^#/, '');
 
       cards.forEach(card => {
-        const topicMatch = activeTopic === 'all' || card.dataset.topic === activeTopic;
+        // A card matches a category by its topic, or by carrying that tag (e.g. #game)
+        const cardTags = (card.querySelector('.card-tags')?.textContent || '').toLowerCase().split(/\s+/);
+        const topicMatch = activeTopic === 'all' || card.dataset.topic === activeTopic || cardTags.includes('#' + activeTopic);
         const textContent = card.textContent.toLowerCase();
         const searchMatch = !query || textContent.includes(query);
 

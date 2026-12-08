@@ -1,0 +1,2392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Highland Coin Hunt — Procedural WebGL2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #dce7ef;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    #gl-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #gl-canvas:active {
+      cursor: grabbing;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+  </style>
+</head>
+<body class="relative w-full h-full overflow-hidden">
+
+  <!-- Main WebGL2 Viewport -->
+  <canvas id="gl-canvas"></canvas>
+
+  <!-- Minimal Translucent HUD Overlay -->
+  <div id="hud" class="fixed top-4 left-4 z-10 max-w-xs sm:max-w-sm rounded-2xl bg-slate-950/65 text-slate-100 backdrop-blur-md border border-white/15 shadow-xl p-4 transition-opacity duration-200">
+    <div class="flex items-center justify-between gap-3 mb-2">
+      <div>
+        <h1 class="text-sm font-semibold tracking-tight text-white">Highland Coin Hunt — WebGL2</h1>
+        <p class="text-[11px] text-slate-300/80">Run, Jump &amp; Climb Terraces to Grab Every Coin</p>
+      </div>
+      <span id="lock-badge" class="px-2 py-0.5 text-[10px] font-medium rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30">
+        Drag / Click Look
+      </span>
+    </div>
+
+    <!-- Coin Challenge Scoreboard -->
+    <div class="flex items-center justify-between gap-2 my-2.5 px-3 py-2 rounded-xl bg-amber-400/15 border border-amber-300/30">
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-amber-200/80 font-medium">Coins Collected</div>
+        <div id="stat-coins" class="mono text-base font-semibold text-amber-300 leading-tight">0 / 22</div>
+      </div>
+      <div class="text-right">
+        <div class="text-[10px] uppercase tracking-wider text-slate-300/80 font-medium">Run Time</div>
+        <div id="stat-timer" class="mono text-base font-semibold text-white leading-tight">00.0s</div>
+      </div>
+    </div>
+
+    <!-- Telemetry & Seed Stats -->
+    <div class="grid grid-cols-4 gap-1.5 my-2.5 p-2 rounded-xl bg-white/5 border border-white/10 text-xs">
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Seed</div>
+        <div id="stat-seed" class="mono font-medium text-white mt-0.5">482910</div>
+      </div>
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Platforms</div>
+        <div id="stat-count" class="mono font-medium text-sky-300 mt-0.5">32</div>
+      </div>
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Trees</div>
+        <div id="stat-trees" class="mono font-medium text-emerald-300 mt-0.5">22</div>
+      </div>
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Frame</div>
+        <div id="stat-perf" class="mono font-medium text-amber-200 mt-0.5">60 fps</div>
+      </div>
+    </div>
+
+    <!-- Controls Reference -->
+    <div class="space-y-1 text-[11px] text-slate-300 leading-relaxed mb-3">
+      <div class="flex justify-between">
+        <span class="text-slate-400">Look / Walk</span>
+        <span class="mono text-slate-200">Mouse • WASD</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-slate-400">Jump / Sprint</span>
+        <span class="mono text-slate-200">Space • Shift</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-slate-400">New Course / Respawn</span>
+        <span class="mono text-slate-200">R • T</span>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex items-center gap-2">
+      <button id="btn-regen" type="button" class="flex-1 py-2 px-3 rounded-xl bg-amber-300 text-slate-950 hover:bg-amber-200 active:scale-[0.98] font-semibold text-xs transition shadow-sm cursor-pointer">
+        New Seed (R)
+      </button>
+      <button id="btn-reset-cam" type="button" class="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.98] text-white font-medium text-xs border border-white/15 transition cursor-pointer" title="Respawn at Start">
+        Respawn (T)
+      </button>
+    </div>
+  </div>
+
+  <!-- Victory Banner (Shown when all coins are collected) -->
+  <div id="victory-banner" class="hidden fixed inset-0 z-20 flex items-center justify-center pointer-events-none p-4">
+    <div class="pointer-events-auto max-w-sm w-full rounded-3xl bg-slate-950/85 text-white backdrop-blur-xl border border-amber-300/40 shadow-2xl p-6 text-center">
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-300/40 text-amber-300 text-xl font-bold mb-3">
+        ★
+      </div>
+      <h2 class="text-lg font-semibold tracking-tight text-white">Summit Cleared!</h2>
+      <p class="text-xs text-slate-300 mt-1">All highland &amp; terrace coins collected.</p>
+      <div class="my-4 py-3 px-4 rounded-2xl bg-white/5 border border-white/10 flex justify-around">
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Final Time</div>
+          <div id="victory-time" class="mono text-lg font-semibold text-amber-300 mt-0.5">18.4s</div>
+        </div>
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Seed</div>
+          <div id="victory-seed" class="mono text-lg font-semibold text-white mt-0.5">482910</div>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button id="btn-replay-seed" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium text-xs border border-white/15 transition cursor-pointer">
+          Replay Seed
+        </button>
+        <button id="btn-next-course" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-amber-300 hover:bg-amber-200 text-slate-950 font-semibold text-xs transition cursor-pointer">
+          Next Seed (R)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Touch Dual-Pad Hint / Fallback Controls for Mobile -->
+  <div id="mobile-controls" class="fixed bottom-4 left-4 right-4 z-10 flex sm:hidden justify-between items-center pointer-events-none">
+    <div class="flex gap-2 pointer-events-auto">
+      <button data-key="KeyW" class="touch-btn w-11 h-11 rounded-xl bg-slate-950/65 text-white border border-white/15 backdrop-blur-md text-xs font-semibold active:bg-white/25">W</button>
+      <button data-key="KeyS" class="touch-btn w-11 h-11 rounded-xl bg-slate-950/65 text-white border border-white/15 backdrop-blur-md text-xs font-semibold active:bg-white/25">S</button>
+      <button data-key="KeyA" class="touch-btn w-11 h-11 rounded-xl bg-slate-950/65 text-white border border-white/15 backdrop-blur-md text-xs font-semibold active:bg-white/25">A</button>
+      <button data-key="KeyD" class="touch-btn w-11 h-11 rounded-xl bg-slate-950/65 text-white border border-white/15 backdrop-blur-md text-xs font-semibold active:bg-white/25">D</button>
+    </div>
+    <div class="flex gap-2 pointer-events-auto">
+      <button data-key="Space" class="touch-btn px-4 h-11 rounded-xl bg-amber-300/90 text-slate-950 border border-amber-200 text-xs font-semibold active:bg-amber-200">Jump</button>
+    </div>
+  </div>
+
+  <!-- Error Message Box (No alert() used) -->
+  <div id="error-box" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-6">
+    <div class="max-w-md rounded-2xl bg-slate-900 border border-rose-500/40 p-6 text-slate-100 shadow-2xl">
+      <h2 class="text-base font-semibold text-rose-300 mb-2">WebGL2 Unavailable</h2>
+      <p id="error-msg" class="text-sm text-slate-300 leading-relaxed"></p>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. DOM & CONTEXT INITIALIZATION
+      // =========================================================================
+      const canvas = document.getElementById('gl-canvas');
+      const statCoins = document.getElementById('stat-coins');
+      const statTimer = document.getElementById('stat-timer');
+      const statSeed = document.getElementById('stat-seed');
+      const statCount = document.getElementById('stat-count');
+      const statTrees = document.getElementById('stat-trees');
+      const statPerf = document.getElementById('stat-perf');
+      const lockBadge = document.getElementById('lock-badge');
+      const btnRegen = document.getElementById('btn-regen');
+      const btnResetCam = document.getElementById('btn-reset-cam');
+      const victoryBanner = document.getElementById('victory-banner');
+      const victoryTime = document.getElementById('victory-time');
+      const victorySeed = document.getElementById('victory-seed');
+      const btnReplaySeed = document.getElementById('btn-replay-seed');
+      const btnNextCourse = document.getElementById('btn-next-course');
+      const errorBox = document.getElementById('error-box');
+      const errorMsg = document.getElementById('error-msg');
+      const touchButtons = document.querySelectorAll('.touch-btn');
+
+      // Procedural Web Audio synthesizer (zero external sound files)
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playJumpSound() {
+        ensureAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(195, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.13);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.075, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.15);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      }
+
+      function playCoinSound(comboIndex, isFinal) {
+        ensureAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const notes = isFinal
+          ? [523.25, 659.25, 783.99, 1046.5]
+          : [587.33 + Math.min(comboIndex, 12) * 24, 880.0 + Math.min(comboIndex, 12) * 32];
+
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          const t0 = now + idx * 0.065;
+          const dur = isFinal ? 0.34 : 0.18;
+          osc.frequency.setValueAtTime(freq, t0);
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.linearRampToValueAtTime(0.09, t0 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        });
+      }
+
+      function showError(message) {
+        errorMsg.textContent = message;
+        errorBox.classList.remove('hidden');
+      }
+
+      const gl = canvas.getContext('webgl2', {
+        antialias: true,
+        alpha: false,
+        depth: true,
+        powerPreference: 'high-performance'
+      });
+
+      if (!gl) {
+        showError('Your browser or GPU driver does not support WebGL2. Please enable hardware acceleration or try a modern desktop/mobile browser.');
+        return;
+      }
+
+      // =========================================================================
+      // 2. ZERO-ALLOCATION MATRIX MATH UTILITIES
+      // =========================================================================
+      const Mat4 = {
+        create() {
+          return new Float32Array(16);
+        },
+        perspective(out, fovyRad, aspect, near, far) {
+          const f = 1.0 / Math.tan(fovyRad * 0.5);
+          const nf = 1.0 / (near - far);
+          out.fill(0);
+          out[0] = f / aspect;
+          out[5] = f;
+          out[10] = (far + near) * nf;
+          out[11] = -1.0;
+          out[14] = 2.0 * far * near * nf;
+          return out;
+        },
+        lookAt(out, eyeX, eyeY, eyeZ, targetX, targetY, targetZ, upX, upY, upZ) {
+          let zx = eyeX - targetX;
+          let zy = eyeY - targetY;
+          let zz = eyeZ - targetZ;
+          let len = Math.hypot(zx, zy, zz);
+          if (len > 0) {
+            zx /= len;
+            zy /= len;
+            zz /= len;
+          }
+          let xx = upY * zz - upZ * zy;
+          let xy = upZ * zx - upX * zz;
+          let xz = upX * zy - upY * zx;
+          len = Math.hypot(xx, xy, xz);
+          if (len > 0) {
+            xx /= len;
+            xy /= len;
+            xz /= len;
+          }
+          const yx = zy * xz - zz * xy;
+          const yy = zz * xx - zx * xz;
+          const yz = zx * xy - zy * xx;
+
+          out[0] = xx;
+          out[1] = yx;
+          out[2] = zx;
+          out[3] = 0;
+          out[4] = xy;
+          out[5] = yy;
+          out[6] = zy;
+          out[7] = 0;
+          out[8] = xz;
+          out[9] = yz;
+          out[10] = zz;
+          out[11] = 0;
+          out[12] = -(xx * eyeX + xy * eyeY + xz * eyeZ);
+          out[13] = -(yx * eyeX + yy * eyeY + yz * eyeZ);
+          out[14] = -(zx * eyeX + zy * eyeY + zz * eyeZ);
+          out[15] = 1;
+          return out;
+        },
+        multiply(out, a, b) {
+          const a00 = a[0], a01 = a[1], a02 = a[2], a03 = a[3];
+          const a10 = a[4], a11 = a[5], a12 = a[6], a13 = a[7];
+          const a20 = a[8], a21 = a[9], a22 = a[10], a23 = a[11];
+          const a30 = a[12], a31 = a[13], a32 = a[14], a33 = a[15];
+
+          let b0 = b[0], b1 = b[1], b2 = b[2], b3 = b[3];
+          out[0] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
+          out[1] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
+          out[2] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
+          out[3] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
+
+          b0 = b[4]; b1 = b[5]; b2 = b[6]; b3 = b[7];
+          out[4] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
+          out[5] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
+          out[6] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
+          out[7] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
+
+          b0 = b[8]; b1 = b[9]; b2 = b[10]; b3 = b[11];
+          out[8] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
+          out[9] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
+          out[10] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
+          out[11] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
+
+          b0 = b[12]; b1 = b[13]; b2 = b[14]; b3 = b[15];
+          out[12] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
+          out[13] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
+          out[14] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
+          out[15] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
+          return out;
+        }
+      };
+
+      // Shared procedural terrain heightfield
+      function sampleTerrainHeight(x, z) {
+        const distFromSpawn = Math.hypot(x, z - 18.0);
+        const spawnFlatten = Math.min(1.0, Math.max(0.0, (distFromSpawn - 5.0) / 14.0));
+        const smoothSpawn = spawnFlatten * spawnFlatten * (3.0 - 2.0 * spawnFlatten);
+
+        const radial = Math.hypot(x, z);
+        const outerRim = Math.max(0.0, (radial - 34.0) * 0.18);
+
+        const wave1 = Math.sin(x * 0.055) * Math.cos(z * 0.055) * 4.2;
+        const wave2 = Math.sin(x * 0.11 + z * 0.08) * 1.85;
+        const wave3 = Math.cos(x * 0.035 - z * 0.045) * 3.1;
+        const ridge = Math.abs(Math.sin(x * 0.04 + 0.7) + Math.cos(z * 0.04 - 0.4)) * 2.2;
+
+        return (wave1 + wave2 + wave3 + ridge + outerRim) * smoothSpawn;
+      }
+
+      // =========================================================================
+      // 3. SHADER COMPILATION HELPERS
+      // =========================================================================
+      function compileShader(type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          const info = gl.getShaderInfoLog(shader);
+          gl.deleteShader(shader);
+          throw new Error('Shader compile error: ' + info);
+        }
+        return shader;
+      }
+
+      function createProgram(vsSource, fsSource) {
+        const vs = compileShader(gl.VERTEX_SHADER, vsSource);
+        const fs = compileShader(gl.FRAGMENT_SHADER, fsSource);
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          const info = gl.getProgramInfoLog(prog);
+          throw new Error('Program link error: ' + info);
+        }
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        return prog;
+      }
+
+      // =========================================================================
+      // 4. GLSL ES 3.00 SHADERS
+      // =========================================================================
+
+      // --- Pass 1: Atmospheric Sky Dome ---
+      const skyVS = `#version 300 es
+        precision highp float;
+        out vec2 vNdc;
+        void main() {
+          vec2 pos = vec2(float((gl_VertexID & 1) * 4 - 1), float((gl_VertexID >> 1) * 4 - 1));
+          vNdc = pos;
+          gl_Position = vec4(pos, 0.9999, 1.0);
+        }
+      `;
+
+      const skyFS = `#version 300 es
+        precision highp float;
+        in vec2 vNdc;
+        uniform vec3 uCamForward;
+        uniform vec3 uCamRight;
+        uniform vec3 uCamUp;
+        uniform float uTanHalfFov;
+        uniform float uAspect;
+        uniform vec3 uSunDir;
+        uniform vec3 uSkyZenith;
+        uniform vec3 uSkyHorizon;
+        out vec4 fragColor;
+
+        void main() {
+          vec3 rayDir = normalize(
+            uCamForward +
+            uCamRight * (vNdc.x * uTanHalfFov * uAspect) +
+            uCamUp * (vNdc.y * uTanHalfFov)
+          );
+
+          float upFactor = clamp(rayDir.y, 0.0, 1.0);
+          float horizonBand = pow(1.0 - upFactor, 2.6);
+          vec3 skyCol = mix(uSkyZenith, uSkyHorizon, horizonBand);
+
+          float sunDot = max(dot(rayDir, normalize(uSunDir)), 0.0);
+          float sunHalo = pow(sunDot, 12.0) * 0.24 + pow(sunDot, 180.0) * 0.85;
+          skyCol += vec3(1.0, 0.93, 0.78) * sunHalo;
+
+          if (rayDir.y < 0.0) {
+            skyCol = mix(uSkyHorizon, uSkyHorizon * 0.86, clamp(-rayDir.y * 4.0, 0.0, 1.0));
+          }
+
+          fragColor = vec4(skyCol, 1.0);
+        }
+      `;
+
+      // --- Pass 2: Rolling Highland Terrain ---
+      const groundVS = `#version 300 es
+        precision highp float;
+        layout(location = 0) in vec3 aPos;
+        layout(location = 1) in vec3 aNormal;
+        uniform mat4 uViewProj;
+        out vec3 vWorldPos;
+        out vec3 vNormal;
+        void main() {
+          vWorldPos = aPos;
+          vNormal = aNormal;
+          gl_Position = uViewProj * vec4(aPos, 1.0);
+        }
+      `;
+
+      const groundFS = `#version 300 es
+        precision highp float;
+        in vec3 vWorldPos;
+        in vec3 vNormal;
+        uniform vec3 uCamPos;
+        uniform vec3 uSunDir;
+        uniform vec3 uSkyHorizon;
+        uniform float uFogDensity;
+        out vec4 fragColor;
+
+        float filteredGrid(vec2 coord, float lineWidth) {
+          vec2 deriv = fwidth(coord);
+          vec2 grid = abs(fract(coord - 0.5) - 0.5) / max(deriv, vec2(1e-4));
+          float line = min(grid.x, grid.y);
+          return 1.0 - min(line / lineWidth, 1.0);
+        }
+
+        float filteredChecker(vec2 coord) {
+          vec2 deriv = fwidth(coord);
+          vec2 s = abs(fract(coord * 0.5) - 0.5) * 2.0;
+          vec2 aa = smoothstep(0.5 - deriv, 0.5 + deriv, s);
+          float checker = mix(aa.x, 1.0 - aa.x, aa.y);
+          float detailFade = clamp(1.0 - max(deriv.x, deriv.y) * 1.6, 0.0, 1.0);
+          return mix(0.5, checker, detailFade);
+        }
+
+        void main() {
+          vec2 p = vWorldPos.xz;
+          vec3 N = normalize(vNormal);
+          float slope = 1.0 - clamp(N.y, 0.0, 1.0);
+          float elev = vWorldPos.y;
+
+          float macro = sin(p.x * 0.035) * cos(p.y * 0.035) * 0.5 + 0.5;
+          float checker = filteredChecker(p * 0.25);
+
+          vec3 grassLight = vec3(0.68, 0.80, 0.62);
+          vec3 grassDark  = vec3(0.58, 0.72, 0.53);
+          vec3 highlandCol = vec3(0.76, 0.82, 0.66);
+          vec3 cliffStone = vec3(0.56, 0.58, 0.55);
+
+          vec3 baseColor = mix(grassDark, grassLight, checker);
+          baseColor = mix(baseColor, highlandCol, smoothstep(2.0, 11.0, elev) * 0.55 + macro * 0.18);
+          baseColor = mix(baseColor, cliffStone, smoothstep(0.14, 0.42, slope) * 0.78);
+
+          float minorGrid = filteredGrid(p, 1.15);
+          float majorGrid = filteredGrid(p * 0.125, 1.35);
+
+          vec3 lineColor = vec3(0.46, 0.58, 0.45);
+          baseColor = mix(baseColor, lineColor, minorGrid * 0.16);
+          baseColor = mix(baseColor, lineColor * 0.86, majorGrid * 0.28);
+
+          float ndotl = max(dot(N, normalize(uSunDir)), 0.0);
+          float skyFill = N.y * 0.5 + 0.5;
+          vec3 sunLight = vec3(1.08, 1.02, 0.92) * ndotl;
+          vec3 hemiLight = mix(vec3(0.36, 0.40, 0.44), vec3(0.54, 0.64, 0.74), skyFill);
+          vec3 litColor = baseColor * (sunLight * 0.78 + hemiLight * 0.68);
+
+          float dist = length(vWorldPos - uCamPos);
+          float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+          fogFactor = clamp(fogFactor, 0.0, 1.0);
+
+          vec3 finalColor = mix(litColor, uSkyHorizon, fogFactor);
+          fragColor = vec4(finalColor, 1.0);
+        }
+      `;
+
+      // --- Pass 3: Stepped Stone Terraces & Floating Sky-Islands ---
+      const platformVS = `#version 300 es
+        precision highp float;
+        layout(location = 0) in vec3 aPos;
+        layout(location = 1) in vec3 aNormal;
+        layout(location = 2) in vec4 aColorInfo;
+
+        uniform mat4 uViewProj;
+        out vec3 vNormal;
+        out vec3 vWorldPos;
+        out vec3 vColor;
+        out float vTopFlag;
+
+        void main() {
+          vWorldPos = aPos;
+          vNormal = normalize(aNormal);
+          vColor = aColorInfo.rgb;
+          vTopFlag = aColorInfo.a;
+          gl_Position = uViewProj * vec4(aPos, 1.0);
+        }
+      `;
+
+      const platformFS = `#version 300 es
+        precision highp float;
+        in vec3 vNormal;
+        in vec3 vWorldPos;
+        in vec3 vColor;
+        in float vTopFlag;
+
+        uniform vec3 uCamPos;
+        uniform vec3 uSunDir;
+        uniform vec3 uSkyHorizon;
+        uniform float uFogDensity;
+        out vec4 fragColor;
+
+        float filteredChecker(vec2 coord) {
+          vec2 deriv = fwidth(coord);
+          vec2 s = abs(fract(coord * 0.5) - 0.5) * 2.0;
+          vec2 aa = smoothstep(0.5 - deriv, 0.5 + deriv, s);
+          float checker = mix(aa.x, 1.0 - aa.x, aa.y);
+          float detailFade = clamp(1.0 - max(deriv.x, deriv.y) * 1.6, 0.0, 1.0);
+          return mix(0.5, checker, detailFade);
+        }
+
+        void main() {
+          vec3 N = normalize(vNormal);
+          vec3 L = normalize(uSunDir);
+          float ndotl = max(dot(N, L), 0.0);
+          float skyFill = N.y * 0.5 + 0.5;
+          vec3 hemi = mix(vec3(0.36, 0.38, 0.42), vec3(0.64, 0.74, 0.86), skyFill);
+
+          float strata = sin(vWorldPos.y * 2.4 + vWorldPos.x * 0.25) * 0.06;
+          float topTile = filteredChecker(vWorldPos.xz * 0.5);
+          vec3 albedo = vColor + vec3(strata * (1.0 - vTopFlag));
+          albedo = mix(albedo, albedo * (0.93 + 0.14 * topTile), vTopFlag);
+
+          vec3 litColor = albedo * (hemi * 0.74 + vec3(1.08, 1.01, 0.91) * ndotl * 0.80);
+
+          float dist = length(vWorldPos - uCamPos);
+          float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+          fogFactor = clamp(fogFactor, 0.0, 1.0);
+
+          fragColor = vec4(mix(litColor, uSkyHorizon, fogFactor), 1.0);
+        }
+      `;
+
+      // --- Pass 4: Planar Shadow Fragment Shader ---
+      const shadowFS = `#version 300 es
+        precision highp float;
+        in vec3 vWorldPos;
+        uniform vec3 uCamPos;
+        uniform float uFogDensity;
+        out vec4 fragColor;
+
+        void main() {
+          float dist = length(vWorldPos - uCamPos);
+          float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+          float alpha = 0.22 * (1.0 - clamp(fogFactor, 0.0, 1.0));
+          fragColor = vec4(0.11, 0.16, 0.18, alpha);
+        }
+      `;
+
+      // --- Pass 5: Procedural Low-Poly Trees (with Wind Sway) ---
+      const treeVS = `#version 300 es
+        precision highp float;
+        layout(location = 0) in vec3 aPos;
+        layout(location = 1) in vec3 aNormal;
+        layout(location = 2) in vec4 aColorSway;
+
+        uniform mat4 uViewProj;
+        uniform float uTime;
+
+        out vec3 vNormal;
+        out vec3 vWorldPos;
+        out vec3 vColor;
+        out float vSway;
+
+        void main() {
+          float sway = aColorSway.a;
+          float phase = aPos.x * 0.35 + aPos.z * 0.27;
+          vec3 windOffset = vec3(
+            sin(uTime * 1.45 + phase) * 0.14 + sin(uTime * 2.9 + phase * 1.7) * 0.04,
+            cos(uTime * 1.85 + phase) * 0.03,
+            cos(uTime * 1.25 + phase * 1.2) * 0.12
+          ) * sway;
+
+          vec3 worldPos = aPos + windOffset;
+          vWorldPos = worldPos;
+          vNormal = normalize(aNormal);
+          vColor = aColorSway.rgb;
+          vSway = sway;
+
+          gl_Position = uViewProj * vec4(worldPos, 1.0);
+        }
+      `;
+
+      const treeFS = `#version 300 es
+        precision highp float;
+        in vec3 vNormal;
+        in vec3 vWorldPos;
+        in vec3 vColor;
+        in float vSway;
+
+        uniform vec3 uCamPos;
+        uniform vec3 uSunDir;
+        uniform vec3 uSkyHorizon;
+        uniform float uFogDensity;
+        out vec4 fragColor;
+
+        void main() {
+          vec3 N = normalize(vNormal);
+          vec3 L = normalize(uSunDir);
+          vec3 V = normalize(uCamPos - vWorldPos);
+
+          float ndotl = max(dot(N, L), 0.0);
+          float wrap = max((dot(N, L) + 0.45) / 1.45, 0.0);
+          float skyFill = N.y * 0.5 + 0.5;
+          vec3 hemi = mix(vec3(0.32, 0.36, 0.38), vec3(0.66, 0.78, 0.88), skyFill);
+
+          float isLeaf = step(0.05, vSway);
+          float lighting = mix(ndotl, wrap, isLeaf * 0.65);
+
+          float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0) * isLeaf * 0.22;
+          vec3 litColor = vColor * (hemi * 0.72 + vec3(1.10, 1.03, 0.92) * lighting * 0.85) + vec3(0.95, 0.98, 0.84) * rim;
+
+          float dist = length(vWorldPos - uCamPos);
+          float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+          fogFactor = clamp(fogFactor, 0.0, 1.0);
+
+          fragColor = vec4(mix(litColor, uSkyHorizon, fogFactor), 1.0);
+        }
+      `;
+
+      const treeShadowVS = `#version 300 es
+        precision highp float;
+        layout(location = 0) in vec3 aPos;
+        layout(location = 2) in vec4 aColorSway;
+
+        uniform mat4 uViewProj;
+        uniform vec3 uSunDir;
+        uniform float uTime;
+        out vec3 vWorldPos;
+
+        void main() {
+          float sway = aColorSway.a;
+          float phase = aPos.x * 0.35 + aPos.z * 0.27;
+          vec3 windOffset = vec3(
+            sin(uTime * 1.45 + phase) * 0.14 + sin(uTime * 2.9 + phase * 1.7) * 0.04,
+            cos(uTime * 1.85 + phase) * 0.03,
+            cos(uTime * 1.25 + phase * 1.2) * 0.12
+          ) * sway;
+
+          vec3 worldPos = aPos + windOffset;
+          vec3 L = normalize(uSunDir);
+          vec3 shadowPos = vec3(
+            worldPos.x - L.x * 0.65,
+            worldPos.y - 0.12,
+            worldPos.z - L.z * 0.65
+          );
+
+          vWorldPos = shadowPos;
+          gl_Position = uViewProj * vec4(shadowPos, 1.0);
+        }
+      `;
+
+      // --- Pass 6: Procedural Spinning Golden Coins ---
+      const coinVS = `#version 300 es
+        precision highp float;
+        layout(location = 0) in vec3 aPos;
+        layout(location = 1) in vec3 aNormal;
+        layout(location = 2) in float aRingFlag;
+        layout(location = 3) in vec4 iCoinPosRad;
+        layout(location = 4) in vec4 iCoinState; // x = phase, y = popProgress, z = active
+
+        uniform mat4 uViewProj;
+        uniform float uTime;
+
+        out vec3 vNormal;
+        out vec3 vWorldPos;
+        out vec3 vLocalPos;
+        out float vRingFlag;
+        out float vPop;
+
+        void main() {
+          float isActive = iCoinState.z;
+          float pop = iCoinState.y;
+          if (isActive < 0.5 && pop >= 0.999) {
+            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+            return;
+          }
+
+          float phase = iCoinState.x;
+          float spinSpeed = mix(2.6, 14.0, pop);
+          float angle = uTime * spinSpeed + phase;
+          float c = cos(angle);
+          float s = sin(angle);
+
+          float scale = iCoinPosRad.w * (1.0 - pop * 0.85);
+          vec3 p = aPos * scale;
+          vec3 rotPos = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
+          vec3 rotNrm = vec3(aNormal.x * c + aNormal.z * s, aNormal.y, -aNormal.x * s + aNormal.z * c);
+
+          float bob = sin(uTime * 2.8 + phase) * 0.14 * (1.0 - pop) + pop * 1.45;
+          vec3 worldPos = iCoinPosRad.xyz + vec3(0.0, bob, 0.0) + rotPos;
+
+          vWorldPos = worldPos;
+          vNormal = normalize(rotNrm);
+          vLocalPos = aPos;
+          vRingFlag = aRingFlag;
+          vPop = pop;
+
+          gl_Position = uViewProj * vec4(worldPos, 1.0);
+        }
+      `;
+
+      const coinFS = `#version 300 es
+        precision highp float;
+        in vec3 vNormal;
+        in vec3 vWorldPos;
+        in vec3 vLocalPos;
+        in float vRingFlag;
+        in float vPop;
+
+        uniform vec3 uCamPos;
+        uniform vec3 uSunDir;
+        uniform vec3 uSkyHorizon;
+        uniform float uFogDensity;
+        out vec4 fragColor;
+
+        void main() {
+          vec3 N = normalize(vNormal);
+          vec3 L = normalize(uSunDir);
+          vec3 V = normalize(uCamPos - vWorldPos);
+          vec3 H = normalize(L + V);
+
+          float ndotl = max(dot(N, L), 0.0);
+          float spec = pow(max(dot(N, H), 0.0), 42.0);
+          float rim = pow(1.0 - max(dot(N, V), 0.0), 2.5);
+
+          vec3 goldBase = vec3(1.0, 0.80, 0.16);
+          vec3 goldRim  = vec3(0.92, 0.62, 0.10);
+          vec3 albedo = mix(goldBase, goldRim, vRingFlag * 0.55);
+
+          float skyFill = N.y * 0.5 + 0.5;
+          vec3 hemi = mix(vec3(0.45, 0.36, 0.22), vec3(0.95, 0.88, 0.68), skyFill);
+          vec3 litColor = albedo * (hemi * 0.72 + vec3(1.22, 1.12, 0.88) * ndotl * 0.90)
+                        + vec3(1.0, 0.96, 0.76) * (spec * 0.95 + rim * 0.25)
+                        + vec3(1.0, 0.92, 0.55) * vPop * 0.65;
+
+          float dist = length(vWorldPos - uCamPos);
+          float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+          fogFactor = clamp(fogFactor, 0.0, 1.0);
+
+          fragColor = vec4(mix(litColor, uSkyHorizon, fogFactor), 1.0);
+        }
+      `;
+
+      const coinShadowVS = `#version 300 es
+        precision highp float;
+        layout(location = 0) in vec3 aPos;
+        layout(location = 3) in vec4 iCoinPosRad;
+        layout(location = 4) in vec4 iCoinState;
+
+        uniform mat4 uViewProj;
+        uniform vec3 uSunDir;
+        uniform float uTime;
+        out vec3 vWorldPos;
+
+        void main() {
+          if (iCoinState.z < 0.5) {
+            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+            return;
+          }
+          float angle = uTime * 2.6 + iCoinState.x;
+          float c = cos(angle);
+          float s = sin(angle);
+          vec3 p = aPos * iCoinPosRad.w;
+          vec3 worldPos = iCoinPosRad.xyz + vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
+
+          vec3 L = normalize(uSunDir);
+          float drop = 1.15;
+          vec3 shadowPos = vec3(
+            worldPos.x - L.x * drop,
+            iCoinPosRad.y - 1.12,
+            worldPos.z - L.z * drop
+          );
+
+          vWorldPos = shadowPos;
+          gl_Position = uViewProj * vec4(shadowPos, 1.0);
+        }
+      `;
+
+      // =========================================================================
+      // 5. GEOMETRY & PREALLOCATED BUFFERS
+      // =========================================================================
+      const skyProgram = createProgram(skyVS, skyFS);
+      const groundProgram = createProgram(groundVS, groundFS);
+      const platformProgram = createProgram(platformVS, platformFS);
+      const treeProgram = createProgram(treeVS, treeFS);
+      const treeShadowProgram = createProgram(treeShadowVS, shadowFS);
+      const coinProgram = createProgram(coinVS, coinFS);
+      const coinShadowProgram = createProgram(coinShadowVS, shadowFS);
+
+      const skyVAO = gl.createVertexArray();
+
+      // Procedural Multi-Resolution Highland Terrain Grid (112 x 112 quads)
+      const TERRAIN_RES = 112;
+      const TERRAIN_EXTENT = 180.0;
+      const terrainVertCount = TERRAIN_RES * TERRAIN_RES * 6;
+      const terrainMeshData = new Float32Array(terrainVertCount * 6);
+      let tPtr = 0;
+
+      function pushTerrainTri(ax, ay, az, bx, by, bz, cx, cy, cz) {
+        const ux = bx - ax, uy = by - ay, uz = bz - az;
+        const vx = cx - ax, vy = cy - ay, vz = cz - az;
+        let nx = uy * vz - uz * vy;
+        let ny = uz * vx - ux * vz;
+        let nz = ux * vy - uy * vx;
+        const nl = Math.hypot(nx, ny, nz) || 1.0;
+        nx /= nl; ny /= nl; nz /= nl;
+
+        terrainMeshData[tPtr++] = ax; terrainMeshData[tPtr++] = ay; terrainMeshData[tPtr++] = az;
+        terrainMeshData[tPtr++] = nx; terrainMeshData[tPtr++] = ny; terrainMeshData[tPtr++] = nz;
+
+        terrainMeshData[tPtr++] = bx; terrainMeshData[tPtr++] = by; terrainMeshData[tPtr++] = bz;
+        terrainMeshData[tPtr++] = nx; terrainMeshData[tPtr++] = ny; terrainMeshData[tPtr++] = nz;
+
+        terrainMeshData[tPtr++] = cx; terrainMeshData[tPtr++] = cy; terrainMeshData[tPtr++] = cz;
+        terrainMeshData[tPtr++] = nx; terrainMeshData[tPtr++] = ny; terrainMeshData[tPtr++] = nz;
+      }
+
+      for (let gz = 0; gz < TERRAIN_RES; gz++) {
+        const z0 = -TERRAIN_EXTENT + (gz / TERRAIN_RES) * (TERRAIN_EXTENT * 2.0);
+        const z1 = -TERRAIN_EXTENT + ((gz + 1) / TERRAIN_RES) * (TERRAIN_EXTENT * 2.0);
+        for (let gx = 0; gx < TERRAIN_RES; gx++) {
+          const x0 = -TERRAIN_EXTENT + (gx / TERRAIN_RES) * (TERRAIN_EXTENT * 2.0);
+          const x1 = -TERRAIN_EXTENT + ((gx + 1) / TERRAIN_RES) * (TERRAIN_EXTENT * 2.0);
+
+          const y00 = sampleTerrainHeight(x0, z0);
+          const y10 = sampleTerrainHeight(x1, z0);
+          const y01 = sampleTerrainHeight(x0, z1);
+          const y11 = sampleTerrainHeight(x1, z1);
+
+          pushTerrainTri(x0, y00, z0, x0, y01, z1, x1, y11, z1);
+          pushTerrainTri(x0, y00, z0, x1, y11, z1, x1, y10, z0);
+        }
+      }
+
+      const groundVAO = gl.createVertexArray();
+      const groundVBO = gl.createBuffer();
+      gl.bindVertexArray(groundVAO);
+      gl.bindBuffer(gl.ARRAY_BUFFER, groundVBO);
+      gl.bufferData(gl.ARRAY_BUFFER, terrainMeshData, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+
+      // --- Procedural Stepped Stone Terraces & Floating Sky-Islands ---
+      const MAX_PLATFORMS = 64;
+      const platMinX = new Float32Array(MAX_PLATFORMS);
+      const platMaxX = new Float32Array(MAX_PLATFORMS);
+      const platMinZ = new Float32Array(MAX_PLATFORMS);
+      const platMaxZ = new Float32Array(MAX_PLATFORMS);
+      const platBottomY = new Float32Array(MAX_PLATFORMS);
+      const platTopY = new Float32Array(MAX_PLATFORMS);
+      let activePlatformCount = 0;
+
+      const MAX_PLAT_TRIANGLES = 2400;
+      const platformVertexData = new Float32Array(MAX_PLAT_TRIANGLES * 3 * 10);
+      let activePlatformVertexCount = 0;
+
+      const platformVBO = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, platformVBO);
+      gl.bufferData(gl.ARRAY_BUFFER, platformVertexData.byteLength, gl.DYNAMIC_DRAW);
+
+      const platformVAO = gl.createVertexArray();
+      gl.bindVertexArray(platformVAO);
+      gl.bindBuffer(gl.ARRAY_BUFFER, platformVBO);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, 0);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 40, 12);
+      gl.enableVertexAttribArray(2);
+      gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 40, 24);
+
+      // --- Procedural Low-Poly Tree Buffers ---
+      const MAX_TREES = 34;
+      const MAX_TREE_TRIANGLES = 16000;
+      const treeVertexData = new Float32Array(MAX_TREE_TRIANGLES * 3 * 10);
+      let activeTreeVertexCount = 0;
+      let activeTreeCount = 0;
+
+      const treeTrunkX = new Float32Array(MAX_TREES);
+      const treeTrunkZ = new Float32Array(MAX_TREES);
+      const treeTrunkR = new Float32Array(MAX_TREES);
+      const treeTrunkBaseY = new Float32Array(MAX_TREES);
+      const treeTrunkH = new Float32Array(MAX_TREES);
+
+      const treeVBO = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, treeVBO);
+      gl.bufferData(gl.ARRAY_BUFFER, treeVertexData.byteLength, gl.DYNAMIC_DRAW);
+
+      const treeVAO = gl.createVertexArray();
+      gl.bindVertexArray(treeVAO);
+      gl.bindBuffer(gl.ARRAY_BUFFER, treeVBO);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, 0);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 40, 12);
+      gl.enableVertexAttribArray(2);
+      gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 40, 24);
+
+      const treeShadowVAO = gl.createVertexArray();
+      gl.bindVertexArray(treeShadowVAO);
+      gl.bindBuffer(gl.ARRAY_BUFFER, treeVBO);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, 0);
+      gl.enableVertexAttribArray(2);
+      gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 40, 24);
+
+      // --- Procedural Beveled Coin Disc Mesh ---
+      const COIN_SIDES = 24;
+      const coinVertList = [];
+      const coinIdxList = [];
+
+      function addCoinVert(x, y, z, nx, ny, nz, ringFlag) {
+        const idx = coinVertList.length / 7;
+        coinVertList.push(x, y, z, nx, ny, nz, ringFlag);
+        return idx;
+      }
+
+      const coinThickness = 0.14;
+      const coinInnerR = 0.72;
+      const coinOuterR = 1.0;
+
+      // Front (+Z) & Back (-Z) faces with raised rim ring
+      for (const side of [1, -1]) {
+        const z = side * coinThickness;
+        const centerIdx = addCoinVert(0, 0, z, 0, 0, side, 0.0);
+        const innerRingStart = coinVertList.length / 7;
+        for (let i = 0; i <= COIN_SIDES; i++) {
+          const a = (i / COIN_SIDES) * Math.PI * 2.0;
+          addCoinVert(Math.cos(a) * coinInnerR, Math.sin(a) * coinInnerR, z, 0, 0, side, 0.0);
+        }
+        const outerRingStart = coinVertList.length / 7;
+        for (let i = 0; i <= COIN_SIDES; i++) {
+          const a = (i / COIN_SIDES) * Math.PI * 2.0;
+          addCoinVert(Math.cos(a) * coinOuterR, Math.sin(a) * coinOuterR, z * 1.15, 0, 0, side, 1.0);
+        }
+
+        for (let i = 0; i < COIN_SIDES; i++) {
+          if (side > 0) {
+            coinIdxList.push(centerIdx, innerRingStart + i, innerRingStart + i + 1);
+            coinIdxList.push(innerRingStart + i, outerRingStart + i, outerRingStart + i + 1);
+            coinIdxList.push(innerRingStart + i, outerRingStart + i + 1, innerRingStart + i + 1);
+          } else {
+            coinIdxList.push(centerIdx, innerRingStart + i + 1, innerRingStart + i);
+            coinIdxList.push(innerRingStart + i, outerRingStart + i + 1, outerRingStart + i);
+            coinIdxList.push(innerRingStart + i, innerRingStart + i + 1, outerRingStart + i + 1);
+          }
+        }
+      }
+
+      // Coin outer rim cylinder
+      const rimFrontStart = coinVertList.length / 7;
+      for (let i = 0; i <= COIN_SIDES; i++) {
+        const a = (i / COIN_SIDES) * Math.PI * 2.0;
+        const cx = Math.cos(a);
+        const cy = Math.sin(a);
+        addCoinVert(cx * coinOuterR, cy * coinOuterR, coinThickness * 1.15, cx, cy, 0, 1.0);
+        addCoinVert(cx * coinOuterR, cy * coinOuterR, -coinThickness * 1.15, cx, cy, 0, 1.0);
+      }
+      for (let i = 0; i < COIN_SIDES; i++) {
+        const f0 = rimFrontStart + i * 2;
+        const b0 = f0 + 1;
+        const f1 = f0 + 2;
+        const b1 = f0 + 3;
+        coinIdxList.push(f0, b0, b1, f0, b1, f1);
+      }
+
+      const coinVertexArray = new Float32Array(coinVertList);
+      const coinIndexArray = new Uint16Array(coinIdxList);
+      const coinIndexCount = coinIndexArray.length;
+
+      const coinMeshVBO = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, coinMeshVBO);
+      gl.bufferData(gl.ARRAY_BUFFER, coinVertexArray, gl.STATIC_DRAW);
+
+      const coinIBO = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, coinIBO);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, coinIndexArray, gl.STATIC_DRAW);
+
+      const MAX_COINS = 32;
+      const coinInstanceData = new Float32Array(MAX_COINS * 8);
+      const coinActive = new Uint8Array(MAX_COINS);
+      const coinPopAnim = new Float32Array(MAX_COINS);
+      let activeCoinCount = 0;
+      let collectedCoinCount = 0;
+      let runElapsedSeconds = 0.0;
+      let courseCompleted = false;
+
+      const coinInstanceVBO = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, coinInstanceVBO);
+      gl.bufferData(gl.ARRAY_BUFFER, coinInstanceData.byteLength, gl.DYNAMIC_DRAW);
+
+      const coinVAO = gl.createVertexArray();
+      gl.bindVertexArray(coinVAO);
+      gl.bindBuffer(gl.ARRAY_BUFFER, coinMeshVBO);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12);
+      gl.enableVertexAttribArray(2);
+      gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24);
+      gl.bindBuffer(gl.ARRAY_BUFFER, coinInstanceVBO);
+      gl.enableVertexAttribArray(3);
+      gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 32, 0);
+      gl.vertexAttribDivisor(3, 1);
+      gl.enableVertexAttribArray(4);
+      gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 32, 16);
+      gl.vertexAttribDivisor(4, 1);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, coinIBO);
+
+      const coinShadowVAO = gl.createVertexArray();
+      gl.bindVertexArray(coinShadowVAO);
+      gl.bindBuffer(gl.ARRAY_BUFFER, coinMeshVBO);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, coinInstanceVBO);
+      gl.enableVertexAttribArray(3);
+      gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 32, 0);
+      gl.vertexAttribDivisor(3, 1);
+      gl.enableVertexAttribArray(4);
+      gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 32, 16);
+      gl.vertexAttribDivisor(4, 1);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, coinIBO);
+
+      gl.bindVertexArray(null);
+
+      // =========================================================================
+      // 6. PROCEDURAL SEEDED SCENE GENERATOR (TERRACES, TREES & COINS)
+      // =========================================================================
+      const TREE_THEMES = [
+        {
+          bark: [0.34, 0.25, 0.19],
+          leaves: [
+            [0.22, 0.48, 0.26],
+            [0.31, 0.58, 0.30],
+            [0.44, 0.66, 0.34]
+          ]
+        },
+        {
+          bark: [0.30, 0.23, 0.20],
+          leaves: [
+            [0.26, 0.46, 0.36],
+            [0.36, 0.57, 0.44],
+            [0.50, 0.68, 0.52]
+          ]
+        },
+        {
+          bark: [0.38, 0.27, 0.20],
+          leaves: [
+            [0.78, 0.38, 0.20],
+            [0.88, 0.56, 0.22],
+            [0.68, 0.28, 0.18]
+          ]
+        },
+        {
+          bark: [0.35, 0.26, 0.22],
+          leaves: [
+            [0.84, 0.62, 0.24],
+            [0.72, 0.54, 0.22],
+            [0.92, 0.74, 0.32]
+          ]
+        }
+      ];
+
+      // Base unit icosahedron vertices & faces for faceted polyhedral foliage clusters
+      const ICO_T = (1.0 + Math.sqrt(5.0)) * 0.5;
+      const ICO_RAW_VERTS = [
+        [-1, ICO_T, 0], [1, ICO_T, 0], [-1, -ICO_T, 0], [1, -ICO_T, 0],
+        [0, -1, ICO_T], [0, 1, ICO_T], [0, -1, -ICO_T], [0, 1, -ICO_T],
+        [ICO_T, 0, -1], [ICO_T, 0, 1], [-ICO_T, 0, -1], [-ICO_T, 0, 1]
+      ].map((v) => {
+        const l = Math.hypot(v[0], v[1], v[2]) || 1.0;
+        return [v[0] / l, v[1] / l, v[2] / l];
+      });
+
+      const ICO_FACES = [
+        [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
+        [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+        [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
+        [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]
+      ];
+
+      function pushTreeTri(ax, ay, az, sa, bx, by, bz, sb, cx, cy, cz, sc, r, g, b) {
+        if (activeTreeVertexCount + 3 > MAX_TREE_TRIANGLES * 3) return;
+        const ux = bx - ax, uy = by - ay, uz = bz - az;
+        const vx = cx - ax, vy = cy - ay, vz = cz - az;
+        let nx = uy * vz - uz * vy;
+        let ny = uz * vx - ux * vz;
+        let nz = ux * vy - uy * vx;
+        const nl = Math.hypot(nx, ny, nz) || 1.0;
+        nx /= nl; ny /= nl; nz /= nl;
+
+        let ptr = activeTreeVertexCount * 10;
+        treeVertexData[ptr++] = ax; treeVertexData[ptr++] = ay; treeVertexData[ptr++] = az;
+        treeVertexData[ptr++] = nx; treeVertexData[ptr++] = ny; treeVertexData[ptr++] = nz;
+        treeVertexData[ptr++] = r;  treeVertexData[ptr++] = g;  treeVertexData[ptr++] = b;
+        treeVertexData[ptr++] = sa;
+
+        treeVertexData[ptr++] = bx; treeVertexData[ptr++] = by; treeVertexData[ptr++] = bz;
+        treeVertexData[ptr++] = nx; treeVertexData[ptr++] = ny; treeVertexData[ptr++] = nz;
+        treeVertexData[ptr++] = r;  treeVertexData[ptr++] = g;  treeVertexData[ptr++] = b;
+        treeVertexData[ptr++] = sb;
+
+        treeVertexData[ptr++] = cx; treeVertexData[ptr++] = cy; treeVertexData[ptr++] = cz;
+        treeVertexData[ptr++] = nx; treeVertexData[ptr++] = ny; treeVertexData[ptr++] = nz;
+        treeVertexData[ptr++] = r;  treeVertexData[ptr++] = g;  treeVertexData[ptr++] = b;
+        treeVertexData[ptr++] = sc;
+
+        activeTreeVertexCount += 3;
+      }
+
+      function buildTreeBranchTube(pts, radii, sides, barkRgb, rootFlare) {
+        const rings = [];
+        for (let k = 0; k < pts.length; k++) {
+          const p = pts[k];
+          const prev = pts[Math.max(0, k - 1)];
+          const next = pts[Math.min(pts.length - 1, k + 1)];
+          let tx = next[0] - prev[0];
+          let ty = next[1] - prev[1];
+          let tz = next[2] - prev[2];
+          const tl = Math.hypot(tx, ty, tz) || 1.0;
+          tx /= tl; ty /= tl; tz /= tl;
+
+          let refX = 0.0, refY = 0.0, refZ = 1.0;
+          if (Math.abs(tz) > 0.9) {
+            refX = 1.0; refY = 0.0; refZ = 0.0;
+          }
+          let sx = refY * tz - refZ * ty;
+          let sy = refZ * tx - refX * tz;
+          let sz = refX * ty - refY * tx;
+          const sl = Math.hypot(sx, sy, sz) || 1.0;
+          sx /= sl; sy /= sl; sz /= sl;
+
+          const ux = ty * sz - tz * sy;
+          const uy = tz * sx - tx * sz;
+          const uz = tx * sy - ty * sx;
+
+          const r = radii[k];
+          const ring = [];
+          for (let s = 0; s < sides; s++) {
+            const ang = (s / sides) * Math.PI * 2.0;
+            const flare = (k === 0 && rootFlare > 0.0) ? (1.0 + rootFlare * Math.max(0.0, Math.cos(ang * 3.0))) : 1.0;
+            const rr = r * flare;
+            const cosA = Math.cos(ang);
+            const sinA = Math.sin(ang);
+            ring.push([
+              p[0] + (sx * cosA + ux * sinA) * rr,
+              p[1] + (sy * cosA + uy * sinA) * rr,
+              p[2] + (sz * cosA + uz * sinA) * rr
+            ]);
+          }
+          rings.push(ring);
+        }
+
+        const br = barkRgb[0];
+        const bg = barkRgb[1];
+        const bb = barkRgb[2];
+
+        for (let k = 0; k < rings.length - 1; k++) {
+          const r0 = rings[k];
+          const r1 = rings[k + 1];
+          const shade = 0.92 + 0.08 * (k / Math.max(1, rings.length - 1));
+          for (let s = 0; s < sides; s++) {
+            const s2 = (s + 1) % sides;
+            const v00 = r0[s], v10 = r0[s2], v11 = r1[s2], v01 = r1[s];
+            pushTreeTri(
+              v00[0], v00[1], v00[2], 0.0,
+              v10[0], v10[1], v10[2], 0.0,
+              v11[0], v11[1], v11[2], 0.0,
+              br * shade, bg * shade, bb * shade
+            );
+            pushTreeTri(
+              v00[0], v00[1], v00[2], 0.0,
+              v11[0], v11[1], v11[2], 0.0,
+              v01[0], v01[1], v01[2], 0.0,
+              br * shade, bg * shade, bb * shade
+            );
+          }
+        }
+      }
+
+      function buildFoliageCluster(cx, cy, cz, rx, ry, rz, yaw, leafPalette, swayStrength, rng) {
+        const cosY = Math.cos(yaw);
+        const sinY = Math.sin(yaw);
+        const verts = new Array(ICO_RAW_VERTS.length);
+
+        for (let i = 0; i < ICO_RAW_VERTS.length; i++) {
+          const v = ICO_RAW_VERTS[i];
+          const bump = 0.84 + rng() * 0.34;
+          const squashY = v[1] < 0.0 ? 0.68 : 1.08;
+          const lx = v[0] * rx * bump;
+          const ly = v[1] * ry * bump * squashY;
+          const lz = v[2] * rz * bump;
+
+          const wx = cx + lx * cosY + lz * sinY;
+          const wy = cy + ly;
+          const wz = cz - lx * sinY + lz * cosY;
+          const sway = swayStrength * Math.max(0.25, (v[1] * 0.5 + 0.65));
+          verts[i] = [wx, wy, wz, sway];
+        }
+
+        for (let f = 0; f < ICO_FACES.length; f++) {
+          const [ia, ib, ic] = ICO_FACES[f];
+          const a = verts[ia];
+          const b = verts[ib];
+          const c = verts[ic];
+          const avgNy = (ICO_RAW_VERTS[ia][1] + ICO_RAW_VERTS[ib][1] + ICO_RAW_VERTS[ic][1]) / 3.0;
+          const palIdx = avgNy > 0.32 ? 2 : (avgNy < -0.25 ? 0 : 1);
+          const col = leafPalette[palIdx];
+          const jitter = 0.93 + rng() * 0.14;
+          pushTreeTri(
+            a[0], a[1], a[2], a[3],
+            b[0], b[1], b[2], b[3],
+            c[0], c[1], c[2], c[3],
+            col[0] * jitter, col[1] * jitter, col[2] * jitter
+          );
+        }
+      }
+
+      function buildLowPolyTree(tx, tz, scale, theme, rng) {
+        const trunkH = (3.4 + rng() * 1.6) * scale;
+        const baseR = (0.34 + rng() * 0.10) * scale;
+        const leanAng = rng() * Math.PI * 2.0;
+        const leanAmt = (0.25 + rng() * 0.45) * scale;
+        const lx = Math.cos(leanAng) * leanAmt;
+        const lz = Math.sin(leanAng) * leanAmt;
+
+        const trunkPts = [
+          [tx, -0.05, tz],
+          [tx + lx * 0.25, trunkH * 0.34, tz + lz * 0.25],
+          [tx + lx * 0.68, trunkH * 0.70, tz + lz * 0.68],
+          [tx + lx, trunkH, tz + lz]
+        ];
+        const trunkRadii = [baseR * 1.32, baseR * 0.88, baseR * 0.64, baseR * 0.46];
+        buildTreeBranchTube(trunkPts, trunkRadii, 7, theme.bark, 0.28);
+
+        const crownBaseX = trunkPts[3][0];
+        const crownBaseY = trunkPts[3][1];
+        const crownBaseZ = trunkPts[3][2];
+
+        // Central upper leader & crown cluster
+        const topX = crownBaseX + lx * 0.35;
+        const topY = crownBaseY + 1.15 * scale;
+        const topZ = crownBaseZ + lz * 0.35;
+        buildTreeBranchTube(
+          [[crownBaseX, crownBaseY - 0.1, crownBaseZ], [topX, topY, topZ]],
+          [baseR * 0.44, baseR * 0.20],
+          5,
+          theme.bark,
+          0.0
+        );
+        buildFoliageCluster(
+          topX,
+          topY + 0.35 * scale,
+          topZ,
+          (1.45 + rng() * 0.35) * scale,
+          (1.05 + rng() * 0.25) * scale,
+          (1.45 + rng() * 0.35) * scale,
+          rng() * Math.PI * 2.0,
+          theme.leaves,
+          1.15 * scale,
+          rng
+        );
+
+        // 3-4 primary forked limbs + secondary twigs
+        const branchCount = 3 + (rng() < 0.55 ? 1 : 0);
+        const startAzim = rng() * Math.PI * 2.0;
+        for (let b = 0; b < branchCount; b++) {
+          const azim = startAzim + (b / branchCount) * Math.PI * 2.0 + (rng() - 0.5) * 0.45;
+          const bLen = (1.45 + rng() * 0.65) * scale;
+          const rise = (0.75 + rng() * 0.55) * scale;
+          const dirX = Math.cos(azim);
+          const dirZ = Math.sin(azim);
+
+          const startT = 0.72 + rng() * 0.25;
+          const sx = tx + lx * startT;
+          const sy = trunkH * startT;
+          const sz = tz + lz * startT;
+
+          const midX = sx + dirX * bLen * 0.55;
+          const midY = sy + rise * 0.62;
+          const midZ = sz + dirZ * bLen * 0.55;
+
+          const tipX = sx + dirX * bLen;
+          const tipY = sy + rise;
+          const tipZ = sz + dirZ * bLen;
+
+          buildTreeBranchTube(
+            [[sx, sy, sz], [midX, midY, midZ], [tipX, tipY, tipZ]],
+            [baseR * 0.42, baseR * 0.28, baseR * 0.16],
+            5,
+            theme.bark,
+            0.0
+          );
+
+          buildFoliageCluster(
+            tipX,
+            tipY + 0.22 * scale,
+            tipZ,
+            (1.18 + rng() * 0.38) * scale,
+            (0.82 + rng() * 0.26) * scale,
+            (1.18 + rng() * 0.38) * scale,
+            azim,
+            theme.leaves,
+            (0.95 + rng() * 0.35) * scale,
+            rng
+          );
+
+          const subAzim = azim + (rng() < 0.5 ? 0.65 : -0.65);
+          const subLen = (0.85 + rng() * 0.4) * scale;
+          const subTipX = midX + Math.cos(subAzim) * subLen;
+          const subTipY = midY + (0.55 + rng() * 0.35) * scale;
+          const subTipZ = midZ + Math.sin(subAzim) * subLen;
+
+          buildTreeBranchTube(
+            [[midX, midY, midZ], [subTipX, subTipY, subTipZ]],
+            [baseR * 0.24, baseR * 0.13],
+            5,
+            theme.bark,
+            0.0
+          );
+
+          buildFoliageCluster(
+            subTipX,
+            subTipY + 0.15 * scale,
+            subTipZ,
+            (0.88 + rng() * 0.32) * scale,
+            (0.68 + rng() * 0.25) * scale,
+            (0.88 + rng() * 0.32) * scale,
+            subAzim,
+            theme.leaves,
+            (1.15 + rng() * 0.4) * scale,
+            rng
+          );
+        }
+
+        return { radius: baseR * 1.15, height: trunkH };
+      }
+
+      // Pushes a flat-shaded triangle into platformVertexData
+      function pushPlatTri(ax, ay, az, bx, by, bz, cx, cy, cz, r, g, b, topFlag) {
+        if (activePlatformVertexCount + 3 > MAX_PLAT_TRIANGLES * 3) return;
+        const ux = bx - ax, uy = by - ay, uz = bz - az;
+        const vx = cx - ax, vy = cy - ay, vz = cz - az;
+        let nx = uy * vz - uz * vy;
+        let ny = uz * vx - ux * vz;
+        let nz = ux * vy - uy * vx;
+        const nl = Math.hypot(nx, ny, nz) || 1.0;
+        nx /= nl; ny /= nl; nz /= nl;
+
+        let ptr = activePlatformVertexCount * 10;
+        platformVertexData[ptr++] = ax; platformVertexData[ptr++] = ay; platformVertexData[ptr++] = az;
+        platformVertexData[ptr++] = nx; platformVertexData[ptr++] = ny; platformVertexData[ptr++] = nz;
+        platformVertexData[ptr++] = r;  platformVertexData[ptr++] = g;  platformVertexData[ptr++] = b;
+        platformVertexData[ptr++] = topFlag;
+
+        platformVertexData[ptr++] = bx; platformVertexData[ptr++] = by; platformVertexData[ptr++] = bz;
+        platformVertexData[ptr++] = nx; platformVertexData[ptr++] = ny; platformVertexData[ptr++] = nz;
+        platformVertexData[ptr++] = r;  platformVertexData[ptr++] = g;  platformVertexData[ptr++] = b;
+        platformVertexData[ptr++] = topFlag;
+
+        platformVertexData[ptr++] = cx; platformVertexData[ptr++] = cy; platformVertexData[ptr++] = cz;
+        platformVertexData[ptr++] = nx; platformVertexData[ptr++] = ny; platformVertexData[ptr++] = nz;
+        platformVertexData[ptr++] = r;  platformVertexData[ptr++] = g;  platformVertexData[ptr++] = b;
+        platformVertexData[ptr++] = topFlag;
+
+        activePlatformVertexCount += 3;
+      }
+
+      // Registers a solid platform AABB and builds a beveled stone-cliff + grass-cap mesh
+      function addTerracePlatform(cx, cz, halfW, halfD, bottomY, topY, isFloating, rng) {
+        if (activePlatformCount >= MAX_PLATFORMS) return -1;
+        const idx = activePlatformCount++;
+        platMinX[idx] = cx - halfW;
+        platMaxX[idx] = cx + halfW;
+        platMinZ[idx] = cz - halfD;
+        platMaxZ[idx] = cz + halfD;
+        platBottomY[idx] = bottomY;
+        platTopY[idx] = topY;
+
+        const capThick = Math.min(0.45, (topY - bottomY) * 0.25);
+        const capBotY = topY - capThick;
+        const skirtExpand = isFloating ? 0.15 : 0.45;
+        const bx0 = cx - halfW - skirtExpand;
+        const bx1 = cx + halfW + skirtExpand;
+        const bz0 = cz - halfD - skirtExpand;
+        const bz1 = cz + halfD + skirtExpand;
+
+        const tx0 = cx - halfW;
+        const tx1 = cx + halfW;
+        const tz0 = cz - halfD;
+        const tz1 = cz + halfD;
+
+        const stoneTone = 0.56 + rng() * 0.12;
+        const sr = stoneTone * 0.96;
+        const sg = stoneTone * 0.98;
+        const sb = stoneTone * 1.03;
+
+        const gr = isFloating ? 0.56 + rng() * 0.08 : 0.44 + rng() * 0.08;
+        const gg = isFloating ? 0.76 + rng() * 0.08 : 0.68 + rng() * 0.08;
+        const gb = isFloating ? 0.50 + rng() * 0.06 : 0.42 + rng() * 0.06;
+
+        // 1. Stone body / cliff skirt (from bottomY up to capBotY)
+        pushPlatTri(bx0, bottomY, bz1, bx1, bottomY, bz1, tx1, capBotY, tz1, sr, sg, sb, 0.0);
+        pushPlatTri(bx0, bottomY, bz1, tx1, capBotY, tz1, tx0, capBotY, tz1, sr, sg, sb, 0.0);
+
+        pushPlatTri(bx1, bottomY, bz0, bx0, bottomY, bz0, tx0, capBotY, tz0, sr * 0.94, sg * 0.94, sb * 0.94, 0.0);
+        pushPlatTri(bx1, bottomY, bz0, tx0, capBotY, tz0, tx1, capBotY, tz0, sr * 0.94, sg * 0.94, sb * 0.94, 0.0);
+
+        pushPlatTri(bx1, bottomY, bz1, bx1, bottomY, bz0, tx1, capBotY, tz0, sr * 0.97, sg * 0.97, sb * 0.97, 0.0);
+        pushPlatTri(bx1, bottomY, bz1, tx1, capBotY, tz0, tx1, capBotY, tz1, sr * 0.97, sg * 0.97, sb * 0.97, 0.0);
+
+        pushPlatTri(bx0, bottomY, bz0, bx0, bottomY, bz1, tx0, capBotY, tz1, sr * 0.92, sg * 0.92, sb * 0.92, 0.0);
+        pushPlatTri(bx0, bottomY, bz0, tx0, capBotY, tz1, tx0, capBotY, tz0, sr * 0.92, sg * 0.92, sb * 0.92, 0.0);
+
+        // Tapered underside keel for floating sky-islands
+        if (isFloating) {
+          const keelY = bottomY - Math.min(2.6, (halfW + halfD) * 0.36);
+          pushPlatTri(bx0, bottomY, bz1, cx, keelY, cz, bx1, bottomY, bz1, sr * 0.78, sg * 0.80, sb * 0.86, 0.0);
+          pushPlatTri(bx1, bottomY, bz1, cx, keelY, cz, bx1, bottomY, bz0, sr * 0.74, sg * 0.76, sb * 0.82, 0.0);
+          pushPlatTri(bx1, bottomY, bz0, cx, keelY, cz, bx0, bottomY, bz0, sr * 0.70, sg * 0.72, sb * 0.78, 0.0);
+          pushPlatTri(bx0, bottomY, bz0, cx, keelY, cz, bx0, bottomY, bz1, sr * 0.75, sg * 0.77, sb * 0.83, 0.0);
+        }
+
+        // 2. Grassy / mossy top cap rim & flat top walkable deck
+        const lip = 0.08;
+        const cx0 = tx0 - lip, cx1 = tx1 + lip, cz0 = tz0 - lip, cz1 = tz1 + lip;
+        pushPlatTri(tx0, capBotY, tz1, tx1, capBotY, tz1, cx1, topY, cz1, gr * 0.88, gg * 0.88, gb * 0.88, 0.0);
+        pushPlatTri(tx0, capBotY, tz1, cx1, topY, cz1, cx0, topY, cz1, gr * 0.88, gg * 0.88, gb * 0.88, 0.0);
+
+        pushPlatTri(tx1, capBotY, tz0, tx0, capBotY, tz0, cx0, topY, cz0, gr * 0.85, gg * 0.85, gb * 0.85, 0.0);
+        pushPlatTri(tx1, capBotY, tz0, cx0, topY, cz0, cx1, topY, cz0, gr * 0.85, gg * 0.85, gb * 0.85, 0.0);
+
+        pushPlatTri(tx1, capBotY, tz1, tx1, capBotY, tz0, cx1, topY, cz0, gr * 0.87, gg * 0.87, gb * 0.87, 0.0);
+        pushPlatTri(tx1, capBotY, tz1, cx1, topY, cz0, cx1, topY, cz1, gr * 0.87, gg * 0.87, gb * 0.87, 0.0);
+
+        pushPlatTri(tx0, capBotY, tz0, tx0, capBotY, tz1, cx0, topY, cz1, gr * 0.84, gg * 0.84, gb * 0.84, 0.0);
+        pushPlatTri(tx0, capBotY, tz0, cx0, topY, cz1, cx0, topY, cz0, gr * 0.84, gg * 0.84, gb * 0.84, 0.0);
+
+        // Top deck
+        pushPlatTri(cx0, topY, cz1, cx1, topY, cz1, cx1, topY, cz0, gr, gg, gb, 1.0);
+        pushPlatTri(cx0, topY, cz1, cx1, topY, cz0, cx0, topY, cz0, gr, gg, gb, 1.0);
+
+        return idx;
+      }
+
+      // Queries highest walkable ground or platform top beneath (x, z) given feet at footY
+      function getSupportHeightAt(x, z, footY, stepAllowance) {
+        let bestY = sampleTerrainHeight(x, z);
+        const reachY = footY + stepAllowance;
+        const pad = 0.36;
+        for (let i = 0; i < activePlatformCount; i++) {
+          if (
+            x + pad >= platMinX[i] &&
+            x - pad <= platMaxX[i] &&
+            z + pad >= platMinZ[i] &&
+            z - pad <= platMaxZ[i]
+          ) {
+            const topY = platTopY[i];
+            if (topY <= reachY && topY > bestY) {
+              bestY = topY;
+            }
+          }
+        }
+        return bestY;
+      }
+
+      let currentSeed = 482910;
+
+      function createRng(seed) {
+        let a = seed >>> 0;
+        return function rng() {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function generateWorld(seed) {
+        currentSeed = seed >>> 0;
+        const rng = createRng(currentSeed);
+
+        activePlatformCount = 0;
+        activePlatformVertexCount = 0;
+        activeTreeVertexCount = 0;
+
+        // 1. Build 4 climbing spirals / stepped stone terrace routes + sky-islands
+        const routeCount = 4;
+        const coinSpots = [];
+
+        for (let r = 0; r < routeCount; r++) {
+          const baseAngle = (r / routeCount) * Math.PI * 2.0 + (rng() - 0.5) * 0.45;
+          let dist = 9.5 + rng() * 2.5;
+          let angle = baseAngle;
+          const firstGroundY = sampleTerrainHeight(Math.cos(angle) * dist, Math.sin(angle) * dist);
+          let curTopY = firstGroundY + 1.55;
+
+          const stepsInRoute = 6 + Math.floor(rng() * 3);
+          for (let s = 0; s < stepsInRoute; s++) {
+            const px = Math.cos(angle) * dist;
+            const pz = Math.sin(angle) * dist;
+            const groundY = sampleTerrainHeight(px, pz);
+            if (curTopY < groundY + 1.25) {
+              curTopY = groundY + 1.45;
+            }
+
+            const halfW = Math.max(2.1, 3.3 - s * 0.14 + (rng() - 0.5) * 0.5);
+            const halfD = Math.max(2.1, 3.3 - s * 0.14 + (rng() - 0.5) * 0.5);
+            const isFloating = s >= 3 && (curTopY - groundY > 4.2);
+            const bottomY = isFloating ? (curTopY - 1.35) : (groundY - 2.5);
+
+            addTerracePlatform(px, pz, halfW, halfD, bottomY, curTopY, isFloating, rng);
+
+            if (s % 2 === 1 || s === stepsInRoute - 1) {
+              coinSpots.push([px, curTopY + 1.25, pz]);
+            }
+
+            const arcStep = (4.4 + rng() * 1.1) / Math.max(dist, 8.0);
+            angle += (r % 2 === 0 ? 1.0 : -1.0) * arcStep;
+            dist += 2.6 + rng() * 1.8;
+            curTopY += 1.55 + rng() * 0.50;
+          }
+        }
+
+        // Add standalone mid-field stepping stones
+        for (let k = 0; k < 6; k++) {
+          const ang = rng() * Math.PI * 2.0;
+          const dist = 12.0 + rng() * 28.0;
+          const px = Math.cos(ang) * dist;
+          const pz = Math.sin(ang) * dist;
+          if (Math.hypot(px, pz - 18.0) < 6.5) continue;
+
+          const gy = sampleTerrainHeight(px, pz);
+          const topY = gy + 1.6 + rng() * 1.8;
+          const hw = 2.2 + rng() * 1.1;
+          const hd = 2.2 + rng() * 1.1;
+          addTerracePlatform(px, pz, hw, hd, gy - 2.0, topY, false, rng);
+          if (k % 2 === 0) {
+            coinSpots.push([px, topY + 1.25, pz]);
+          }
+        }
+
+        if (activePlatformVertexCount > 0) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, platformVBO);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, platformVertexData.subarray(0, activePlatformVertexCount * 10));
+        }
+
+        // 2. Seed & build procedural low-poly trees across the rolling hills
+        const targetTrees = 20 + Math.floor(rng() * 10);
+        let tCount = 0;
+        let tAttempts = 0;
+
+        while (tCount < targetTrees && tAttempts < 1600) {
+          tAttempts++;
+          const ang = rng() * Math.PI * 2.0;
+          const dist = 7.5 + Math.pow(rng(), 0.78) * 58.0;
+          const tx = Math.cos(ang) * dist;
+          const tz = Math.sin(ang) * dist;
+          const tScale = 0.85 + rng() * 0.85;
+          const clearance = 2.4 * tScale;
+
+          if (Math.hypot(tx, tz - 18.0) < clearance + 4.5) continue;
+
+          let blocked = false;
+          for (let p = 0; p < activePlatformCount; p++) {
+            if (
+              tx + clearance >= platMinX[p] &&
+              tx - clearance <= platMaxX[p] &&
+              tz + clearance >= platMinZ[p] &&
+              tz - clearance <= platMaxZ[p]
+            ) {
+              blocked = true;
+              break;
+            }
+          }
+          if (blocked) continue;
+
+          for (let j = 0; j < tCount; j++) {
+            const dx = tx - treeTrunkX[j];
+            const dz = tz - treeTrunkZ[j];
+            const minTreeSep = clearance + treeTrunkR[j] * 3.5 + 2.0;
+            if (dx * dx + dz * dz < minTreeSep * minTreeSep) {
+              blocked = true;
+              break;
+            }
+          }
+          if (blocked) continue;
+
+          const baseY = sampleTerrainHeight(tx, tz) - 0.15;
+          const theme = TREE_THEMES[Math.floor(rng() * TREE_THEMES.length)];
+          const startVert = activeTreeVertexCount;
+          const trunkInfo = buildLowPolyTree(tx, tz, tScale, theme, rng);
+          for (let v = startVert; v < activeTreeVertexCount; v++) {
+            treeVertexData[v * 10 + 1] += baseY;
+          }
+
+          treeTrunkX[tCount] = tx;
+          treeTrunkZ[tCount] = tz;
+          treeTrunkR[tCount] = trunkInfo.radius;
+          treeTrunkBaseY[tCount] = baseY;
+          treeTrunkH[tCount] = trunkInfo.height;
+          tCount++;
+        }
+
+        activeTreeCount = tCount;
+        if (activeTreeVertexCount > 0) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, treeVBO);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, treeVertexData.subarray(0, activeTreeVertexCount * 10));
+        }
+
+        // 3. Place spinning golden coins on terraces + scenic hillside trails
+        const targetCoins = 22;
+        let cCount = 0;
+        collectedCoinCount = 0;
+        runElapsedSeconds = 0.0;
+        courseCompleted = false;
+        victoryBanner.classList.add('hidden');
+
+        for (let i = 0; i < coinSpots.length && cCount < targetCoins; i++) {
+          const [cx, cy, cz] = coinSpots[i];
+          const base = cCount * 8;
+          coinInstanceData[base + 0] = cx;
+          coinInstanceData[base + 1] = cy;
+          coinInstanceData[base + 2] = cz;
+          coinInstanceData[base + 3] = 0.68;
+          coinInstanceData[base + 4] = rng() * Math.PI * 2.0;
+          coinInstanceData[base + 5] = 0.0;
+          coinInstanceData[base + 6] = 1.0;
+          coinInstanceData[base + 7] = 0.0;
+          coinActive[cCount] = 1;
+          coinPopAnim[cCount] = 0.0;
+          cCount++;
+        }
+
+        let cAttempts = 0;
+        while (cCount < targetCoins && cAttempts < 1400) {
+          cAttempts++;
+          const ang = rng() * Math.PI * 2.0;
+          const dist = 6.5 + Math.pow(rng(), 0.82) * 42.0;
+          const cx = Math.cos(ang) * dist;
+          const cz = Math.sin(ang) * dist;
+          if (Math.hypot(cx, cz - 18.0) < 5.0) continue;
+
+          const supportY = getSupportHeightAt(cx, cz, 999.0, 999.0);
+          const cy = supportY + 1.25;
+
+          let blocked = false;
+          for (let t = 0; t < activeTreeCount; t++) {
+            const dx = cx - treeTrunkX[t];
+            const dz = cz - treeTrunkZ[t];
+            if (dx * dx + dz * dz < (treeTrunkR[t] + 1.4) * (treeTrunkR[t] + 1.4)) {
+              blocked = true;
+              break;
+            }
+          }
+          if (blocked) continue;
+
+          let dup = false;
+          for (let j = 0; j < cCount; j++) {
+            const jBase = j * 8;
+            if (Math.hypot(cx - coinInstanceData[jBase + 0], cy - coinInstanceData[jBase + 1], cz - coinInstanceData[jBase + 2]) < 4.0) {
+              dup = true;
+              break;
+            }
+          }
+          if (dup) continue;
+
+          const base = cCount * 8;
+          coinInstanceData[base + 0] = cx;
+          coinInstanceData[base + 1] = cy;
+          coinInstanceData[base + 2] = cz;
+          coinInstanceData[base + 3] = 0.68;
+          coinInstanceData[base + 4] = rng() * Math.PI * 2.0;
+          coinInstanceData[base + 5] = 0.0;
+          coinInstanceData[base + 6] = 1.0;
+          coinInstanceData[base + 7] = 0.0;
+          coinActive[cCount] = 1;
+          coinPopAnim[cCount] = 0.0;
+          cCount++;
+        }
+
+        activeCoinCount = cCount;
+        uploadCoinInstances();
+
+        statCoins.textContent = '0 / ' + activeCoinCount;
+        statTimer.textContent = '00.0s';
+        statSeed.textContent = String(currentSeed);
+        statCount.textContent = String(activePlatformCount);
+        statTrees.textContent = String(activeTreeCount);
+      }
+
+      function uploadCoinInstances() {
+        if (activeCoinCount > 0) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, coinInstanceVBO);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, coinInstanceData.subarray(0, activeCoinCount * 8));
+        }
+      }
+
+      // =========================================================================
+      // 7. GROUNDED FIRST-PERSON PLAYER CONTROLLER & COIN COLLECTION
+      // =========================================================================
+      const PLAYER_EYE_HEIGHT = 1.75;
+      const PLAYER_RADIUS = 0.42;
+      const PLAYER_GRAVITY = 26.0;
+      const PLAYER_JUMP_SPEED = 12.2;
+      const WALK_SPEED = 9.5;
+      const SPRINT_SPEED = 14.8;
+
+      let playerFootY = 0.0;
+      let playerVelY = 0.0;
+      let isGrounded = true;
+      let coyoteTimer = 0.0;
+      let jumpBufferTimer = 0.0;
+
+      function updateCoinsAndScoring(dt) {
+        if (!courseCompleted && activeCoinCount > 0) {
+          runElapsedSeconds += dt;
+          statTimer.textContent = runElapsedSeconds.toFixed(1).padStart(4, '0') + 's';
+        }
+
+        let dirty = false;
+        const playerMidY = playerFootY + PLAYER_EYE_HEIGHT * 0.55;
+
+        for (let i = 0; i < activeCoinCount; i++) {
+          const base = i * 8;
+          const cx = coinInstanceData[base + 0];
+          const cy = coinInstanceData[base + 1];
+          const cz = coinInstanceData[base + 2];
+          const coinRad = coinInstanceData[base + 3];
+
+          if (coinActive[i] === 1) {
+            const pdx = camPos[0] - cx;
+            const pdy = playerMidY - cy;
+            const pdz = camPos[2] - cz;
+            const reach = coinRad + 1.35;
+            const grabbed = (pdx * pdx + pdz * pdz) < reach * reach && Math.abs(pdy) < 1.85;
+
+            if (grabbed) {
+              coinActive[i] = 0;
+              coinPopAnim[i] = 0.001;
+              coinInstanceData[base + 6] = 0.0;
+              collectedCoinCount++;
+              dirty = true;
+
+              statCoins.textContent = collectedCoinCount + ' / ' + activeCoinCount;
+              const isAllDone = collectedCoinCount >= activeCoinCount;
+              playCoinSound(collectedCoinCount, isAllDone);
+
+              if (isAllDone && !courseCompleted) {
+                courseCompleted = true;
+                victoryTime.textContent = runElapsedSeconds.toFixed(2) + 's';
+                victorySeed.textContent = String(currentSeed);
+                victoryBanner.classList.remove('hidden');
+                if (document.pointerLockElement === canvas && document.exitPointerLock) {
+                  document.exitPointerLock();
+                }
+              }
+            }
+          } else if (coinPopAnim[i] > 0.0 && coinPopAnim[i] < 1.0) {
+            coinPopAnim[i] = Math.min(1.0, coinPopAnim[i] + dt * 3.4);
+            coinInstanceData[base + 5] = coinPopAnim[i];
+            dirty = true;
+          }
+        }
+
+        if (dirty) {
+          uploadCoinInstances();
+        }
+      }
+
+      // =========================================================================
+      // 8. UNIFORM LOCATIONS & PREALLOCATED FRAME STATE
+      // =========================================================================
+      const skyUniforms = {
+        uCamForward: gl.getUniformLocation(skyProgram, 'uCamForward'),
+        uCamRight: gl.getUniformLocation(skyProgram, 'uCamRight'),
+        uCamUp: gl.getUniformLocation(skyProgram, 'uCamUp'),
+        uTanHalfFov: gl.getUniformLocation(skyProgram, 'uTanHalfFov'),
+        uAspect: gl.getUniformLocation(skyProgram, 'uAspect'),
+        uSunDir: gl.getUniformLocation(skyProgram, 'uSunDir'),
+        uSkyZenith: gl.getUniformLocation(skyProgram, 'uSkyZenith'),
+        uSkyHorizon: gl.getUniformLocation(skyProgram, 'uSkyHorizon')
+      };
+
+      const groundUniforms = {
+        uViewProj: gl.getUniformLocation(groundProgram, 'uViewProj'),
+        uCamPos: gl.getUniformLocation(groundProgram, 'uCamPos'),
+        uSunDir: gl.getUniformLocation(groundProgram, 'uSunDir'),
+        uSkyHorizon: gl.getUniformLocation(groundProgram, 'uSkyHorizon'),
+        uFogDensity: gl.getUniformLocation(groundProgram, 'uFogDensity')
+      };
+
+      const platformUniforms = {
+        uViewProj: gl.getUniformLocation(platformProgram, 'uViewProj'),
+        uCamPos: gl.getUniformLocation(platformProgram, 'uCamPos'),
+        uSunDir: gl.getUniformLocation(platformProgram, 'uSunDir'),
+        uSkyHorizon: gl.getUniformLocation(platformProgram, 'uSkyHorizon'),
+        uFogDensity: gl.getUniformLocation(platformProgram, 'uFogDensity')
+      };
+
+      const treeUniforms = {
+        uViewProj: gl.getUniformLocation(treeProgram, 'uViewProj'),
+        uTime: gl.getUniformLocation(treeProgram, 'uTime'),
+        uCamPos: gl.getUniformLocation(treeProgram, 'uCamPos'),
+        uSunDir: gl.getUniformLocation(treeProgram, 'uSunDir'),
+        uSkyHorizon: gl.getUniformLocation(treeProgram, 'uSkyHorizon'),
+        uFogDensity: gl.getUniformLocation(treeProgram, 'uFogDensity')
+      };
+
+      const treeShadowUniforms = {
+        uViewProj: gl.getUniformLocation(treeShadowProgram, 'uViewProj'),
+        uSunDir: gl.getUniformLocation(treeShadowProgram, 'uSunDir'),
+        uTime: gl.getUniformLocation(treeShadowProgram, 'uTime'),
+        uCamPos: gl.getUniformLocation(treeShadowProgram, 'uCamPos'),
+        uFogDensity: gl.getUniformLocation(treeShadowProgram, 'uFogDensity')
+      };
+
+      const coinUniforms = {
+        uViewProj: gl.getUniformLocation(coinProgram, 'uViewProj'),
+        uTime: gl.getUniformLocation(coinProgram, 'uTime'),
+        uCamPos: gl.getUniformLocation(coinProgram, 'uCamPos'),
+        uSunDir: gl.getUniformLocation(coinProgram, 'uSunDir'),
+        uSkyHorizon: gl.getUniformLocation(coinProgram, 'uSkyHorizon'),
+        uFogDensity: gl.getUniformLocation(coinProgram, 'uFogDensity')
+      };
+
+      const coinShadowUniforms = {
+        uViewProj: gl.getUniformLocation(coinShadowProgram, 'uViewProj'),
+        uSunDir: gl.getUniformLocation(coinShadowProgram, 'uSunDir'),
+        uTime: gl.getUniformLocation(coinShadowProgram, 'uTime'),
+        uCamPos: gl.getUniformLocation(coinShadowProgram, 'uCamPos'),
+        uFogDensity: gl.getUniformLocation(coinShadowProgram, 'uFogDensity')
+      };
+
+      const projMatrix = Mat4.create();
+      const viewMatrix = Mat4.create();
+      const viewProjMatrix = Mat4.create();
+
+      const camPos = new Float32Array([0.0, 1.75, 18.0]);
+      const camForward = new Float32Array([0.0, 0.0, -1.0]);
+      const camRight = new Float32Array([1.0, 0.0, 0.0]);
+      const camUp = new Float32Array([0.0, 1.0, 0.0]);
+
+      const SUN_DIR = new Float32Array([0.56, 0.68, 0.47]);
+      const SKY_ZENITH = new Float32Array([0.33, 0.58, 0.86]);
+      const SKY_HORIZON = new Float32Array([0.83, 0.89, 0.94]);
+      const FOG_DENSITY = 0.0080;
+      const FOV_RAD = (62 * Math.PI) / 180;
+      const TAN_HALF_FOV = Math.tan(FOV_RAD * 0.5);
+
+      let yaw = 0.0;
+      let pitch = 0.04;
+
+      function resetCamera() {
+        camPos[0] = 0.0;
+        camPos[2] = 18.0;
+        playerFootY = sampleTerrainHeight(0.0, 18.0);
+        camPos[1] = playerFootY + PLAYER_EYE_HEIGHT;
+        playerVelY = 0.0;
+        isGrounded = true;
+        coyoteTimer = 0.0;
+        jumpBufferTimer = 0.0;
+        yaw = 0.0;
+        pitch = 0.04;
+      }
+
+      generateWorld(currentSeed);
+      resetCamera();
+
+      // =========================================================================
+      // 9. INPUT HANDLING (POINTER LOCK + DRAG FALLBACK + KEYBOARD + TOUCH)
+      // =========================================================================
+      const keys = Object.create(null);
+      let isPointerLocked = false;
+      let isDragging = false;
+      let lastPointerX = 0;
+      let lastPointerY = 0;
+
+      function updateLockBadge() {
+        if (isPointerLocked) {
+          lockBadge.textContent = 'Pointer Locked';
+          lockBadge.className = 'px-2 py-0.5 text-[10px] font-medium rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30';
+        } else {
+          lockBadge.textContent = 'Drag / Click Look';
+          lockBadge.className = 'px-2 py-0.5 text-[10px] font-medium rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30';
+        }
+      }
+
+      document.addEventListener('pointerlockchange', () => {
+        isPointerLocked = document.pointerLockElement === canvas;
+        updateLockBadge();
+      });
+
+      document.addEventListener('pointerlockerror', () => {
+        isPointerLocked = false;
+        updateLockBadge();
+      });
+
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        ensureAudio();
+        isDragging = true;
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        if (!isPointerLocked && canvas.requestPointerLock) {
+          try {
+            const promise = canvas.requestPointerLock();
+            if (promise && typeof promise.catch === 'function') {
+              promise.catch(() => {});
+            }
+          } catch (_) {
+            // Drag fallback stays active
+          }
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        isDragging = false;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        const sensitivity = 0.0022;
+        if (isPointerLocked) {
+          yaw -= e.movementX * sensitivity;
+          pitch -= e.movementY * sensitivity;
+        } else if (isDragging) {
+          const dx = e.clientX - lastPointerX;
+          const dy = e.clientY - lastPointerY;
+          lastPointerX = e.clientX;
+          lastPointerY = e.clientY;
+          yaw -= dx * sensitivity * 1.25;
+          pitch -= dy * sensitivity * 1.25;
+        } else {
+          return;
+        }
+
+        const maxPitch = Math.PI * 0.485;
+        if (pitch > maxPitch) pitch = maxPitch;
+        if (pitch < -maxPitch) pitch = -maxPitch;
+      });
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          isDragging = true;
+          lastPointerX = e.touches[0].clientX;
+          lastPointerY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (!isDragging || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - lastPointerX;
+        const dy = e.touches[0].clientY - lastPointerY;
+        lastPointerX = e.touches[0].clientX;
+        lastPointerY = e.touches[0].clientY;
+        yaw -= dx * 0.003;
+        pitch -= dy * 0.003;
+        const maxPitch = Math.PI * 0.485;
+        if (pitch > maxPitch) pitch = maxPitch;
+        if (pitch < -maxPitch) pitch = -maxPitch;
+      }, { passive: true });
+
+      canvas.addEventListener('touchend', () => {
+        isDragging = false;
+      });
+
+      touchButtons.forEach((btn) => {
+        const code = btn.getAttribute('data-key');
+        btn.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          ensureAudio();
+          keys[code] = true;
+          if (code === 'Space') jumpBufferTimer = 0.14;
+        }, { passive: false });
+        btn.addEventListener('touchend', (e) => {
+          e.preventDefault();
+          keys[code] = false;
+        }, { passive: false });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (!keys['Space']) {
+            jumpBufferTimer = 0.14;
+          }
+        }
+        keys[e.code] = true;
+        if (e.code === 'KeyR') {
+          ensureAudio();
+          const nextSeed = (Math.random() * 900000 + 100000) | 0;
+          generateWorld(nextSeed);
+          resetCamera();
+        } else if (e.code === 'KeyT') {
+          resetCamera();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+      });
+
+      btnRegen.addEventListener('click', () => {
+        ensureAudio();
+        const nextSeed = (Math.random() * 900000 + 100000) | 0;
+        generateWorld(nextSeed);
+        resetCamera();
+      });
+
+      btnReplaySeed.addEventListener('click', () => {
+        ensureAudio();
+        generateWorld(currentSeed);
+        resetCamera();
+      });
+
+      btnNextCourse.addEventListener('click', () => {
+        ensureAudio();
+        const nextSeed = (Math.random() * 900000 + 100000) | 0;
+        generateWorld(nextSeed);
+        resetCamera();
+      });
+
+      btnResetCam.addEventListener('click', resetCamera);
+
+      // =========================================================================
+      // 10. RESPONSIVE CANVAS RESIZING & RENDER LOOP
+      // =========================================================================
+      let aspect = 1.0;
+      let lastTimeMs = performance.now();
+      let fpsAccumTime = 0;
+      let fpsAccumFrames = 0;
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const displayWidth = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+        const displayHeight = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+        if (canvas.width !== displayWidth || canvas.height !== displayHeight) {
+          canvas.width = displayWidth;
+          canvas.height = displayHeight;
+        }
+        aspect = canvas.width / canvas.height;
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function updateCamera(dt) {
+        const cosPitch = Math.cos(pitch);
+        const sinPitch = Math.sin(pitch);
+        const sinYaw = Math.sin(yaw);
+        const cosYaw = Math.cos(yaw);
+
+        camForward[0] = -sinYaw * cosPitch;
+        camForward[1] = sinPitch;
+        camForward[2] = -cosYaw * cosPitch;
+
+        const flatForwardX = -sinYaw;
+        const flatForwardZ = -cosYaw;
+        const rightX = cosYaw;
+        const rightZ = -sinYaw;
+
+        camRight[0] = rightX;
+        camRight[1] = 0.0;
+        camRight[2] = rightZ;
+
+        camUp[0] = camRight[1] * camForward[2] - camRight[2] * camForward[1];
+        camUp[1] = camRight[2] * camForward[0] - camRight[0] * camForward[2];
+        camUp[2] = camRight[0] * camForward[1] - camRight[1] * camForward[0];
+
+        // Grounded horizontal movement (no vertical flying)
+        let moveForward = 0.0;
+        let moveRight = 0.0;
+
+        if (keys['KeyW'] || keys['ArrowUp']) moveForward += 1.0;
+        if (keys['KeyS'] || keys['ArrowDown']) moveForward -= 1.0;
+        if (keys['KeyD'] || keys['ArrowRight']) moveRight += 1.0;
+        if (keys['KeyA'] || keys['ArrowLeft']) moveRight -= 1.0;
+
+        const len = Math.hypot(moveForward, moveRight);
+        if (len > 0.0) {
+          moveForward /= len;
+          moveRight /= len;
+        }
+
+        const speed = (keys['ShiftLeft'] || keys['ShiftRight']) ? SPRINT_SPEED : WALK_SPEED;
+        const step = speed * dt;
+
+        let nextX = camPos[0] + (flatForwardX * moveForward + rightX * moveRight) * step;
+        let nextZ = camPos[2] + (flatForwardZ * moveForward + rightZ * moveRight) * step;
+
+        if (nextX > 155.0) nextX = 155.0;
+        if (nextX < -155.0) nextX = -155.0;
+        if (nextZ > 155.0) nextZ = 155.0;
+        if (nextZ < -155.0) nextZ = -155.0;
+
+        // Horizontal solid wall collision against terrace sides
+        const stepUpMax = 0.48;
+        for (let i = 0; i < activePlatformCount; i++) {
+          const topY = platTopY[i];
+          const botY = platBottomY[i];
+          if (playerFootY + stepUpMax >= topY || playerFootY + PLAYER_EYE_HEIGHT <= botY) {
+            continue;
+          }
+          const minX = platMinX[i] - PLAYER_RADIUS;
+          const maxX = platMaxX[i] + PLAYER_RADIUS;
+          const minZ = platMinZ[i] - PLAYER_RADIUS;
+          const maxZ = platMaxZ[i] + PLAYER_RADIUS;
+
+          if (nextX > minX && nextX < maxX && nextZ > minZ && nextZ < maxZ) {
+            const penLeft = nextX - minX;
+            const penRight = maxX - nextX;
+            const penBack = nextZ - minZ;
+            const penFront = maxZ - nextZ;
+            const minPen = Math.min(penLeft, penRight, penBack, penFront);
+
+            if (minPen === penLeft) nextX = minX;
+            else if (minPen === penRight) nextX = maxX;
+            else if (minPen === penBack) nextZ = minZ;
+            else nextZ = maxZ;
+          }
+        }
+
+        // Tree trunk cylinder collision
+        for (let t = 0; t < activeTreeCount; t++) {
+          if (playerFootY > treeTrunkBaseY[t] + treeTrunkH[t]) continue;
+          const dx = nextX - treeTrunkX[t];
+          const dz = nextZ - treeTrunkZ[t];
+          const minDist = PLAYER_RADIUS + treeTrunkR[t];
+          const distSq = dx * dx + dz * dz;
+          if (distSq < minDist * minDist && distSq > 1e-8) {
+            const d = Math.sqrt(distSq);
+            nextX = treeTrunkX[t] + (dx / d) * minDist;
+            nextZ = treeTrunkZ[t] + (dz / d) * minDist;
+          }
+        }
+
+        camPos[0] = nextX;
+        camPos[2] = nextZ;
+
+        // Coyote time & jump buffering for crisp platforming
+        if (isGrounded) {
+          coyoteTimer = 0.12;
+        } else {
+          coyoteTimer = Math.max(0.0, coyoteTimer - dt);
+        }
+        jumpBufferTimer = Math.max(0.0, jumpBufferTimer - dt);
+
+        if (jumpBufferTimer > 0.0 && coyoteTimer > 0.0) {
+          playerVelY = PLAYER_JUMP_SPEED;
+          isGrounded = false;
+          coyoteTimer = 0.0;
+          jumpBufferTimer = 0.0;
+          playJumpSound();
+        }
+
+        // Variable jump height if Space is released early
+        if (!keys['Space'] && playerVelY > 5.0) {
+          playerVelY -= PLAYER_GRAVITY * 1.15 * dt;
+        }
+
+        // Integrate vertical motion & land on hills or elevated terraces
+        playerVelY -= PLAYER_GRAVITY * dt;
+        playerFootY += playerVelY * dt;
+
+        const supportY = getSupportHeightAt(camPos[0], camPos[2], playerFootY - playerVelY * dt, stepUpMax);
+        if (playerFootY <= supportY && playerVelY <= 0.0) {
+          playerFootY = supportY;
+          playerVelY = 0.0;
+          isGrounded = true;
+        } else {
+          isGrounded = false;
+        }
+
+        camPos[1] = playerFootY + PLAYER_EYE_HEIGHT;
+
+        Mat4.perspective(projMatrix, FOV_RAD, aspect, 0.15, 450.0);
+        Mat4.lookAt(
+          viewMatrix,
+          camPos[0], camPos[1], camPos[2],
+          camPos[0] + camForward[0],
+          camPos[1] + camForward[1],
+          camPos[2] + camForward[2],
+          0.0, 1.0, 0.0
+        );
+        Mat4.multiply(viewProjMatrix, projMatrix, viewMatrix);
+      }
+
+      function renderFrame(nowMs) {
+        const rawDt = (nowMs - lastTimeMs) * 0.001;
+        lastTimeMs = nowMs;
+        const dt = rawDt > 0.1 ? 0.1 : rawDt;
+
+        fpsAccumTime += rawDt;
+        fpsAccumFrames++;
+        if (fpsAccumTime >= 0.25) {
+          const fps = Math.round(fpsAccumFrames / fpsAccumTime);
+          const ms = (fpsAccumTime / fpsAccumFrames) * 1000.0;
+          statPerf.textContent = fps + ' fps (' + ms.toFixed(1) + 'ms)';
+          fpsAccumTime = 0;
+          fpsAccumFrames = 0;
+        }
+
+        resizeCanvas();
+        updateCamera(dt);
+        updateCoinsAndScoring(dt);
+
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthFunc(gl.LEQUAL);
+        gl.enable(gl.CULL_FACE);
+        gl.cullFace(gl.BACK);
+
+        // 1. Sky Dome
+        gl.disable(gl.CULL_FACE);
+        gl.depthMask(false);
+        gl.useProgram(skyProgram);
+        gl.bindVertexArray(skyVAO);
+        gl.uniform3fv(skyUniforms.uCamForward, camForward);
+        gl.uniform3fv(skyUniforms.uCamRight, camRight);
+        gl.uniform3fv(skyUniforms.uCamUp, camUp);
+        gl.uniform1f(skyUniforms.uTanHalfFov, TAN_HALF_FOV);
+        gl.uniform1f(skyUniforms.uAspect, aspect);
+        gl.uniform3fv(skyUniforms.uSunDir, SUN_DIR);
+        gl.uniform3fv(skyUniforms.uSkyZenith, SKY_ZENITH);
+        gl.uniform3fv(skyUniforms.uSkyHorizon, SKY_HORIZON);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.depthMask(true);
+
+        // 2. Procedural Rolling Highland Terrain
+        gl.enable(gl.CULL_FACE);
+        gl.useProgram(groundProgram);
+        gl.bindVertexArray(groundVAO);
+        gl.uniformMatrix4fv(groundUniforms.uViewProj, false, viewProjMatrix);
+        gl.uniform3fv(groundUniforms.uCamPos, camPos);
+        gl.uniform3fv(groundUniforms.uSunDir, SUN_DIR);
+        gl.uniform3fv(groundUniforms.uSkyHorizon, SKY_HORIZON);
+        gl.uniform1f(groundUniforms.uFogDensity, FOG_DENSITY);
+        gl.drawArrays(gl.TRIANGLES, 0, terrainVertCount);
+
+        // 3. Stepped Stone Terraces & Floating Sky-Islands
+        if (activePlatformVertexCount > 0) {
+          gl.useProgram(platformProgram);
+          gl.bindVertexArray(platformVAO);
+          gl.uniformMatrix4fv(platformUniforms.uViewProj, false, viewProjMatrix);
+          gl.uniform3fv(platformUniforms.uCamPos, camPos);
+          gl.uniform3fv(platformUniforms.uSunDir, SUN_DIR);
+          gl.uniform3fv(platformUniforms.uSkyHorizon, SKY_HORIZON);
+          gl.uniform1f(platformUniforms.uFogDensity, FOG_DENSITY);
+          gl.drawArrays(gl.TRIANGLES, 0, activePlatformVertexCount);
+        }
+
+        // 4. Planar Ground Contact Shadows (Trees + Coins)
+        gl.disable(gl.CULL_FACE);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+
+        if (activeTreeVertexCount > 0) {
+          gl.useProgram(treeShadowProgram);
+          gl.bindVertexArray(treeShadowVAO);
+          gl.uniformMatrix4fv(treeShadowUniforms.uViewProj, false, viewProjMatrix);
+          gl.uniform3fv(treeShadowUniforms.uSunDir, SUN_DIR);
+          gl.uniform1f(treeShadowUniforms.uTime, nowMs * 0.001);
+          gl.uniform3fv(treeShadowUniforms.uCamPos, camPos);
+          gl.uniform1f(treeShadowUniforms.uFogDensity, FOG_DENSITY);
+          gl.drawArrays(gl.TRIANGLES, 0, activeTreeVertexCount);
+        }
+
+        if (activeCoinCount > 0) {
+          gl.useProgram(coinShadowProgram);
+          gl.bindVertexArray(coinShadowVAO);
+          gl.uniformMatrix4fv(coinShadowUniforms.uViewProj, false, viewProjMatrix);
+          gl.uniform3fv(coinShadowUniforms.uSunDir, SUN_DIR);
+          gl.uniform1f(coinShadowUniforms.uTime, nowMs * 0.001);
+          gl.uniform3fv(coinShadowUniforms.uCamPos, camPos);
+          gl.uniform1f(coinShadowUniforms.uFogDensity, FOG_DENSITY);
+          gl.drawElementsInstanced(gl.TRIANGLES, coinIndexCount, gl.UNSIGNED_SHORT, 0, activeCoinCount);
+        }
+
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+
+        // 5. Procedural Low-Poly Trees
+        gl.enable(gl.CULL_FACE);
+        if (activeTreeVertexCount > 0) {
+          gl.useProgram(treeProgram);
+          gl.bindVertexArray(treeVAO);
+          gl.uniformMatrix4fv(treeUniforms.uViewProj, false, viewProjMatrix);
+          gl.uniform1f(treeUniforms.uTime, nowMs * 0.001);
+          gl.uniform3fv(treeUniforms.uCamPos, camPos);
+          gl.uniform3fv(treeUniforms.uSunDir, SUN_DIR);
+          gl.uniform3fv(treeUniforms.uSkyHorizon, SKY_HORIZON);
+          gl.uniform1f(treeUniforms.uFogDensity, FOG_DENSITY);
+          gl.drawArrays(gl.TRIANGLES, 0, activeTreeVertexCount);
+        }
+
+        // 6. Instanced Spinning Golden Coins
+        if (activeCoinCount > 0) {
+          gl.useProgram(coinProgram);
+          gl.bindVertexArray(coinVAO);
+          gl.uniformMatrix4fv(coinUniforms.uViewProj, false, viewProjMatrix);
+          gl.uniform1f(coinUniforms.uTime, nowMs * 0.001);
+          gl.uniform3fv(coinUniforms.uCamPos, camPos);
+          gl.uniform3fv(coinUniforms.uSunDir, SUN_DIR);
+          gl.uniform3fv(coinUniforms.uSkyHorizon, SKY_HORIZON);
+          gl.uniform1f(coinUniforms.uFogDensity, FOG_DENSITY);
+          gl.drawElementsInstanced(gl.TRIANGLES, coinIndexCount, gl.UNSIGNED_SHORT, 0, activeCoinCount);
+        }
+
+        gl.bindVertexArray(null);
+        requestAnimationFrame(renderFrame);
+      }
+
+      window.onload = () => {
+        requestAnimationFrame(renderFrame);
+      };
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,2629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Starsector: Frontier — Sci-Fi Carcassonne</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-space: #060913;
+      --panel-bg: rgba(13, 19, 36, 0.9);
+      --border-glow: rgba(56, 189, 248, 0.3);
+    }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-space);
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+    .font-display {
+      font-family: 'Orbitron', sans-serif;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.4);
+      border-radius: 9999px;
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #game-canvas:active {
+      cursor: grabbing;
+    }
+    .glass-panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+    }
+    .neon-btn {
+      transition: all 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .neon-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
+    }
+    .neon-btn:active:not(:disabled) {
+      transform: translateY(0px);
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(0.95); opacity: 0.8; }
+    }
+    .pulse-soft {
+      animation: pulse-ring 2.2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="relative overflow-hidden select-none">
+
+  <!-- Fullscreen Interactive Board Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Top Header Bar: Players & Deck Counter -->
+  <header class="fixed top-0 left-0 right-0 z-20 pointer-events-none p-2 sm:p-3 flex flex-wrap items-start justify-between gap-2">
+    <!-- Left: Brand + Deck Status -->
+    <div class="glass-panel pointer-events-auto rounded-xl px-3 py-2 flex items-center gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
+          <h1 class="font-display text-sm sm:text-base font-bold tracking-wider text-cyan-300">STARSECTOR: FRONTIER</h1>
+        </div>
+        <div class="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
+          <span>Sectors Left: <strong id="tiles-remaining" class="text-white font-display">71</strong></span>
+          <span>•</span>
+          <span id="priest-badge" class="text-amber-300 font-medium">Tech-Priest Active</span>
+          <span>•</span>
+          <span id="surveyor-badge" class="text-emerald-300 font-medium">Surveyors Active</span>
+        </div>
+      </div>
+      <div class="h-7 w-[1px] bg-slate-700/70"></div>
+      <button id="btn-rules" class="neon-btn px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-xs font-medium text-cyan-200 border border-cyan-500/30 flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="hidden sm:inline">Rules & Scoring</span>
+        <span class="sm:hidden">Rules</span>
+      </button>
+      <button id="btn-new-game-top" class="neon-btn px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-xs font-medium text-slate-300 border border-slate-600/40">
+        New
+      </button>
+    </div>
+
+    <!-- Center/Right: Player Scorecards -->
+    <div id="players-hud" class="pointer-events-auto flex flex-wrap items-center gap-2 justify-end">
+      <!-- Dynamically populated player cards -->
+    </div>
+  </header>
+
+  <!-- Right Side: Event Log & Camera Controls -->
+  <aside class="fixed right-2 sm:right-3 top-24 sm:top-20 z-10 flex flex-col items-end gap-2 pointer-events-none">
+    <!-- Camera Controls -->
+    <div class="glass-panel pointer-events-auto rounded-xl p-1.5 flex flex-col gap-1">
+      <button id="btn-zoom-in" title="Zoom In (+)" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 flex items-center justify-center font-bold text-lg">+</button>
+      <button id="btn-zoom-out" title="Zoom Out (-)" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 flex items-center justify-center font-bold text-lg">−</button>
+      <button id="btn-center" title="Center Camera" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-cyan-300 flex items-center justify-center">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" opacity="0"/><circle cx="12" cy="12" r="3" stroke-width="2"/><path stroke-linecap="round" stroke-width="2" d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+      </button>
+    </div>
+
+    <!-- Compact Tactical Log -->
+    <div class="glass-panel pointer-events-auto rounded-xl p-2.5 w-56 sm:w-64 max-h-40 sm:max-h-52 flex flex-col hidden md:flex">
+      <div class="text-[10px] font-display uppercase tracking-wider text-slate-400 mb-1.5 flex items-center justify-between">
+        <span>Comms Log</span>
+        <span class="text-cyan-400">LIVE</span>
+      </div>
+      <div id="comms-log" class="overflow-y-auto space-y-1.5 text-[11px] leading-snug pr-1">
+        <!-- Log entries -->
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Control Deck: Active Tile Preview, Phase Prompt & Deployment Actions -->
+  <footer class="fixed bottom-2 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 w-[96%] max-w-2xl pointer-events-none">
+    <div class="glass-panel pointer-events-auto rounded-2xl p-2.5 sm:p-3.5 border border-cyan-500/30 flex items-center justify-between gap-3 shadow-2xl">
+      
+      <!-- Current Tile Preview -->
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-slate-950 border border-slate-700/80 overflow-hidden shadow-inner flex items-center justify-center">
+          <canvas id="preview-canvas" width="160" height="160" class="w-full h-full"></canvas>
+          <span id="tile-tag" class="absolute bottom-0.5 right-1 text-[9px] font-display text-slate-400 bg-slate-900/80 px-1 rounded"></span>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <button id="btn-rotate" class="neon-btn px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-xs font-semibold flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span>Rotate <kbd class="hidden sm:inline text-[10px] bg-slate-800 px-1 py-0.5 rounded text-slate-300 ml-1">R</kbd></span>
+          </button>
+          <div id="tile-feature-summary" class="text-[11px] text-slate-400 max-w-[130px] leading-tight">
+            Sector Tile
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase Instructions & Unit Deployment Controls -->
+      <div class="flex-1 flex flex-col items-end sm:items-center text-right sm:text-center justify-center min-w-0">
+        <div id="turn-banner" class="text-xs sm:text-sm font-display font-bold tracking-wide text-white truncate max-w-full">
+          Commander Alpha's Turn
+        </div>
+        <p id="phase-instruction" class="text-[11px] sm:text-xs text-cyan-300/90 mt-0.5 leading-snug">
+          Select a highlighted sector on the star map to deploy tile.
+        </p>
+
+        <!-- Deployment Action Buttons (Visible during DEPLOY phase) -->
+        <div id="deploy-controls" class="hidden flex flex-wrap items-center justify-end sm:justify-center gap-2 mt-2">
+          <button id="btn-unit-drone" class="neon-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 bg-cyan-500/25 border-cyan-400 text-white">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span>
+            <span>Drone (<span id="deploy-drone-count">7</span>)</span>
+          </button>
+          <button id="btn-unit-priest" class="neon-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 bg-slate-800 border-amber-500/40 text-amber-200">
+            <span class="text-amber-400">✦</span>
+            <span>Tech-Priest (<span id="deploy-priest-count">1</span>)</span>
+          </button>
+          <button id="btn-recall-priest" class="hidden neon-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400 text-amber-200">
+            Recall Priest (+<span id="recall-points">0</span> pts)
+          </button>
+          <button id="btn-skip-deploy" class="neon-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-700/90 hover:bg-slate-600 border border-slate-500 text-slate-200">
+            End Turn
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- Setup Modal -->
+  <div id="setup-modal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 pointer-events-auto">
+    <div class="glass-panel relative z-10 rounded-2xl max-w-md w-full p-6 border border-cyan-500/40 shadow-2xl pointer-events-auto">
+      <div class="text-center mb-5">
+        <div class="inline-block px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-display tracking-widest uppercase mb-2">
+          Tactical Sector Control
+        </div>
+        <h2 class="font-display text-2xl sm:text-3xl font-black text-white tracking-wide">STARSECTOR: FRONTIER</h2>
+        <p class="text-xs text-slate-400 mt-1">Chart hyperlanes, assemble orbital stations, and claim deep space.</p>
+      </div>
+
+      <div class="space-y-4">
+        <!-- Mode Selection -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Game Mode</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-mode="ai" class="pill-btn mode-btn cursor-pointer py-2.5 px-3 rounded-xl border border-cyan-400 bg-cyan-500/20 text-white text-xs font-semibold text-center transition">
+              1P vs Tactical AI
+            </button>
+            <button type="button" data-mode="local" class="pill-btn mode-btn cursor-pointer py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-800/70 text-slate-300 text-xs font-semibold text-center transition">
+              Pass & Play (2-4P)
+            </button>
+          </div>
+        </div>
+
+        <!-- AI Difficulty OR Player Count -->
+        <div id="ai-options">
+          <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">AI Commander Difficulty</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-diff="standard" class="pill-btn diff-btn cursor-pointer py-2 px-3 rounded-xl border border-slate-700 bg-slate-800/70 text-slate-300 text-xs font-medium transition">
+              Ensign (Balanced)
+            </button>
+            <button type="button" data-diff="tactical" class="pill-btn diff-btn cursor-pointer py-2 px-3 rounded-xl border border-cyan-400 bg-cyan-500/20 text-white text-xs font-medium transition">
+              Admiral (Strategic)
+            </button>
+          </div>
+        </div>
+
+        <div id="local-options" class="hidden">
+          <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Number of Commanders</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-pcount="2" class="pill-btn pcount-btn cursor-pointer py-2 rounded-xl border border-cyan-400 bg-cyan-500/20 text-white text-xs font-semibold transition">2 Players</button>
+            <button type="button" data-pcount="3" class="pill-btn pcount-btn cursor-pointer py-2 rounded-xl border border-slate-700 bg-slate-800/70 text-slate-300 text-xs font-semibold transition">3 Players</button>
+            <button type="button" data-pcount="4" class="pill-btn pcount-btn cursor-pointer py-2 rounded-xl border border-slate-700 bg-slate-800/70 text-slate-300 text-xs font-semibold transition">4 Players</button>
+          </div>
+        </div>
+
+        <!-- Tech-Priest (Abbot) Expansion Toggle -->
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-amber-500/30 flex items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-amber-400 text-sm">✦</span>
+              <span class="text-xs font-bold text-amber-200">Tech-Priest & Quantum Shrines</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">
+              Adds 1 Tech-Priest per player & Quantum Shrine tiles. Priests score on Relay Beacons or Shrines and can be recalled early.
+            </p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="toggle-priest" checked class="sr-only peer">
+            <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+          </label>
+        </div>
+
+        <!-- Nebula Surveyors (Fields / Farmers) Toggle -->
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-emerald-500/30 flex items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-emerald-400 text-sm">🌌</span>
+              <span class="text-xs font-bold text-emerald-200">Nebula Surveyors (Fields)</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">
+              Deploy drones into deep space to score 3 pts per adjacent completed Space Station at game end. Disable for relaxed play.
+            </p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="toggle-surveyors" checked class="sr-only peer">
+            <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+          </label>
+        </div>
+
+        <button id="btn-start-game" class="neon-btn w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-display font-bold text-sm tracking-wider uppercase shadow-lg mt-2">
+          Launch Expedition
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules & Scoring Modal -->
+  <div id="rules-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl max-w-xl w-full max-h-[86vh] flex flex-col border border-cyan-500/30">
+      <div class="p-4 border-b border-slate-700/70 flex items-center justify-between">
+        <h3 class="font-display text-base sm:text-lg font-bold text-cyan-300">Tactical Field Manual</h3>
+        <button id="btn-close-rules" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <div>
+          <h4 class="font-display text-xs uppercase tracking-wider text-cyan-400 mb-1">1. Turn Sequence</h4>
+          <p>Draw a sector tile, rotate it (<kbd class="bg-slate-800 px-1.5 py-0.5 rounded text-xs">R</kbd>) so all touching edges match (Space Station to Station, Hyperlane to Hyperlane, Deep Space to Space). Then optionally deploy <strong>1 Drone</strong> (or your <strong>Tech-Priest</strong>) onto an unoccupied feature on the newly placed tile.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700/60">
+            <div class="font-bold text-cyan-300 mb-1">🛰️ Space Stations (Cities)</div>
+            <p class="text-xs text-slate-400">Completed when enclosed by hull walls. Scores <strong>2 pts per tile</strong> + <strong>2 pts per Shield Core</strong> icon. Incomplete at game end: 1 pt/tile + 1 pt/Shield Core.</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700/60">
+            <div class="font-bold text-amber-300 mb-1">⚡ Hyperlanes (Roads)</div>
+            <p class="text-xs text-slate-400">Completed when both ends terminate at a station, beacon, or intersection. Scores <strong>1 pt per tile</strong> both during play and at game end.</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700/60">
+            <div class="font-bold text-purple-300 mb-1">📡 Relay Beacons & Shrines</div>
+            <p class="text-xs text-slate-400">Completed when all 8 surrounding grid spaces are filled: <strong>9 pts</strong>. At game end: <strong>1 pt + 1 pt per adjacent tile</strong>.</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700/60">
+            <div class="font-bold text-emerald-300 mb-1">🌌 Nebula Surveyors (Farms) <span id="rules-surveyor-status" class="text-[10px] font-normal text-emerald-400">(Active)</span></div>
+            <p class="text-xs text-slate-400">Drones deployed into Deep Space lie flat until the end of the game. Scores <strong>3 pts per completed Space Station</strong> bordering that continuous nebula. (Can be toggled off in setup).</p>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-amber-950/30 border border-amber-500/30">
+          <div class="font-bold text-amber-300 mb-1">✦ Tech-Priest Add-On Rules</div>
+          <p class="text-xs text-slate-300">Each player commands 1 Tech-Priest in addition to 7 Drones. The Tech-Priest can be placed on a <strong>Relay Beacon</strong> OR a <strong>Quantum Shrine</strong>. During your deployment step, if you do not place a new unit, you may <strong>Recall</strong> your Tech-Priest early to immediately score <strong>1 pt + 1 pt per adjacent tile</strong> and return it to your reserve!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Summary Modal -->
+  <div id="gameover-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl max-w-xl w-full p-6 border border-cyan-500/40 shadow-2xl">
+      <div class="text-center mb-4">
+        <div class="text-xs font-display uppercase tracking-widest text-amber-400 mb-1">Sector Survey Complete</div>
+        <h2 id="winner-headline" class="font-display text-2xl sm:text-3xl font-black text-white">Commander Alpha Wins!</h2>
+      </div>
+      <div id="final-scores-table" class="space-y-2.5 my-4 max-h-[55vh] overflow-y-auto pr-1">
+        <!-- Populated on game over -->
+      </div>
+      <button id="btn-play-again" class="neon-btn w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-display font-bold text-sm uppercase tracking-wider">
+        Play New Sector
+      </button>
+    </div>
+  </div>
+
+<script>
+/**
+ * STARSECTOR: FRONTIER
+ * A full-featured sci-fi Carcassonne implementation with connected-component graph tracking,
+ * field/nebula topology (sub-quadrant edge-vertex regions), smart AI opponent, and the Tech-Priest (Abbot) add-on.
+ */
+
+// ============================================================================
+// 1. CONSTANTS & TILE DEFINITIONS
+// ============================================================================
+
+const PLAYER_CONFIGS = [
+  { name: 'Alpha', color: '#38bdf8', dark: '#0284c7', glow: 'rgba(56, 189, 248, 0.55)' },   // Cyan
+  { name: 'Crimson', color: '#fb7185', dark: '#e11d48', glow: 'rgba(251, 113, 133, 0.55)' }, // Rose/Red
+  { name: 'Solaris', color: '#fbbf24', dark: '#d97706', glow: 'rgba(251, 191, 36, 0.55)' },  // Amber
+  { name: 'Emerald', color: '#34d399', dark: '#059669', glow: 'rgba(52, 211, 153, 0.55)' }   // Emerald
+];
+
+// Directions: 0 = North (Top), 1 = East (Right), 2 = South (Bottom), 3 = West (Left)
+const DIRS = [
+  { dx: 0, dy: -1, opp: 2 },
+  { dx: 1, dy: 0,  opp: 3 },
+  { dx: 0, dy: 1,  opp: 0 },
+  { dx: -1, dy: 0, opp: 1 }
+];
+
+/**
+ * Tile Architecture:
+ * Each tile has:
+ * - edges: ['station' | 'lane' | 'space', ...] for [N, E, S, W]
+ * - stations: Array of station groups, each group is { edges: [dirIndices], shield: boolean, pos: [x, y] }
+ *   (pos is normalized 0..1 on the unrotated tile for rendering & meeple placement)
+ * - lanes: Array of lane groups, each group is { edges: [dirIndices], pos: [x, y] }
+ * - beacon: boolean (Deep Space Relay Beacon in center)
+ * - shrine: boolean (Quantum Shrine - Priest add-on feature)
+ * - fields: Array of nebula/deep-space regions, each is:
+ *     {
+ *       corners: [list of sub-edge indices 0..7],
+ *       touchesStations: [indices into this tile's `stations` array],
+ *       pos: [x, y]
+ *     }
+ *   Sub-edge indexing around tile perimeter (clockwise):
+ *     0: N-left, 1: N-right
+ *     2: E-top,  3: E-bottom
+ *     4: S-right, 5: S-left
+ *     6: W-bottom, 7: W-top
+ */
+const TILE_ARCHETYPES = [
+  // A: Relay Beacon in Deep Space (4x)
+  {
+    id: 'A', count: 4, label: 'Relay Beacon',
+    edges: ['space', 'space', 'space', 'space'],
+    stations: [],
+    lanes: [],
+    beacon: true, shrine: false,
+    fields: [{ corners: [0,1,2,3,4,5,6,7], touchesStations: [], pos: [0.22, 0.78] }]
+  },
+  // B: Relay Beacon with South Hyperlane (2x)
+  {
+    id: 'B', count: 2, label: 'Beacon & Spur',
+    edges: ['space', 'space', 'lane', 'space'],
+    stations: [],
+    lanes: [{ edges: [2], pos: [0.5, 0.82] }],
+    beacon: true, shrine: false,
+    fields: [{ corners: [0,1,2,3,4,5,6,7], touchesStations: [], pos: [0.22, 0.25] }]
+  },
+  // C: Full 4-way Orbital Citadel with Shield Core (1x)
+  {
+    id: 'C', count: 1, label: 'Core Citadel',
+    edges: ['station', 'station', 'station', 'station'],
+    stations: [{ edges: [0,1,2,3], shield: true, pos: [0.5, 0.5] }],
+    lanes: [],
+    beacon: false, shrine: false,
+    fields: []
+  },
+  // D: Starter Tile - North Station + E-W Hyperlane (4x)
+  {
+    id: 'D', count: 4, label: 'Frontier Outpost',
+    edges: ['station', 'lane', 'space', 'lane'],
+    stations: [{ edges: [0], shield: false, pos: [0.5, 0.18] }],
+    lanes: [{ edges: [1, 3], pos: [0.5, 0.52] }],
+    beacon: false, shrine: false,
+    fields: [
+      { corners: [2, 7], touchesStations: [0], pos: [0.22, 0.36] },
+      { corners: [3, 4, 5, 6], touchesStations: [], pos: [0.5, 0.8] }
+    ]
+  },
+  // E: Single North Station Cap (5x)
+  {
+    id: 'E', count: 5, label: 'Docking Bay',
+    edges: ['station', 'space', 'space', 'space'],
+    stations: [{ edges: [0], shield: false, pos: [0.5, 0.2] }],
+    lanes: [],
+    beacon: false, shrine: false,
+    fields: [{ corners: [2,3,4,5,6,7], touchesStations: [0], pos: [0.5, 0.68] }]
+  },
+  // F: Single North Station Cap + Quantum Shrine (2x - Priest Add-on)
+  {
+    id: 'F', count: 2, label: 'Shrine Dock',
+    edges: ['station', 'space', 'space', 'space'],
+    stations: [{ edges: [0], shield: false, pos: [0.5, 0.18] }],
+    lanes: [],
+    beacon: false, shrine: true,
+    fields: [{ corners: [2,3,4,5,6,7], touchesStations: [0], pos: [0.24, 0.75] }]
+  },
+  // G: Connected E-W Station Bridge with Shield (2x)
+  {
+    id: 'G', count: 2, label: 'Orbital Bridge',
+    edges: ['space', 'station', 'space', 'station'],
+    stations: [{ edges: [1, 3], shield: true, pos: [0.5, 0.5] }],
+    lanes: [],
+    beacon: false, shrine: false,
+    fields: [
+      { corners: [0, 1], touchesStations: [0], pos: [0.5, 0.16] },
+      { corners: [4, 5], touchesStations: [0], pos: [0.5, 0.84] }
+    ]
+  },
+  // H: Connected E-W Station Bridge (1x)
+  {
+    id: 'H', count: 1, label: 'Sector Span',
+    edges: ['space', 'station', 'space', 'station'],
+    stations: [{ edges: [1, 3], shield: false, pos: [0.5, 0.5] }],
+    lanes: [],
+    beacon: false, shrine: false,
+    fields: [
+      { corners: [0, 1], touchesStations: [0], pos: [0.5, 0.16] },
+      { corners: [4, 5], touchesStations: [0], pos: [0.5, 0.84] }
+    ]
+  },
+  // I: Two Separate Opposite Stations (N and S) (3x)
+  {
+    id: 'I', count: 3, label: 'Twin Outposts',
+    edges: ['station', 'space', 'station', 'space'],
+    stations: [
+      { edges: [0], shield: false, pos: [0.5, 0.18] },
+      { edges: [2], shield: false, pos: [0.5, 0.82] }
+    ],
+    lanes: [],
+    beacon: false, shrine: false,
+    fields: [{ corners: [2, 3, 6, 7], touchesStations: [0, 1], pos: [0.5, 0.5] }]
+  },
+  // J: Two Separate Adjacent Stations (N and E) (2x)
+  {
+    id: 'J', count: 2, label: 'Dual Berths',
+    edges: ['station', 'station', 'space', 'space'],
+    stations: [
+      { edges: [0], shield: false, pos: [0.5, 0.17] },
+      { edges: [1], shield: false, pos: [0.83, 0.5] }
+    ],
+    lanes: [],
+    beacon: false, shrine: false,
+    fields: [{ corners: [4, 5, 6, 7], touchesStations: [0, 1], pos: [0.32, 0.68] }]
+  },
+  // K: North Station + S-W Hyperlane Curve (3x)
+  {
+    id: 'K', count: 3, label: 'Bay & Turn',
+    edges: ['station', 'space', 'lane', 'lane'],
+    stations: [{ edges: [0], shield: false, pos: [0.5, 0.18] }],
+    lanes: [{ edges: [2, 3], pos: [0.34, 0.66] }],
+    beacon: false, shrine: false,
+    fields: [
+      { corners: [2, 3, 4, 7], touchesStations: [0], pos: [0.74, 0.56] },
+      { corners: [5, 6], touchesStations: [], pos: [0.18, 0.82] }
+    ]
+  },
+  // L: North Station + E-S Hyperlane Curve (3x)
+  {
+    id: 'L', count: 3, label: 'Bay & Bend',
+    edges: ['station', 'lane', 'lane', 'space'],
+    stations: [{ edges: [0], shield: false, pos: [0.5, 0.18] }],
+    lanes: [{ edges: [1, 2], pos: [0.66, 0.66] }],
+    beacon: false, shrine: false,
+    fields: [
+      { corners: [2, 5, 6, 7], touchesStations: [0], pos: [0.26, 0.56] },
+      { corners: [3, 4], touchesStations: [], pos: [0.82, 0.82] }
+    ]
+  },
+  // M: North Station + 3-Way Hyperlane Junction (3x)
+  {
+    id: 'M', count: 3, label: 'Outpost Nexus',
+    edges: ['station', 'lane', 'lane', 'lane'],
+    stations: [{ edges: [0], shield: false, pos: [0.5, 0.18] }],
+    lanes: [
+      { edges: [1], pos: [0.78, 0.54] },
+      { edges: [2], pos: [0.5, 0.8] },
+      { edges: [3], pos: [0.22, 0.54] }
+    ],
+    beacon: false, shrine: false,
+    fields: [
+      { corners: [2, 7], touchesStations: [0], pos: [0.22, 0.36] },
+      { corners: [3, 4], touchesStations: [], pos: [0.78, 0.78] },
+      { corners: [5, 6], touchesStations: [], pos: [0.22, 0.78] }
+    ]
+  },
+  // N: Connected N-W Corner Station with Shield (2x)
+  {
+    id: 'N', count: 2, label: 'Bastion Corner+',
+    edges: ['station', 'space', 'space', 'station'],
+    stations: [{ edges: [0, 3], shield: true, pos: [0.3, 0.3] }],
+    lanes: [],
+    beacon: false, shrine: false,
+    fields: [{ corners: [2, 3, 4, 5], touchesStations: [0], pos: [0.72, 0.72] }]
+  },
+  // O: Connected N-W Corner Station (3x)
+  {
+    id: 'O', count: 3, label: 'Bastion Corner',
+    edges: ['station', 'space', 'space', 'station'],
+    stations: [{ edges: [0, 3], shield: false, pos: [0.3, 0.3] }],
+    lanes: [],
+    beacon: false, shrine: false,
+    fields: [{ corners: [2, 3, 4, 5], touchesStations: [0], pos: [0.72, 0.72] }]
+  },
+  // P: Connected N-W Station + E-S Hyperlane Curve with Shield (2x)
+  {
+    id: 'P', count: 2, label: 'Fortress Bend+',
+    edges: ['station', 'lane', 'lane', 'station'],
+    stations: [{ edges: [0, 3], shield: true, pos: [0.28, 0.28] }],
+    lanes: [{ edges: [1, 2], pos: [0.68, 0.68] }],
+    beacon: false, shrine: false,
+    fields: [
+      { corners: [2, 5], touchesStations: [0], pos: [0.52, 0.52] },
+      { corners: [3, 4], touchesStations: [], pos: [0.84, 0.84] }
+    ]
+  },
+  // Q: Connected N-W Station + E-S Hyperlane Curve (3x)
+  {
+    id: 'Q', count: 3, label: 'Fortress Bend',
+    edges: ['station', 'lane', 'lane', 'station'],
+    stations: [{ edges: [0, 3], shield: false, pos: [0.28, 0.28] }],
+    lanes: [{ edges: [1, 2], pos: [0.68, 0.68] }],
+    beacon: false, shrine: false,
+    fields: [
+      { corners: [2, 5], touchesStations: [0], pos: [0.52, 0.52] },
+      { corners: [3, 4], touchesStations: [], pos: [0.84, 0.84] }
+    ]
+  },
+  // R: 3-Way Station (W-N-E) with Shield (1x)
+  {
+    id: 'R', count: 1, label: 'Grand Citadel+',
+    edges: ['station', 'station', 'space', 'station'],
+    stations: [{ edges: [0, 1, 3], shield: true, pos: [0.5, 0.35] }],
+    lanes: [],
+    beacon: false, shrine: false,
+    fields: [{ corners: [4, 5], touchesStations: [0], pos: [0.5, 0.84] }]
+  },
+  // S: 3-Way Station (W-N-E) (3x)
+  {
+    id: 'S', count: 3, label: 'Grand Citadel',
+    edges: ['station', 'station', 'space', 'station'],
+    stations: [{ edges: [0, 1, 3], shield: false, pos: [0.5, 0.35] }],
+    lanes: [],
+    beacon: false, shrine: false,
+    fields: [{ corners: [4, 5], touchesStations: [0], pos: [0.5, 0.84] }]
+  },
+  // T: 3-Way Station (W-N-E) + South Hyperlane with Shield (2x)
+  {
+    id: 'T', count: 2, label: 'Citadel Gate+',
+    edges: ['station', 'station', 'lane', 'station'],
+    stations: [{ edges: [0, 1, 3], shield: true, pos: [0.5, 0.32] }],
+    lanes: [{ edges: [2], pos: [0.5, 0.82] }],
+    beacon: false, shrine: false,
+    fields: [
+      { corners: [4], touchesStations: [0], pos: [0.76, 0.82] },
+      { corners: [5], touchesStations: [0], pos: [0.24, 0.82] }
+    ]
+  },
+  // U: Straight Hyperlane N-S (6x)
+  {
+    id: 'U', count: 6, label: 'Hyperlane',
+    edges: ['lane', 'space', 'lane', 'space'],
+    stations: [],
+    lanes: [{ edges: [0, 2], pos: [0.5, 0.5] }],
+    beacon: false, shrine: false,
+    fields: [
+      { corners: [1, 2, 3, 4], touchesStations: [], pos: [0.78, 0.5] },
+      { corners: [0, 5, 6, 7], touchesStations: [], pos: [0.22, 0.5] }
+    ]
+  },
+  // U2: Straight Hyperlane N-S + Quantum Shrine (2x - Priest Add-on)
+  {
+    id: 'U2', count: 2, label: 'Shrine Corridor',
+    edges: ['lane', 'space', 'lane', 'space'],
+    stations: [],
+    lanes: [{ edges: [0, 2], pos: [0.5, 0.5] }],
+    beacon: false, shrine: true,
+    fields: [
+      { corners: [1, 2, 3, 4], touchesStations: [], pos: [0.78, 0.25] },
+      { corners: [0, 5, 6, 7], touchesStations: [], pos: [0.22, 0.5] }
+    ]
+  },
+  // V: Curved Hyperlane S-W (7x)
+  {
+    id: 'V', count: 7, label: 'Transit Curve',
+    edges: ['space', 'space', 'lane', 'lane'],
+    stations: [],
+    lanes: [{ edges: [2, 3], pos: [0.36, 0.64] }],
+    beacon: false, shrine: false,
+    fields: [
+      { corners: [0, 1, 2, 3, 4, 7], touchesStations: [], pos: [0.68, 0.34] },
+      { corners: [5, 6], touchesStations: [], pos: [0.18, 0.82] }
+    ]
+  },
+  // V2: Curved Hyperlane S-W + Quantum Shrine (2x - Priest Add-on)
+  {
+    id: 'V2', count: 2, label: 'Shrine Curve',
+    edges: ['space', 'space', 'lane', 'lane'],
+    stations: [],
+    lanes: [{ edges: [2, 3], pos: [0.36, 0.64] }],
+    beacon: false, shrine: true,
+    fields: [
+      { corners: [0, 1, 2, 3, 4, 7], touchesStations: [], pos: [0.25, 0.25] },
+      { corners: [5, 6], touchesStations: [], pos: [0.18, 0.82] }
+    ]
+  },
+  // W: 3-Way Hyperlane Junction (E-S-W) (4x)
+  {
+    id: 'W', count: 4, label: 'Tri-Junction',
+    edges: ['space', 'lane', 'lane', 'lane'],
+    stations: [],
+    lanes: [
+      { edges: [1], pos: [0.78, 0.5] },
+      { edges: [2], pos: [0.5, 0.78] },
+      { edges: [3], pos: [0.22, 0.5] }
+    ],
+    beacon: false, shrine: false,
+    fields: [
+      { corners: [0, 1, 2, 7], touchesStations: [], pos: [0.5, 0.22] },
+      { corners: [3, 4], touchesStations: [], pos: [0.78, 0.78] },
+      { corners: [5, 6], touchesStations: [], pos: [0.22, 0.78] }
+    ]
+  },
+  // X: 4-Way Hyperlane Crossroads (1x)
+  {
+    id: 'X', count: 1, label: 'Quad-Nexus',
+    edges: ['lane', 'lane', 'lane', 'lane'],
+    stations: [],
+    lanes: [
+      { edges: [0], pos: [0.5, 0.2] },
+      { edges: [1], pos: [0.8, 0.5] },
+      { edges: [2], pos: [0.5, 0.8] },
+      { edges: [3], pos: [0.2, 0.5] }
+    ],
+    beacon: false, shrine: false,
+    fields: [
+      { corners: [1, 2], touchesStations: [], pos: [0.78, 0.22] },
+      { corners: [3, 4], touchesStations: [], pos: [0.78, 0.78] },
+      { corners: [5, 6], touchesStations: [], pos: [0.22, 0.78] },
+      { corners: [7, 0], touchesStations: [], pos: [0.22, 0.22] }
+    ]
+  }
+];
+
+// ============================================================================
+// 2. GAME STATE & CORE ENGINE
+// ============================================================================
+
+const TILE_SIZE = 108;
+
+const state = {
+  mode: 'ai',              // 'ai' | 'local'
+  difficulty: 'tactical',  // 'standard' | 'tactical'
+  playerCount: 2,
+  priestEnabled: true,
+  surveyorsEnabled: true,
+
+  players: [],
+  currentPlayerIndex: 0,
+  deck: [],
+  board: new Map(),        // key: "x,y" -> { x, y, tile, units: [] }
+  currentTile: null,
+  currentRotation: 0,      // 0, 1, 2, 3 (clockwise 90-deg increments)
+  phase: 'SETUP',          // 'SETUP' | 'PLACE_TILE' | 'DEPLOY' | 'AI_THINKING' | 'GAME_OVER'
+  lastPlacedPos: null,
+  selectedUnitType: 'drone', // 'drone' | 'priest'
+  deployCandidates: [],
+  hoveredCandidate: null,
+  validPlacements: [],
+  hoverGrid: null,
+
+  // Camera & Animation
+  cam: { x: 0, y: 0, zoom: 1 },
+  drag: { active: false, moved: false, startX: 0, startY: 0, camStartX: 0, camStartY: 0 },
+  floatingTexts: [],
+  stars: [],
+  animTime: 0
+};
+
+function gridKey(x, y) {
+  return `${x},${y}`;
+}
+
+function rotatePoint([px, py], rot) {
+  let x = px, y = py;
+  for (let r = 0; r < rot; r++) {
+    const nx = 1 - y;
+    const ny = x;
+    x = nx;
+    y = ny;
+  }
+  return [x, y];
+}
+
+function buildRotatedTile(archetype, rot) {
+  const r = ((rot % 4) + 4) % 4;
+  const edges = [0, 1, 2, 3].map(d => archetype.edges[(d - r + 4) % 4]);
+
+  const stations = archetype.stations.map(st => ({
+    edges: st.edges.map(e => (e + r) % 4),
+    shield: st.shield,
+    pos: rotatePoint(st.pos, r)
+  }));
+
+  const lanes = archetype.lanes.map(ln => ({
+    edges: ln.edges.map(e => (e + r) % 4),
+    pos: rotatePoint(ln.pos, r)
+  }));
+
+  const fields = archetype.fields.map(fd => ({
+    corners: fd.corners.map(c => (c + r * 2) % 8),
+    touchesStations: [...fd.touchesStations],
+    pos: rotatePoint(fd.pos, r)
+  }));
+
+  return {
+    id: archetype.id,
+    label: archetype.label,
+    rot: r,
+    edges,
+    stations,
+    lanes,
+    beacon: archetype.beacon,
+    shrine: archetype.shrine,
+    fields
+  };
+}
+
+// ============================================================================
+// 3. DECK GENERATION & TILE PLACEMENT VALIDATION
+// ============================================================================
+
+function buildDeck() {
+  const deck = [];
+  for (const arch of TILE_ARCHETYPES) {
+    if (arch.shrine && !state.priestEnabled) continue;
+    const count = arch.id === 'D' ? arch.count - 1 : arch.count;
+    for (let i = 0; i < count; i++) {
+      deck.push(arch);
+    }
+  }
+  // Fisher-Yates shuffle
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+function canPlaceTileAt(archetype, rot, x, y) {
+  if (state.board.has(gridKey(x, y))) return false;
+  const candidate = buildRotatedTile(archetype, rot);
+  let hasNeighbor = false;
+
+  for (let d = 0; d < 4; d++) {
+    const nx = x + DIRS[d].dx;
+    const ny = y + DIRS[d].dy;
+    const neighbor = state.board.get(gridKey(nx, ny));
+    if (neighbor) {
+      hasNeighbor = true;
+      const myEdge = candidate.edges[d];
+      const oppEdge = neighbor.tile.edges[DIRS[d].opp];
+      if (myEdge !== oppEdge) return false;
+    }
+  }
+  return hasNeighbor;
+}
+
+function computeValidPlacements(archetype, rot) {
+  const frontier = new Set();
+  for (const cell of state.board.values()) {
+    for (let d = 0; d < 4; d++) {
+      const nx = cell.x + DIRS[d].dx;
+      const ny = cell.y + DIRS[d].dy;
+      const key = gridKey(nx, ny);
+      if (!state.board.has(key)) frontier.add(key);
+    }
+  }
+
+  const valid = [];
+  for (const key of frontier) {
+    const [x, y] = key.split(',').map(Number);
+    if (canPlaceTileAt(archetype, rot, x, y)) {
+      valid.push({ x, y });
+    }
+  }
+  return valid;
+}
+
+function hasAnyValidRotation(archetype) {
+  for (let r = 0; r < 4; r++) {
+    if (computeValidPlacements(archetype, r).length > 0) return true;
+  }
+  return false;
+}
+
+// ============================================================================
+// 4. CONNECTED-COMPONENT FEATURE & FIELD GRAPH TRACING
+// ============================================================================
+
+/**
+ * Traces connected 'station' or 'lane' features across tiles.
+ * Returns { nodes: Set("x,y,idx"), openEdges: number, units: Array, shieldCount: number, tileCoords: Set("x,y") }
+ */
+function traceFeature(startX, startY, type, startIdx) {
+  const visited = new Set();
+  const tileCoords = new Set();
+  const units = [];
+  let openEdges = 0;
+  let shieldCount = 0;
+
+  const queue = [{ x: startX, y: startY, idx: startIdx }];
+  visited.add(`${startX},${startY},${startIdx}`);
+
+  while (queue.length > 0) {
+    const { x, y, idx } = queue.shift();
+    const cell = state.board.get(gridKey(x, y));
+    if (!cell) continue;
+    tileCoords.add(gridKey(x, y));
+
+    const list = type === 'station' ? cell.tile.stations : cell.tile.lanes;
+    const feat = list[idx];
+    if (!feat) continue;
+
+    if (type === 'station' && feat.shield) shieldCount++;
+
+    for (const u of cell.units) {
+      if (u.featureType === type && u.featureIdx === idx) {
+        units.push({ ...u, x, y });
+      }
+    }
+
+    for (const dir of feat.edges) {
+      const nx = x + DIRS[dir].dx;
+      const ny = y + DIRS[dir].dy;
+      const nCell = state.board.get(gridKey(nx, ny));
+      if (!nCell) {
+        openEdges++;
+      } else {
+        const oppDir = DIRS[dir].opp;
+        const nList = type === 'station' ? nCell.tile.stations : nCell.tile.lanes;
+        const nIdx = nList.findIndex(f => f.edges.includes(oppDir));
+        if (nIdx !== -1) {
+          const nKey = `${nx},${ny},${nIdx}`;
+          if (!visited.has(nKey)) {
+            visited.add(nKey);
+            queue.push({ x: nx, y: ny, idx: nIdx });
+          }
+        }
+      }
+    }
+  }
+
+  return { nodes: visited, openEdges, units, shieldCount, tileCoords };
+}
+
+/**
+ * Traces connected nebula/field regions using 8-corner sub-edge topology:
+ * Corner mapping across edges:
+ *   N(0): 0 <-> S(2): 5,  1 <-> S(2): 4
+ *   E(1): 2 <-> W(3): 7,  3 <-> W(3): 6
+ *   S(2): 4 <-> N(0): 1,  5 <-> N(0): 0
+ *   W(3): 6 <-> E(1): 3,  7 <-> E(1): 2
+ */
+const CORNER_TRANSITIONS = [
+  { dir: 0, oppCorner: 5 }, // 0 -> N
+  { dir: 0, oppCorner: 4 }, // 1 -> N
+  { dir: 1, oppCorner: 7 }, // 2 -> E
+  { dir: 1, oppCorner: 6 }, // 3 -> E
+  { dir: 2, oppCorner: 1 }, // 4 -> S
+  { dir: 2, oppCorner: 0 }, // 5 -> S
+  { dir: 3, oppCorner: 3 }, // 6 -> W
+  { dir: 3, oppCorner: 2 }  // 7 -> W
+];
+
+function traceField(startX, startY, startIdx) {
+  const visited = new Set();
+  const units = [];
+  const touchingStationKeys = new Set();
+
+  const queue = [{ x: startX, y: startY, idx: startIdx }];
+  visited.add(`${startX},${startY},${startIdx}`);
+
+  while (queue.length > 0) {
+    const { x, y, idx } = queue.shift();
+    const cell = state.board.get(gridKey(x, y));
+    if (!cell) continue;
+    const field = cell.tile.fields[idx];
+    if (!field) continue;
+
+    for (const u of cell.units) {
+      if (u.featureType === 'field' && u.featureIdx === idx) {
+        units.push({ ...u, x, y });
+      }
+    }
+
+    for (const stIdx of field.touchesStations) {
+      touchingStationKeys.add(`${x},${y},${stIdx}`);
+    }
+
+    for (const c of field.corners) {
+      const tr = CORNER_TRANSITIONS[c];
+      const nx = x + DIRS[tr.dir].dx;
+      const ny = y + DIRS[tr.dir].dy;
+      const nCell = state.board.get(gridKey(nx, ny));
+      if (nCell) {
+        const nIdx = nCell.tile.fields.findIndex(f => f.corners.includes(tr.oppCorner));
+        if (nIdx !== -1) {
+          const nKey = `${nx},${ny},${nIdx}`;
+          if (!visited.has(nKey)) {
+            visited.add(nKey);
+            queue.push({ x: nx, y: ny, idx: nIdx });
+          }
+        }
+      }
+    }
+  }
+
+  return { nodes: visited, units, touchingStationKeys };
+}
+
+function countSurroundingTiles(x, y) {
+  let count = 0;
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dy = -1; dy <= 1; dy++) {
+      if (dx === 0 && dy === 0) continue;
+      if (state.board.has(gridKey(x + dx, y + dy))) count++;
+    }
+  }
+  return count;
+}
+
+// ============================================================================
+// 5. TURN FLOW, DEPLOYMENT & SCORING
+// ============================================================================
+
+function addLog(msg, color = '#94a3b8') {
+  const logEl = document.getElementById('comms-log');
+  if (!logEl) return;
+  const entry = document.createElement('div');
+  entry.style.color = color;
+  entry.textContent = msg;
+  logEl.prepend(entry);
+  while (logEl.children.length > 35) {
+    logEl.removeChild(logEl.lastChild);
+  }
+}
+
+function spawnFloatingText(gx, gy, text, color) {
+  state.floatingTexts.push({
+    x: gx * TILE_SIZE,
+    y: gy * TILE_SIZE,
+    text,
+    color,
+    life: 1.0
+  });
+}
+
+function getMajorityPlayers(units) {
+  if (!units || units.length === 0) return [];
+  const counts = new Map();
+  let maxCount = 0;
+  for (const u of units) {
+    const c = (counts.get(u.playerIdx) || 0) + 1;
+    counts.set(u.playerIdx, c);
+    if (c > maxCount) maxCount = c;
+  }
+  const winners = [];
+  for (const [pIdx, c] of counts.entries()) {
+    if (c === maxCount) winners.push(pIdx);
+  }
+  return winners;
+}
+
+function awardPoints(playerIdx, pts, category, gx = 0, gy = 0) {
+  if (pts <= 0) return;
+  const p = state.players[playerIdx];
+  p.score += pts;
+  p.breakdown[category] += pts;
+  spawnFloatingText(gx, gy, `+${pts} ${p.name}`, p.color);
+}
+
+function returnUnitToOwner(x, y, unit) {
+  const cell = state.board.get(gridKey(x, y));
+  if (cell) {
+    cell.units = cell.units.filter(u => u !== unit);
+  }
+  const owner = state.players[unit.playerIdx];
+  if (unit.unitType === 'priest') {
+    owner.priestAvailable = true;
+  } else {
+    owner.drones = Math.min(7, owner.drones + 1);
+  }
+}
+
+function startNewGame() {
+  state.board.clear();
+  state.floatingTexts = [];
+  state.lastPlacedPos = null;
+  state.hoveredCandidate = null;
+  state.hoverGrid = null;
+
+  const totalPlayers = state.mode === 'ai' ? 2 : state.playerCount;
+  state.players = [];
+  for (let i = 0; i < totalPlayers; i++) {
+    const cfg = PLAYER_CONFIGS[i];
+    const isAI = state.mode === 'ai' && i === 1;
+    state.players.push({
+      idx: i,
+      name: isAI ? `AI ${cfg.name}` : `Cmdr ${cfg.name}`,
+      color: cfg.color,
+      dark: cfg.dark,
+      glow: cfg.glow,
+      isAI,
+      score: 0,
+      drones: 7,
+      priestAvailable: state.priestEnabled,
+      breakdown: { stations: 0, lanes: 0, beacons: 0, nebula: 0 }
+    });
+  }
+
+  state.deck = buildDeck();
+  state.currentPlayerIndex = 0;
+
+  // Place starter tile D at (0, 0)
+  const starterArch = TILE_ARCHETYPES.find(t => t.id === 'D');
+  state.board.set(gridKey(0, 0), {
+    x: 0,
+    y: 0,
+    tile: buildRotatedTile(starterArch, 0),
+    units: []
+  });
+
+  state.cam = { x: 0, y: 0, zoom: 1 };
+  document.getElementById('comms-log').innerHTML = '';
+  addLog('Frontier sector initialized. Central Outpost online.', '#38bdf8');
+
+  beginTurn();
+}
+
+function beginTurn() {
+  // Draw next playable tile
+  let drawn = null;
+  while (state.deck.length > 0) {
+    const candidate = state.deck.pop();
+    if (hasAnyValidRotation(candidate)) {
+      drawn = candidate;
+      break;
+    } else {
+      addLog(`Sector ${candidate.id} discarded (no valid docking coordinates).`, '#64748b');
+    }
+  }
+
+  if (!drawn) {
+    endGame();
+    return;
+  }
+
+  state.currentTile = drawn;
+  state.currentRotation = 0;
+  state.validPlacements = computeValidPlacements(state.currentTile, state.currentRotation);
+
+  // Auto-rotate to a valid orientation if rotation 0 has no fits
+  if (state.validPlacements.length === 0) {
+    for (let r = 1; r < 4; r++) {
+      const fits = computeValidPlacements(state.currentTile, r);
+      if (fits.length > 0) {
+        state.currentRotation = r;
+        state.validPlacements = fits;
+        break;
+      }
+    }
+  }
+
+  const activePlayer = state.players[state.currentPlayerIndex];
+  if (activePlayer.isAI) {
+    state.phase = 'AI_THINKING';
+    updateUI();
+    setTimeout(executeAITurn, 480);
+  } else {
+    state.phase = 'PLACE_TILE';
+    updateUI();
+  }
+}
+
+function rotateCurrentTile() {
+  if (state.phase !== 'PLACE_TILE' || !state.currentTile) return;
+  state.currentRotation = (state.currentRotation + 1) % 4;
+  state.validPlacements = computeValidPlacements(state.currentTile, state.currentRotation);
+  updateUI();
+}
+
+function placeTileAt(x, y) {
+  if (!canPlaceTileAt(state.currentTile, state.currentRotation, x, y)) return false;
+
+  const placedTile = buildRotatedTile(state.currentTile, state.currentRotation);
+  state.board.set(gridKey(x, y), {
+    x,
+    y,
+    tile: placedTile,
+    units: []
+  });
+  state.lastPlacedPos = { x, y };
+  state.validPlacements = [];
+
+  const activePlayer = state.players[state.currentPlayerIndex];
+  addLog(`${activePlayer.name} charted ${placedTile.label} at (${x}, ${y}).`, activePlayer.color);
+
+  if (activePlayer.isAI) return true;
+
+  // Enter DEPLOY phase for human player
+  state.phase = 'DEPLOY';
+  state.selectedUnitType = activePlayer.drones > 0 ? 'drone' : 'priest';
+  computeDeployCandidates(x, y);
+
+  // If no units available AND no recallable priest AND no candidate spots, auto-resolve
+  const priestLoc = findPlayerPriest(state.currentPlayerIndex);
+  if (state.deployCandidates.length === 0 && !priestLoc) {
+    evaluateCompletedFeatures(x, y);
+    advanceTurn();
+  } else {
+    updateUI();
+  }
+  return true;
+}
+
+function findPlayerPriest(playerIdx) {
+  for (const cell of state.board.values()) {
+    for (const u of cell.units) {
+      if (u.playerIdx === playerIdx && u.unitType === 'priest') {
+        return { x: cell.x, y: cell.y, unit: u };
+      }
+    }
+  }
+  return null;
+}
+
+function computeDeployCandidates(x, y) {
+  const cell = state.board.get(gridKey(x, y));
+  const player = state.players[state.currentPlayerIndex];
+  const candidates = [];
+  if (!cell) {
+    state.deployCandidates = [];
+    return;
+  }
+
+  const canUseDrone = player.drones > 0;
+  const canUsePriest = state.priestEnabled && player.priestAvailable;
+
+  // 1. Stations (Drone only)
+  if (canUseDrone) {
+    cell.tile.stations.forEach((st, idx) => {
+      const tr = traceFeature(x, y, 'station', idx);
+      if (tr.units.length === 0) {
+        candidates.push({
+          type: 'station',
+          idx,
+          pos: st.pos,
+          label: 'Space Station',
+          allowsDrone: true,
+          allowsPriest: false
+        });
+      }
+    });
+
+    // 2. Hyperlanes (Drone only)
+    cell.tile.lanes.forEach((ln, idx) => {
+      const tr = traceFeature(x, y, 'lane', idx);
+      if (tr.units.length === 0) {
+        candidates.push({
+          type: 'lane',
+          idx,
+          pos: ln.pos,
+          label: 'Hyperlane',
+          allowsDrone: true,
+          allowsPriest: false
+        });
+      }
+    });
+
+    // 3. Nebula Surveyors / Fields (Drone only, if toggled on)
+    if (state.surveyorsEnabled) {
+      cell.tile.fields.forEach((fd, idx) => {
+        const tr = traceField(x, y, idx);
+        if (tr.units.length === 0) {
+          candidates.push({
+            type: 'field',
+            idx,
+            pos: fd.pos,
+            label: 'Nebula Surveyor',
+            allowsDrone: true,
+            allowsPriest: false
+          });
+        }
+      });
+    }
+  }
+
+  // 4. Relay Beacon (Drone OR Tech-Priest)
+  if (cell.tile.beacon && (canUseDrone || canUsePriest)) {
+    candidates.push({
+      type: 'beacon',
+      idx: 0,
+      pos: [0.5, 0.5],
+      label: 'Relay Beacon',
+      allowsDrone: canUseDrone,
+      allowsPriest: canUsePriest
+    });
+  }
+
+  // 5. Quantum Shrine (Tech-Priest ONLY)
+  if (cell.tile.shrine && canUsePriest) {
+    candidates.push({
+      type: 'shrine',
+      idx: 0,
+      pos: [0.5, 0.5],
+      label: 'Quantum Shrine',
+      allowsDrone: false,
+      allowsPriest: true
+    });
+  }
+
+  state.deployCandidates = candidates;
+}
+
+function deployUnit(candidate, forcedUnitType = null) {
+  if (!state.lastPlacedPos) return;
+  const { x, y } = state.lastPlacedPos;
+  const cell = state.board.get(gridKey(x, y));
+  const player = state.players[state.currentPlayerIndex];
+
+  let unitType = forcedUnitType || state.selectedUnitType;
+  if (candidate.type === 'shrine') unitType = 'priest';
+  if (unitType === 'priest' && !candidate.allowsPriest) unitType = 'drone';
+  if (unitType === 'drone' && !candidate.allowsDrone) unitType = 'priest';
+
+  if (unitType === 'priest') {
+    if (!player.priestAvailable) return;
+    player.priestAvailable = false;
+  } else {
+    if (player.drones <= 0) return;
+    player.drones--;
+  }
+
+  cell.units.push({
+    playerIdx: state.currentPlayerIndex,
+    unitType,
+    featureType: candidate.type,
+    featureIdx: candidate.idx,
+    pos: candidate.pos
+  });
+
+  const unitLabel = unitType === 'priest' ? 'Tech-Priest' : 'Drone';
+  addLog(`${player.name} deployed ${unitLabel} on ${candidate.label}.`, player.color);
+
+  evaluateCompletedFeatures(x, y);
+  advanceTurn();
+}
+
+function recallTechPriest() {
+  const priestLoc = findPlayerPriest(state.currentPlayerIndex);
+  if (!priestLoc) return;
+  const player = state.players[state.currentPlayerIndex];
+  const pts = 1 + countSurroundingTiles(priestLoc.x, priestLoc.y);
+
+  awardPoints(state.currentPlayerIndex, pts, 'beacons', priestLoc.x, priestLoc.y);
+  returnUnitToOwner(priestLoc.x, priestLoc.y, priestLoc.unit);
+  addLog(`${player.name} recalled Tech-Priest for +${pts} pts.`, '#fbbf24');
+
+  if (state.lastPlacedPos) {
+    evaluateCompletedFeatures(state.lastPlacedPos.x, state.lastPlacedPos.y);
+  }
+  advanceTurn();
+}
+
+function skipDeployment() {
+  if (state.lastPlacedPos) {
+    evaluateCompletedFeatures(state.lastPlacedPos.x, state.lastPlacedPos.y);
+  }
+  advanceTurn();
+}
+
+function evaluateCompletedFeatures(x, y) {
+  const cell = state.board.get(gridKey(x, y));
+  if (!cell) return;
+
+  // 1. Check Stations on placed tile
+  const scoredStationKeys = new Set();
+  cell.tile.stations.forEach((_, idx) => {
+    const k = `${x},${y},${idx}`;
+    if (scoredStationKeys.has(k)) return;
+    const tr = traceFeature(x, y, 'station', idx);
+    tr.nodes.forEach(n => scoredStationKeys.add(n));
+
+    if (tr.openEdges === 0) {
+      const pts = tr.tileCoords.size * 2 + tr.shieldCount * 2;
+      if (tr.units.length > 0) {
+        const winners = getMajorityPlayers(tr.units);
+        winners.forEach(pIdx => {
+          awardPoints(pIdx, pts, 'stations', x, y);
+          addLog(`${state.players[pIdx].name} completed Space Station (+${pts} pts)!`, state.players[pIdx].color);
+        });
+        tr.units.forEach(u => returnUnitToOwner(u.x, u.y, u));
+      }
+    }
+  });
+
+  // 2. Check Hyperlanes on placed tile
+  const scoredLaneKeys = new Set();
+  cell.tile.lanes.forEach((_, idx) => {
+    const k = `${x},${y},${idx}`;
+    if (scoredLaneKeys.has(k)) return;
+    const tr = traceFeature(x, y, 'lane', idx);
+    tr.nodes.forEach(n => scoredLaneKeys.add(n));
+
+    if (tr.openEdges === 0) {
+      const pts = tr.tileCoords.size;
+      if (tr.units.length > 0) {
+        const winners = getMajorityPlayers(tr.units);
+        winners.forEach(pIdx => {
+          awardPoints(pIdx, pts, 'lanes', x, y);
+          addLog(`${state.players[pIdx].name} completed Hyperlane (+${pts} pts)!`, state.players[pIdx].color);
+        });
+        tr.units.forEach(u => returnUnitToOwner(u.x, u.y, u));
+      }
+    }
+  });
+
+  // 3. Check Relay Beacons & Quantum Shrines in 3x3 neighborhood
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dy = -1; dy <= 1; dy++) {
+      const bx = x + dx;
+      const by = y + dy;
+      const bCell = state.board.get(gridKey(bx, by));
+      if (!bCell) continue;
+      if (bCell.tile.beacon || bCell.tile.shrine) {
+        const monUnit = bCell.units.find(u => u.featureType === 'beacon' || u.featureType === 'shrine');
+        if (monUnit && countSurroundingTiles(bx, by) === 8) {
+          awardPoints(monUnit.playerIdx, 9, 'beacons', bx, by);
+          const featName = bCell.tile.shrine ? 'Quantum Shrine' : 'Relay Beacon';
+          addLog(`${state.players[monUnit.playerIdx].name} completed ${featName} (+9 pts)!`, state.players[monUnit.playerIdx].color);
+          returnUnitToOwner(bx, by, monUnit);
+        }
+      }
+    }
+  }
+}
+
+function advanceTurn() {
+  state.deployCandidates = [];
+  state.hoveredCandidate = null;
+  state.currentPlayerIndex = (state.currentPlayerIndex + 1) % state.players.length;
+  beginTurn();
+}
+
+function endGame() {
+  state.phase = 'GAME_OVER';
+  state.currentTile = null;
+  state.validPlacements = [];
+  state.deployCandidates = [];
+
+  const scoredStations = new Set();
+  const scoredLanes = new Set();
+  const scoredFields = new Set();
+  const completedStationNodeSet = new Set();
+
+  // First pass: Identify all completed stations on the board for Nebula Surveyor scoring
+  for (const cell of state.board.values()) {
+    cell.tile.stations.forEach((_, idx) => {
+      const k = `${cell.x},${cell.y},${idx}`;
+      if (!completedStationNodeSet.has(k)) {
+        const tr = traceFeature(cell.x, cell.y, 'station', idx);
+        if (tr.openEdges === 0) {
+          tr.nodes.forEach(n => completedStationNodeSet.add(n));
+        }
+      }
+    });
+  }
+
+  // Second pass: Score all remaining incomplete features and nebula fields
+  for (const cell of state.board.values()) {
+    // 1. Incomplete Stations (1 pt per tile + 1 pt per shield)
+    cell.tile.stations.forEach((_, idx) => {
+      const k = `${cell.x},${cell.y},${idx}`;
+      if (scoredStations.has(k)) return;
+      const tr = traceFeature(cell.x, cell.y, 'station', idx);
+      tr.nodes.forEach(n => scoredStations.add(n));
+      if (tr.openEdges > 0 && tr.units.length > 0) {
+        const pts = tr.tileCoords.size + tr.shieldCount;
+        getMajorityPlayers(tr.units).forEach(pIdx => {
+          awardPoints(pIdx, pts, 'stations', cell.x, cell.y);
+        });
+      }
+    });
+
+    // 2. Incomplete Hyperlanes (1 pt per tile)
+    cell.tile.lanes.forEach((_, idx) => {
+      const k = `${cell.x},${cell.y},${idx}`;
+      if (scoredLanes.has(k)) return;
+      const tr = traceFeature(cell.x, cell.y, 'lane', idx);
+      tr.nodes.forEach(n => scoredLanes.add(n));
+      if (tr.openEdges > 0 && tr.units.length > 0) {
+        const pts = tr.tileCoords.size;
+        getMajorityPlayers(tr.units).forEach(pIdx => {
+          awardPoints(pIdx, pts, 'lanes', cell.x, cell.y);
+        });
+      }
+    });
+
+    // 3. Incomplete Relay Beacons & Quantum Shrines (1 + surrounding tiles)
+    if (cell.tile.beacon || cell.tile.shrine) {
+      const monUnit = cell.units.find(u => u.featureType === 'beacon' || u.featureType === 'shrine');
+      if (monUnit) {
+        const pts = 1 + countSurroundingTiles(cell.x, cell.y);
+        awardPoints(monUnit.playerIdx, pts, 'beacons', cell.x, cell.y);
+      }
+    }
+
+    // 4. Nebula Surveyors (3 pts per completed station bordering this nebula)
+    if (state.surveyorsEnabled) {
+      cell.tile.fields.forEach((_, idx) => {
+        const nk = `${cell.x},${cell.y},${idx}`;
+        if (scoredFields.has(nk)) return;
+        const fTrace = traceField(cell.x, cell.y, idx);
+        fTrace.nodes.forEach(n => scoredFields.add(n));
+
+        if (fTrace.units.length > 0) {
+          const uniqueCompletedStations = new Set();
+          for (const stKey of fTrace.touchingStationKeys) {
+            if (completedStationNodeSet.has(stKey)) {
+              const [sx, sy, sIdx] = stKey.split(',').map(Number);
+              const stTrace = traceFeature(sx, sy, 'station', sIdx);
+              const canonical = Array.from(stTrace.nodes).sort()[0];
+              uniqueCompletedStations.add(canonical);
+            }
+          }
+          const pts = uniqueCompletedStations.size * 3;
+          if (pts > 0) {
+            getMajorityPlayers(fTrace.units).forEach(pIdx => {
+              awardPoints(pIdx, pts, 'nebula', cell.x, cell.y);
+            });
+          }
+        }
+      });
+    }
+  }
+
+  updateUI();
+  showGameOverModal();
+}
+
+// ============================================================================
+// 6. TACTICAL AI COMMANDER
+// ============================================================================
+
+function executeAITurn() {
+  if (state.phase !== 'AI_THINKING' || !state.currentTile) return;
+  const aiIdx = state.currentPlayerIndex;
+  const aiPlayer = state.players[aiIdx];
+  const isAdmiral = state.difficulty === 'tactical';
+
+  let bestMove = null;
+  let bestScore = -Infinity;
+
+  for (let rot = 0; rot < 4; rot++) {
+    const placements = computeValidPlacements(state.currentTile, rot);
+    const previewTile = buildRotatedTile(state.currentTile, rot);
+
+    for (const pos of placements) {
+      let heuristic = (Math.random() - 0.5) * (isAdmiral ? 0.4 : 2.5);
+
+      // Temporarily mount tile to evaluate topology
+      state.board.set(gridKey(pos.x, pos.y), {
+        x: pos.x,
+        y: pos.y,
+        tile: previewTile,
+        units: []
+      });
+
+      // Evaluate Stations
+      previewTile.stations.forEach((_, idx) => {
+        const tr = traceFeature(pos.x, pos.y, 'station', idx);
+        const aiUnits = tr.units.filter(u => u.playerIdx === aiIdx).length;
+        const oppUnits = tr.units.length - aiUnits;
+        const value = tr.tileCoords.size * 2 + tr.shieldCount * 2;
+
+        if (tr.openEdges === 0) {
+          if (aiUnits > oppUnits) heuristic += value + 5;
+          else if (oppUnits > aiUnits) heuristic -= value * (isAdmiral ? 0.9 : 0.3);
+          else if (aiUnits === 0 && oppUnits === 0 && aiPlayer.drones > 0) heuristic += value + 3;
+        } else {
+          if (aiUnits > 0 && aiUnits >= oppUnits) heuristic += 2.2;
+          else if (oppUnits > 0 && isAdmiral) heuristic -= 1.4;
+          else if (tr.units.length === 0 && aiPlayer.drones > 1) heuristic += 1.6;
+        }
+      });
+
+      // Evaluate Hyperlanes
+      previewTile.lanes.forEach((_, idx) => {
+        const tr = traceFeature(pos.x, pos.y, 'lane', idx);
+        const aiUnits = tr.units.filter(u => u.playerIdx === aiIdx).length;
+        const oppUnits = tr.units.length - aiUnits;
+        if (tr.openEdges === 0) {
+          if (aiUnits > oppUnits) heuristic += tr.tileCoords.size + 3;
+          else if (oppUnits > aiUnits && isAdmiral) heuristic -= tr.tileCoords.size * 0.6;
+          else if (tr.units.length === 0 && aiPlayer.drones > 0) heuristic += tr.tileCoords.size + 2;
+        } else if (aiUnits > 0) {
+          heuristic += 1.1;
+        }
+      });
+
+      // Evaluate Beacon / Shrine
+      if (previewTile.beacon || previewTile.shrine) {
+        const adj = countSurroundingTiles(pos.x, pos.y);
+        heuristic += 2.5 + adj * 0.7;
+      }
+
+      // Bonus for advancing existing AI beacons/shrines
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          if (dx === 0 && dy === 0) continue;
+          const nCell = state.board.get(gridKey(pos.x + dx, pos.y + dy));
+          if (nCell && (nCell.tile.beacon || nCell.tile.shrine)) {
+            const monU = nCell.units.find(u => u.featureType === 'beacon' || u.featureType === 'shrine');
+            if (monU) {
+              heuristic += monU.playerIdx === aiIdx ? 1.8 : -1.0;
+            }
+          }
+        }
+      }
+
+      state.board.delete(gridKey(pos.x, pos.y));
+
+      if (heuristic > bestScore) {
+        bestScore = heuristic;
+        bestMove = { rot, x: pos.x, y: pos.y };
+      }
+    }
+  }
+
+  if (!bestMove) {
+    advanceTurn();
+    return;
+  }
+
+  state.currentRotation = bestMove.rot;
+  placeTileAt(bestMove.x, bestMove.y);
+
+  // Decide Unit Deployment
+  const { x, y } = bestMove;
+  const placedCell = state.board.get(gridKey(x, y));
+  const tile = placedCell.tile;
+
+  let deployTarget = null;
+  let deployValue = 0;
+
+  // Priority 1: Quantum Shrine / Relay Beacon with Tech-Priest or Drone
+  if (tile.shrine && state.priestEnabled && aiPlayer.priestAvailable) {
+    deployTarget = { type: 'shrine', idx: 0, unitType: 'priest' };
+    deployValue = 8.5;
+  } else if (tile.beacon) {
+    if (state.priestEnabled && aiPlayer.priestAvailable) {
+      deployTarget = { type: 'beacon', idx: 0, unitType: 'priest' };
+      deployValue = 8.0;
+    } else if (aiPlayer.drones > 0) {
+      deployTarget = { type: 'beacon', idx: 0, unitType: 'drone' };
+      deployValue = 7.5;
+    }
+  }
+
+  // Priority 2: Stations
+  if (aiPlayer.drones > 0) {
+    tile.stations.forEach((_, idx) => {
+      const tr = traceFeature(x, y, 'station', idx);
+      if (tr.units.length === 0) {
+        const pts = tr.tileCoords.size * 2 + tr.shieldCount * 2;
+        const val = tr.openEdges === 0 ? pts + 6 : pts + (aiPlayer.drones > 2 ? 2.5 : 0.5);
+        if (val > deployValue) {
+          deployValue = val;
+          deployTarget = { type: 'station', idx, unitType: 'drone' };
+        }
+      }
+    });
+
+    // Priority 3: Hyperlanes
+    tile.lanes.forEach((_, idx) => {
+      const tr = traceFeature(x, y, 'lane', idx);
+      if (tr.units.length === 0) {
+        const pts = tr.tileCoords.size;
+        const val = tr.openEdges === 0 ? pts + 4 : pts + (aiPlayer.drones > 3 ? 1.5 : 0);
+        if (val > deployValue) {
+          deployValue = val;
+          deployTarget = { type: 'lane', idx, unitType: 'drone' };
+        }
+      }
+    });
+
+    // Priority 4: Nebula Surveyors (only if enabled, plenty of drones, and mid/late game)
+    if (state.surveyorsEnabled && aiPlayer.drones >= 4 && state.deck.length < 48) {
+      tile.fields.forEach((_, idx) => {
+        const fTr = traceField(x, y, idx);
+        if (fTr.units.length === 0 && fTr.touchingStationKeys.size >= 2) {
+          const val = 2.6 + fTr.touchingStationKeys.size * 0.6;
+          if (val > deployValue) {
+            deployValue = val;
+            deployTarget = { type: 'field', idx, unitType: 'drone' };
+          }
+        }
+      });
+    }
+  }
+
+  // Consider recalling Priest if late game and priest is nearly full
+  const aiPriestLoc = findPlayerPriest(aiIdx);
+  if (!deployTarget && aiPriestLoc && state.deck.length <= 10) {
+    const adj = countSurroundingTiles(aiPriestLoc.x, aiPriestLoc.y);
+    if (adj >= 6) {
+      recallTechPriest();
+      return;
+    }
+  }
+
+  if (deployTarget && deployValue >= 2.2) {
+    computeDeployCandidates(x, y);
+    const match = state.deployCandidates.find(
+      c => c.type === deployTarget.type && c.idx === deployTarget.idx
+    );
+    if (match) {
+      deployUnit(match, deployTarget.unitType);
+      return;
+    }
+  }
+
+  evaluateCompletedFeatures(x, y);
+  advanceTurn();
+}
+
+// ============================================================================
+// 7. PROCEDURAL SCI-FI TILE & UNIT RENDERER (CANVAS 2D)
+// ============================================================================
+
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+const previewCanvas = document.getElementById('preview-canvas');
+const pCtx = previewCanvas.getContext('2d');
+
+function initStarfield() {
+  state.stars = [];
+  for (let i = 0; i < 160; i++) {
+    state.stars.push({
+      x: (Math.random() - 0.5) * 4000,
+      y: (Math.random() - 0.5) * 4000,
+      r: Math.random() * 1.5 + 0.4,
+      alpha: Math.random() * 0.65 + 0.2,
+      twinkleSpeed: Math.random() * 2 + 0.5
+    });
+  }
+}
+
+function drawTileArt(c, tile, size, alpha = 1) {
+  c.save();
+  c.globalAlpha = alpha;
+  const half = size / 2;
+
+  // Base deep-space tile substrate
+  const bgGrad = c.createLinearGradient(0, 0, size, size);
+  bgGrad.addColorStop(0, '#0b1224');
+  bgGrad.addColorStop(1, '#111c36');
+  c.fillStyle = bgGrad;
+  c.fillRect(0, 0, size, size);
+
+  // Subtle tactical coordinate grid lines inside tile
+  c.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+  c.lineWidth = 1;
+  c.strokeRect(size * 0.12, size * 0.12, size * 0.76, size * 0.76);
+
+  // Micro stars inside deep-space regions
+  c.fillStyle = 'rgba(226, 232, 240, 0.35)';
+  c.fillRect(size * 0.22, size * 0.26, 1.5, 1.5);
+  c.fillRect(size * 0.76, size * 0.31, 1.5, 1.5);
+  c.fillRect(size * 0.29, size * 0.75, 1.5, 1.5);
+  c.fillRect(size * 0.72, size * 0.72, 1.5, 1.5);
+
+  // 1. Draw Hyperlanes (Golden Plasma Corridors)
+  const edgeMidpoints = [
+    [half, 0],        // N
+    [size, half],     // E
+    [half, size],     // S
+    [0, half]         // W
+  ];
+
+  tile.lanes.forEach(lane => {
+    c.save();
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+
+    if (lane.edges.length === 2) {
+      const p1 = edgeMidpoints[lane.edges[0]];
+      const p2 = edgeMidpoints[lane.edges[1]];
+      // Outer glow
+      c.strokeStyle = 'rgba(251, 191, 36, 0.26)';
+      c.lineWidth = size * 0.14;
+      c.beginPath();
+      c.moveTo(p1[0], p1[1]);
+      c.quadraticCurveTo(half, half, p2[0], p2[1]);
+      c.stroke();
+
+      // Core plasma stream
+      c.strokeStyle = '#f59e0b';
+      c.lineWidth = size * 0.055;
+      c.beginPath();
+      c.moveTo(p1[0], p1[1]);
+      c.quadraticCurveTo(half, half, p2[0], p2[1]);
+      c.stroke();
+
+      // Center bright filament
+      c.strokeStyle = '#fef3c7';
+      c.lineWidth = size * 0.016;
+      c.beginPath();
+      c.moveTo(p1[0], p1[1]);
+      c.quadraticCurveTo(half, half, p2[0], p2[1]);
+      c.stroke();
+    } else if (lane.edges.length === 1) {
+      const p1 = edgeMidpoints[lane.edges[0]];
+      c.strokeStyle = 'rgba(251, 191, 36, 0.26)';
+      c.lineWidth = size * 0.14;
+      c.beginPath();
+      c.moveTo(p1[0], p1[1]);
+      c.lineTo(half, half);
+      c.stroke();
+
+      c.strokeStyle = '#f59e0b';
+      c.lineWidth = size * 0.055;
+      c.beginPath();
+      c.moveTo(p1[0], p1[1]);
+      c.lineTo(half, half);
+      c.stroke();
+    }
+    c.restore();
+  });
+
+  // Junction node if 3+ lane segments meet at center
+  if (tile.lanes.length >= 3) {
+    c.fillStyle = '#0f172a';
+    c.strokeStyle = '#fbbf24';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(half, half, size * 0.09, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+  }
+
+  // 2. Draw Space Stations (Armored Cyan-Rimmed Orbital Hulls)
+  const corners = [
+    [0, 0],       // NW
+    [size, 0],    // NE
+    [size, size], // SE
+    [0, size]     // SW
+  ];
+
+  tile.stations.forEach(st => {
+    c.save();
+    c.beginPath();
+    if (st.edges.length === 4) {
+      c.rect(0, 0, size, size);
+    } else if (st.edges.length === 1) {
+      const d = st.edges[0];
+      const c1 = corners[d];
+      const c2 = corners[(d + 1) % 4];
+      const cx = half + DIRS[d].dx * size * 0.16;
+      const cy = half + DIRS[d].dy * size * 0.16;
+      c.moveTo(c1[0], c1[1]);
+      c.lineTo(c2[0], c2[1]);
+      c.quadraticCurveTo(cx, cy, c1[0], c1[1]);
+    } else if (st.edges.length === 2) {
+      const [d1, d2] = [...st.edges].sort((a, b) => a - b);
+      if ((d1 + 2) % 4 === d2) {
+        // Opposite bridge (N-S or E-W)
+        if (d1 === 0) {
+          // N-S
+          c.moveTo(0, 0);
+          c.lineTo(size, 0);
+          c.quadraticCurveTo(size * 0.72, half, size, size);
+          c.lineTo(0, size);
+          c.quadraticCurveTo(size * 0.28, half, 0, 0);
+        } else {
+          // E-W
+          c.moveTo(0, 0);
+          c.quadraticCurveTo(half, size * 0.28, size, 0);
+          c.lineTo(size, size);
+          c.quadraticCurveTo(half, size * 0.72, 0, size);
+          c.closePath();
+        }
+      } else {
+        // Adjacent corner station
+        let sharedCornerIdx = 0;
+        if (st.edges.includes(0) && st.edges.includes(1)) sharedCornerIdx = 1;
+        else if (st.edges.includes(1) && st.edges.includes(2)) sharedCornerIdx = 2;
+        else if (st.edges.includes(2) && st.edges.includes(3)) sharedCornerIdx = 3;
+        else sharedCornerIdx = 0;
+
+        const cShared = corners[sharedCornerIdx];
+        const cPrev = corners[(sharedCornerIdx + 3) % 4];
+        const cNext = corners[(sharedCornerIdx + 1) % 4];
+        c.moveTo(cShared[0], cShared[1]);
+        c.lineTo(cNext[0], cNext[1]);
+        c.quadraticCurveTo(half, half, cPrev[0], cPrev[1]);
+        c.closePath();
+      }
+    } else if (st.edges.length === 3) {
+      const missing = [0, 1, 2, 3].find(d => !st.edges.includes(d));
+      const m1 = corners[missing];
+      const m2 = corners[(missing + 1) % 4];
+      const m3 = corners[(missing + 2) % 4];
+      const m4 = corners[(missing + 3) % 4];
+      const pullX = half + DIRS[missing].dx * size * 0.24;
+      const pullY = half + DIRS[missing].dy * size * 0.24;
+      c.moveTo(m2[0], m2[1]);
+      c.lineTo(m3[0], m3[1]);
+      c.lineTo(m4[0], m4[1]);
+      c.lineTo(m1[0], m1[1]);
+      c.quadraticCurveTo(pullX, pullY, m2[0], m2[1]);
+    }
+
+    // Metallic hull fill
+    const hullGrad = c.createRadialGradient(
+      st.pos[0] * size, st.pos[1] * size, size * 0.04,
+      half, half, size * 0.75
+    );
+    hullGrad.addColorStop(0, '#1e3a5f');
+    hullGrad.addColorStop(1, '#0f233f');
+    c.fillStyle = hullGrad;
+    c.fill();
+
+    // Glowing cyan bulkhead border
+    c.strokeStyle = '#38bdf8';
+    c.lineWidth = size * 0.028;
+    c.stroke();
+
+    // Tech panel grid accent inside hull
+    c.clip();
+    c.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+    c.lineWidth = 1;
+    for (let g = 0.2; g < 1; g += 0.2) {
+      c.beginPath();
+      c.moveTo(size * g, 0);
+      c.lineTo(size * g, size);
+      c.moveTo(0, size * g);
+      c.lineTo(size, size * g);
+      c.stroke();
+    }
+    c.restore();
+
+    // Shield Core Pennant (+2 bonus pts icon)
+    if (st.shield) {
+      const sx = st.pos[0] * size;
+      const sy = st.pos[1] * size;
+      const sr = size * 0.1;
+      c.save();
+      c.fillStyle = '#0284c7';
+      c.strokeStyle = '#e0f2fe';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(sx, sy - sr);
+      c.lineTo(sx + sr * 0.85, sy - sr * 0.35);
+      c.lineTo(sx + sr * 0.65, sy + sr * 0.75);
+      c.lineTo(sx, sy + sr * 1.05);
+      c.lineTo(sx - sr * 0.65, sy + sr * 0.75);
+      c.lineTo(sx - sr * 0.85, sy - sr * 0.35);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.restore();
+    }
+  });
+
+  // 3. Draw Deep Space Relay Beacon (Monastery)
+  if (tile.beacon) {
+    c.save();
+    const r = size * 0.22;
+    const rad = c.createRadialGradient(half, half, 2, half, half, r * 1.4);
+    rad.addColorStop(0, 'rgba(192, 132, 252, 0.45)');
+    rad.addColorStop(1, 'rgba(192, 132, 252, 0)');
+    c.fillStyle = rad;
+    c.beginPath();
+    c.arc(half, half, r * 1.4, 0, Math.PI * 2);
+    c.fill();
+
+    // Octagonal sensor dish
+    c.fillStyle = '#1e1b4b';
+    c.strokeStyle = '#c084fc';
+    c.lineWidth = 2.2;
+    c.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 + Math.PI / 8;
+      const px = half + Math.cos(a) * r;
+      const py = half + Math.sin(a) * r;
+      if (i === 0) c.moveTo(px, py);
+      else c.lineTo(px, py);
+    }
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    // Inner core
+    c.fillStyle = '#f3e8ff';
+    c.beginPath();
+    c.arc(half, half, r * 0.3, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+
+  // 4. Draw Quantum Shrine (Tech-Priest Add-on)
+  if (tile.shrine) {
+    const sx = tile.beacon ? half : size * 0.68;
+    const sy = tile.beacon ? half : size * 0.66;
+    const sr = size * 0.15;
+    c.save();
+    const glow = c.createRadialGradient(sx, sy, 2, sx, sy, sr * 1.6);
+    glow.addColorStop(0, 'rgba(251, 191, 36, 0.5)');
+    glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    c.fillStyle = glow;
+    c.beginPath();
+    c.arc(sx, sy, sr * 1.6, 0, Math.PI * 2);
+    c.fill();
+
+    // Golden Sacred Obelisk / Diamond
+    c.fillStyle = '#451a03';
+    c.strokeStyle = '#fbbf24';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(sx, sy - sr);
+    c.lineTo(sx + sr * 0.85, sy);
+    c.lineTo(sx, sy + sr);
+    c.lineTo(sx - sr * 0.85, sy);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    c.fillStyle = '#fef3c7';
+    c.beginPath();
+    c.arc(sx, sy, sr * 0.26, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+
+  // Outer tile crisp seam border
+  c.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+  c.lineWidth = 1.2;
+  c.strokeRect(0.5, 0.5, size - 1, size - 1);
+
+  c.restore();
+}
+
+function drawDeployedUnit(c, px, py, unit) {
+  const owner = state.players[unit.playerIdx];
+  const isField = unit.featureType === 'field';
+  const isPriest = unit.unitType === 'priest';
+
+  c.save();
+  c.translate(px, py);
+
+  // Drop shadow / glow
+  c.shadowColor = owner.glow;
+  c.shadowBlur = 10;
+
+  if (isField) {
+    // Nebula Surveyor lies flat (low-profile wide hex-pod)
+    c.fillStyle = owner.color;
+    c.strokeStyle = '#0f172a';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.roundRect(-12, -6, 24, 12, 5);
+    c.fill();
+    c.stroke();
+
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.arc(0, 0, 2.5, 0, Math.PI * 2);
+    c.fill();
+  } else if (isPriest) {
+    // Tech-Priest: Tall Crowned Spire / Mitre silhouette
+    c.fillStyle = owner.color;
+    c.strokeStyle = '#fef3c7';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(0, -15);
+    c.lineTo(10, -4);
+    c.lineTo(8, 11);
+    c.lineTo(-8, 11);
+    c.lineTo(-10, -4);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    // Halo ring
+    c.strokeStyle = '#fbbf24';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.arc(0, -5, 4, 0, Math.PI * 2);
+    c.stroke();
+  } else {
+    // Standard Crew Drone: Tactical Starfighter / Meeple Silhouette
+    c.fillStyle = owner.color;
+    c.strokeStyle = '#0f172a';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(0, -7, 5, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+
+    c.beginPath();
+    c.moveTo(-10, 10);
+    c.lineTo(-7, -1);
+    c.lineTo(7, -1);
+    c.lineTo(10, 10);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  }
+
+  c.restore();
+}
+
+function renderLoop(timestamp) {
+  state.animTime = timestamp * 0.001;
+
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+  }
+
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  const w = rect.width;
+  const h = rect.height;
+
+  // Deep Space Background
+  ctx.fillStyle = '#060913';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle Nebula Radial Glow
+  const neb = ctx.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.45, Math.max(w, h) * 0.7);
+  neb.addColorStop(0, 'rgba(14, 116, 144, 0.14)');
+  neb.addColorStop(0.5, 'rgba(30, 27, 75, 0.1)');
+  neb.addColorStop(1, 'rgba(6, 9, 19, 0)');
+  ctx.fillStyle = neb;
+  ctx.fillRect(0, 0, w, h);
+
+  // Parallax Starfield
+  for (const s of state.stars) {
+    const sx = ((s.x - state.cam.x * 0.25) % w + w) % w;
+    const sy = ((s.y - state.cam.y * 0.25) % h + h) % h;
+    const tw = 0.65 + 0.35 * Math.sin(state.animTime * s.twinkleSpeed + s.x);
+    ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha * tw})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // World Transform
+  ctx.translate(w / 2 - state.cam.x * state.cam.zoom, h / 2 - state.cam.y * state.cam.zoom);
+  ctx.scale(state.cam.zoom, state.cam.zoom);
+
+  // 1. Render Placed Tiles & Units
+  for (const cell of state.board.values()) {
+    const tx = cell.x * TILE_SIZE - TILE_SIZE / 2;
+    const ty = cell.y * TILE_SIZE - TILE_SIZE / 2;
+
+    ctx.save();
+    ctx.translate(tx, ty);
+    drawTileArt(ctx, cell.tile, TILE_SIZE, 1);
+    ctx.restore();
+
+    // Highlight most recently placed tile
+    if (state.lastPlacedPos && state.lastPlacedPos.x === cell.x && state.lastPlacedPos.y === cell.y) {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(tx + 1.5, ty + 1.5, TILE_SIZE - 3, TILE_SIZE - 3);
+    }
+
+    // Draw Units on this tile
+    for (const u of cell.units) {
+      const ux = tx + u.pos[0] * TILE_SIZE;
+      const uy = ty + u.pos[1] * TILE_SIZE;
+      drawDeployedUnit(ctx, ux, uy, u);
+    }
+  }
+
+  // 2. Render Valid Placement Slots (during PLACE_TILE)
+  if (state.phase === 'PLACE_TILE' && state.currentTile) {
+    const pulse = 0.45 + 0.35 * Math.sin(state.animTime * 4);
+    for (const slot of state.validPlacements) {
+      const sx = slot.x * TILE_SIZE - TILE_SIZE / 2;
+      const sy = slot.y * TILE_SIZE - TILE_SIZE / 2;
+      const isHovered = state.hoverGrid && state.hoverGrid.x === slot.x && state.hoverGrid.y === slot.y;
+
+      if (isHovered) {
+        const ghostTile = buildRotatedTile(state.currentTile, state.currentRotation);
+        ctx.save();
+        ctx.translate(sx, sy);
+        drawTileArt(ctx, ghostTile, TILE_SIZE, 0.72);
+        ctx.restore();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(sx + 1.5, sy + 1.5, TILE_SIZE - 3, TILE_SIZE - 3);
+      } else {
+        ctx.fillStyle = `rgba(56, 189, 248, ${0.08 * pulse})`;
+        ctx.strokeStyle = `rgba(56, 189, 248, ${0.55 * pulse})`;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([6, 4]);
+        ctx.fillRect(sx + 4, sy + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+        ctx.strokeRect(sx + 4, sy + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+        ctx.setLineDash([]);
+      }
+    }
+  }
+
+  // 3. Render Deployment Candidate Hotspots (during DEPLOY)
+  if (state.phase === 'DEPLOY' && state.lastPlacedPos) {
+    const tx = state.lastPlacedPos.x * TILE_SIZE - TILE_SIZE / 2;
+    const ty = state.lastPlacedPos.y * TILE_SIZE - TILE_SIZE / 2;
+    const pulse = 0.75 + 0.25 * Math.sin(state.animTime * 5);
+
+    state.deployCandidates.forEach(cand => {
+      const cx = tx + cand.pos[0] * TILE_SIZE;
+      const cy = ty + cand.pos[1] * TILE_SIZE;
+      const isHov = state.hoveredCandidate === cand;
+      const isShrineOrPriest = cand.type === 'shrine' || (state.selectedUnitType === 'priest' && cand.allowsPriest);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, isHov ? 14 : 11 * pulse, 0, Math.PI * 2);
+      ctx.fillStyle = isShrineOrPriest ? 'rgba(251, 191, 36, 0.35)' : 'rgba(56, 189, 248, 0.35)';
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = isShrineOrPriest ? '#fbbf24' : '#38bdf8';
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  // 4. Render Floating Score Popups
+  for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+    const ft = state.floatingTexts[i];
+    ft.y -= 0.45;
+    ft.life -= 0.014;
+    if (ft.life <= 0) {
+      state.floatingTexts.splice(i, 1);
+      continue;
+    }
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, ft.life);
+    ctx.font = 'bold 15px Orbitron, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#0f172a';
+    ctx.fillText(ft.text, ft.x + 1.5, ft.y + 1.5);
+    ctx.fillStyle = ft.color;
+    ctx.fillText(ft.text, ft.x, ft.y);
+    ctx.restore();
+  }
+
+  ctx.restore();
+  requestAnimationFrame(renderLoop);
+}
+
+// ============================================================================
+// 8. UI UPDATES & MODALS
+// ============================================================================
+
+function updateUI() {
+  // Deck count, Priest badge & Surveyor badge
+  document.getElementById('tiles-remaining').textContent = state.deck.length;
+  const badge = document.getElementById('priest-badge');
+  badge.textContent = state.priestEnabled ? 'Tech-Priest Active' : 'No Priest';
+  badge.className = state.priestEnabled ? 'text-amber-300 font-medium' : 'text-slate-400';
+
+  const survBadge = document.getElementById('surveyor-badge');
+  if (survBadge) {
+    survBadge.textContent = state.surveyorsEnabled ? 'Surveyors Active' : 'No Surveyors';
+    survBadge.className = state.surveyorsEnabled ? 'text-emerald-300 font-medium' : 'text-slate-400';
+  }
+
+  const rulesSurvStatus = document.getElementById('rules-surveyor-status');
+  if (rulesSurvStatus) {
+    rulesSurvStatus.textContent = state.surveyorsEnabled ? '(Active)' : '(Disabled for this match)';
+    rulesSurvStatus.className = state.surveyorsEnabled ? 'text-[10px] font-normal text-emerald-400' : 'text-[10px] font-normal text-slate-400';
+  }
+
+  // Render Player HUD Cards
+  const hud = document.getElementById('players-hud');
+  hud.innerHTML = '';
+  state.players.forEach((p, idx) => {
+    const active = idx === state.currentPlayerIndex && state.phase !== 'GAME_OVER';
+    const card = document.createElement('div');
+    card.className = `glass-panel rounded-xl px-3 py-1.5 flex items-center gap-2.5 transition-all ${
+      active ? 'ring-2 ring-cyan-400 scale-[1.02]' : 'opacity-80'
+    }`;
+    const priestPill = state.priestEnabled
+      ? `<span class="text-[11px] ${p.priestAvailable ? 'text-amber-300' : 'text-slate-600'}" title="Tech-Priest">✦${p.priestAvailable ? 1 : 0}</span>`
+      : '';
+    card.innerHTML = `
+      <span class="w-3 h-3 rounded-full shrink-0" style="background:${p.color}; box-shadow: 0 0 8px ${p.glow};"></span>
+      <div>
+        <div class="text-[11px] font-bold text-white leading-tight">${p.name}</div>
+        <div class="text-[10px] text-slate-300 flex items-center gap-1.5">
+          <span>Drones: <strong>${p.drones}</strong></span>
+          ${priestPill}
+        </div>
+      </div>
+      <div class="font-display text-base sm:text-lg font-black text-white pl-1">${p.score}</div>
+    `;
+    hud.appendChild(card);
+  });
+
+  // Render Preview Tile
+  pCtx.clearRect(0, 0, 160, 160);
+  if (state.currentTile) {
+    const rotated = buildRotatedTile(state.currentTile, state.currentRotation);
+    drawTileArt(pCtx, rotated, 160, 1);
+    document.getElementById('tile-tag').textContent = `#${rotated.id}`;
+    document.getElementById('tile-feature-summary').textContent = rotated.label;
+  } else {
+    document.getElementById('tile-tag').textContent = '';
+    document.getElementById('tile-feature-summary').textContent = 'Survey Complete';
+  }
+
+  // Turn Banner & Phase Controls
+  const activePlayer = state.players[state.currentPlayerIndex];
+  const turnBanner = document.getElementById('turn-banner');
+  const phaseInstr = document.getElementById('phase-instruction');
+  const deployControls = document.getElementById('deploy-controls');
+  const rotateBtn = document.getElementById('btn-rotate');
+
+  if (!activePlayer || state.phase === 'GAME_OVER') {
+    turnBanner.textContent = 'Sector Survey Complete';
+    phaseInstr.textContent = 'All sector tiles have been charted.';
+    deployControls.classList.add('hidden');
+    rotateBtn.disabled = true;
+    return;
+  }
+
+  turnBanner.textContent = `${activePlayer.name}'s Turn`;
+  turnBanner.style.color = activePlayer.color;
+  rotateBtn.disabled = state.phase !== 'PLACE_TILE';
+
+  if (state.phase === 'AI_THINKING') {
+    phaseInstr.textContent = 'AI Commander is analyzing sector trajectories...';
+    deployControls.classList.add('hidden');
+  } else if (state.phase === 'PLACE_TILE') {
+    phaseInstr.textContent = 'Click a highlighted sector on the star map to place your tile.';
+    deployControls.classList.add('hidden');
+  } else if (state.phase === 'DEPLOY') {
+    deployControls.classList.remove('hidden');
+    document.getElementById('deploy-drone-count').textContent = activePlayer.drones;
+
+    const btnDrone = document.getElementById('btn-unit-drone');
+    const btnPriest = document.getElementById('btn-unit-priest');
+    const btnRecall = document.getElementById('btn-recall-priest');
+
+    btnDrone.disabled = activePlayer.drones <= 0;
+    btnDrone.classList.toggle('opacity-40', activePlayer.drones <= 0);
+    btnDrone.classList.toggle('ring-2', state.selectedUnitType === 'drone' && activePlayer.drones > 0);
+    btnDrone.classList.toggle('ring-cyan-400', state.selectedUnitType === 'drone' && activePlayer.drones > 0);
+
+    if (state.priestEnabled) {
+      btnPriest.classList.remove('hidden');
+      document.getElementById('deploy-priest-count').textContent = activePlayer.priestAvailable ? 1 : 0;
+      btnPriest.disabled = !activePlayer.priestAvailable;
+      btnPriest.classList.toggle('opacity-40', !activePlayer.priestAvailable);
+      btnPriest.classList.toggle('ring-2', state.selectedUnitType === 'priest' && activePlayer.priestAvailable);
+      btnPriest.classList.toggle('ring-amber-400', state.selectedUnitType === 'priest' && activePlayer.priestAvailable);
+
+      const priestLoc = findPlayerPriest(state.currentPlayerIndex);
+      if (priestLoc) {
+        const recallPts = 1 + countSurroundingTiles(priestLoc.x, priestLoc.y);
+        document.getElementById('recall-points').textContent = recallPts;
+        btnRecall.classList.remove('hidden');
+      } else {
+        btnRecall.classList.add('hidden');
+      }
+    } else {
+      btnPriest.classList.add('hidden');
+      btnRecall.classList.add('hidden');
+    }
+
+    if (state.deployCandidates.length > 0) {
+      phaseInstr.textContent = 'Click a glowing node on your tile to deploy a unit, or click End Turn.';
+    } else {
+      phaseInstr.textContent = 'No open features on this tile. Recall Tech-Priest or click End Turn.';
+    }
+  }
+}
+
+function showGameOverModal() {
+  const sorted = [...state.players].sort((a, b) => b.score - a.score);
+  const topScore = sorted[0].score;
+  const winners = sorted.filter(p => p.score === topScore);
+  const headline = winners.length > 1
+    ? `Joint Victory: ${winners.map(w => w.name).join(' & ')}!`
+    : `${winners[0].name} Wins!`;
+  document.getElementById('winner-headline').textContent = headline;
+
+  const table = document.getElementById('final-scores-table');
+  table.innerHTML = '';
+
+  sorted.forEach((p, rank) => {
+    const row = document.createElement('div');
+    row.className = 'p-3 rounded-xl bg-slate-900/90 border border-slate-700/80 flex flex-col gap-2';
+    const gridCols = state.surveyorsEnabled ? 'grid-cols-4' : 'grid-cols-3';
+    const nebulaCol = state.surveyorsEnabled
+      ? `<div>
+          <div class="text-slate-400">Nebula</div>
+          <div class="font-semibold text-emerald-300">${p.breakdown.nebula}</div>
+        </div>`
+      : '';
+
+    row.innerHTML = `
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="font-display text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">#${rank + 1}</span>
+          <span class="w-3 h-3 rounded-full" style="background:${p.color}"></span>
+          <span class="font-bold text-sm text-white">${p.name}</span>
+        </div>
+        <span class="font-display text-xl font-black text-white">${p.score} <span class="text-xs font-normal text-slate-400">PTS</span></span>
+      </div>
+      <div class="grid ${gridCols} gap-1.5 text-[11px] text-center bg-slate-950/70 rounded-lg p-1.5">
+        <div>
+          <div class="text-slate-400">Stations</div>
+          <div class="font-semibold text-cyan-300">${p.breakdown.stations}</div>
+        </div>
+        <div>
+          <div class="text-slate-400">Hyperlanes</div>
+          <div class="font-semibold text-amber-300">${p.breakdown.lanes}</div>
+        </div>
+        <div>
+          <div class="text-slate-400">Beacons/Shrine</div>
+          <div class="font-semibold text-purple-300">${p.breakdown.beacons}</div>
+        </div>
+        ${nebulaCol}
+      </div>
+    `;
+    table.appendChild(row);
+  });
+
+  document.getElementById('gameover-modal').classList.remove('hidden');
+}
+
+// ============================================================================
+// 9. INPUT HANDLING (CAMERA PAN/ZOOM, CLICKS, KEYBOARD & MODAL CONTROLS)
+// ============================================================================
+
+function screenToWorld(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const sx = clientX - rect.left;
+  const sy = clientY - rect.top;
+  const wx = (sx - rect.width / 2) / state.cam.zoom + state.cam.x;
+  const wy = (sy - rect.height / 2) / state.cam.zoom + state.cam.y;
+  return { wx, wy };
+}
+
+function worldToGrid(wx, wy) {
+  return {
+    x: Math.round(wx / TILE_SIZE),
+    y: Math.round(wy / TILE_SIZE)
+  };
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  state.drag.active = true;
+  state.drag.moved = false;
+  state.drag.startX = e.clientX;
+  state.drag.startY = e.clientY;
+  state.drag.camStartX = state.cam.x;
+  state.drag.camStartY = state.cam.y;
+  canvas.setPointerCapture(e.pointerId);
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (state.drag.active) {
+    const dx = e.clientX - state.drag.startX;
+    const dy = e.clientY - state.drag.startY;
+    if (Math.hypot(dx, dy) > 6) {
+      state.drag.moved = true;
+    }
+    if (state.drag.moved) {
+      state.cam.x = state.drag.camStartX - dx / state.cam.zoom;
+      state.cam.y = state.drag.camStartY - dy / state.cam.zoom;
+    }
+  }
+
+  const { wx, wy } = screenToWorld(e.clientX, e.clientY);
+  state.hoverGrid = worldToGrid(wx, wy);
+
+  if (state.phase === 'DEPLOY' && state.lastPlacedPos) {
+    const tx = state.lastPlacedPos.x * TILE_SIZE - TILE_SIZE / 2;
+    const ty = state.lastPlacedPos.y * TILE_SIZE - TILE_SIZE / 2;
+    let found = null;
+    for (const cand of state.deployCandidates) {
+      const cx = tx + cand.pos[0] * TILE_SIZE;
+      const cy = ty + cand.pos[1] * TILE_SIZE;
+      if (Math.hypot(wx - cx, wy - cy) <= 18) {
+        found = cand;
+        break;
+      }
+    }
+    state.hoveredCandidate = found;
+    canvas.style.cursor = found ? 'pointer' : (state.drag.active ? 'grabbing' : 'grab');
+  } else if (state.phase === 'PLACE_TILE') {
+    const isSlot = state.validPlacements.some(
+      s => s.x === state.hoverGrid.x && s.y === state.hoverGrid.y
+    );
+    canvas.style.cursor = isSlot ? 'pointer' : (state.drag.active ? 'grabbing' : 'grab');
+  }
+});
+
+canvas.addEventListener('pointerup', (e) => {
+  const wasClick = state.drag.active && !state.drag.moved;
+  state.drag.active = false;
+
+  if (!wasClick) return;
+  const { wx, wy } = screenToWorld(e.clientX, e.clientY);
+  const { x, y } = worldToGrid(wx, wy);
+
+  if (state.phase === 'PLACE_TILE') {
+    placeTileAt(x, y);
+  } else if (state.phase === 'DEPLOY' && state.lastPlacedPos) {
+    const tx = state.lastPlacedPos.x * TILE_SIZE - TILE_SIZE / 2;
+    const ty = state.lastPlacedPos.y * TILE_SIZE - TILE_SIZE / 2;
+    for (const cand of state.deployCandidates) {
+      const cx = tx + cand.pos[0] * TILE_SIZE;
+      const cy = ty + cand.pos[1] * TILE_SIZE;
+      if (Math.hypot(wx - cx, wy - cy) <= 20) {
+        deployUnit(cand);
+        return;
+      }
+    }
+  }
+});
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.12 : 0.89;
+  state.cam.zoom = Math.min(2.2, Math.max(0.4, state.cam.zoom * factor));
+}, { passive: false });
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'r' || e.key === 'R') {
+    rotateCurrentTile();
+  } else if (e.key === '+' || e.key === '=') {
+    state.cam.zoom = Math.min(2.2, state.cam.zoom * 1.15);
+  } else if (e.key === '-' || e.key === '_') {
+    state.cam.zoom = Math.max(0.4, state.cam.zoom * 0.87);
+  }
+});
+
+// HUD & Control Buttons
+document.getElementById('btn-rotate').addEventListener('click', rotateCurrentTile);
+document.getElementById('btn-zoom-in').addEventListener('click', () => {
+  state.cam.zoom = Math.min(2.2, state.cam.zoom * 1.18);
+});
+document.getElementById('btn-zoom-out').addEventListener('click', () => {
+  state.cam.zoom = Math.max(0.4, state.cam.zoom * 0.85);
+});
+document.getElementById('btn-center').addEventListener('click', () => {
+  state.cam.x = 0;
+  state.cam.y = 0;
+  state.cam.zoom = 1;
+});
+
+document.getElementById('btn-unit-drone').addEventListener('click', () => {
+  state.selectedUnitType = 'drone';
+  updateUI();
+});
+document.getElementById('btn-unit-priest').addEventListener('click', () => {
+  state.selectedUnitType = 'priest';
+  updateUI();
+});
+document.getElementById('btn-recall-priest').addEventListener('click', recallTechPriest);
+document.getElementById('btn-skip-deploy').addEventListener('click', skipDeployment);
+
+// Rules Modal
+document.getElementById('btn-rules').addEventListener('click', () => {
+  document.getElementById('rules-modal').classList.remove('hidden');
+});
+document.getElementById('btn-close-rules').addEventListener('click', () => {
+  document.getElementById('rules-modal').classList.add('hidden');
+});
+
+// Play Again Button
+document.getElementById('btn-play-again').addEventListener('click', () => {
+  document.getElementById('gameover-modal').classList.add('hidden');
+  document.getElementById('setup-modal').classList.remove('hidden');
+});
+
+// Setup Modal Option Listeners (Delegated + Direct binding for reliable interaction)
+function applyPillSelection(selector, activeEl) {
+  document.querySelectorAll(selector).forEach(btn => {
+    btn.classList.remove('border-cyan-400', 'bg-cyan-500/20', 'text-white');
+    btn.classList.add('border-slate-700', 'bg-slate-800/70', 'text-slate-300');
+  });
+  if (activeEl) {
+    activeEl.classList.remove('border-slate-700', 'bg-slate-800/70', 'text-slate-300');
+    activeEl.classList.add('border-cyan-400', 'bg-cyan-500/20', 'text-white');
+  }
+}
+
+function setSetupMode(mode) {
+  state.mode = mode;
+  const targetBtn = document.querySelector(`.pill-btn[data-mode="${mode}"]`);
+  applyPillSelection('.pill-btn[data-mode]', targetBtn);
+  document.getElementById('ai-options').classList.toggle('hidden', mode !== 'ai');
+  document.getElementById('local-options').classList.toggle('hidden', mode !== 'local');
+}
+
+function setSetupDifficulty(diff) {
+  state.difficulty = diff;
+  const targetBtn = document.querySelector(`.pill-btn[data-diff="${diff}"]`);
+  applyPillSelection('.pill-btn[data-diff]', targetBtn);
+}
+
+function setSetupPlayerCount(count) {
+  state.playerCount = Number(count);
+  const targetBtn = document.querySelector(`.pill-btn[data-pcount="${count}"]`);
+  applyPillSelection('.pill-btn[data-pcount]', targetBtn);
+}
+
+const setupModalEl = document.getElementById('setup-modal');
+if (setupModalEl) {
+  setupModalEl.addEventListener('click', (e) => {
+    const modeBtn = e.target.closest('.pill-btn[data-mode]');
+    if (modeBtn) {
+      e.preventDefault();
+      setSetupMode(modeBtn.dataset.mode);
+      return;
+    }
+
+    const diffBtn = e.target.closest('.pill-btn[data-diff]');
+    if (diffBtn) {
+      e.preventDefault();
+      setSetupDifficulty(diffBtn.dataset.diff);
+      return;
+    }
+
+    const pcountBtn = e.target.closest('.pill-btn[data-pcount]');
+    if (pcountBtn) {
+      e.preventDefault();
+      setSetupPlayerCount(pcountBtn.dataset.pcount);
+      return;
+    }
+  });
+}
+
+document.getElementById('btn-start-game').addEventListener('click', () => {
+  state.priestEnabled = document.getElementById('toggle-priest').checked;
+  state.surveyorsEnabled = document.getElementById('toggle-surveyors').checked;
+  document.getElementById('setup-modal').classList.add('hidden');
+  startNewGame();
+});
+
+document.getElementById('btn-new-game-top').addEventListener('click', () => {
+  setSetupMode(state.mode);
+  setSetupDifficulty(state.difficulty);
+  setSetupPlayerCount(state.playerCount);
+  document.getElementById('setup-modal').classList.remove('hidden');
+});
+
+// Boot Renderer
+window.addEventListener('load', () => {
+  initStarfield();
+  requestAnimationFrame(renderLoop);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Games — Field Notes &amp; Workbench</title>
+  <meta name="description" content="Small browser games and prototypes Spencer has tinkered with, all playable in the browser." />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>" />
+  <style>
+    .breadcrumb {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      margin-bottom: 1rem;
+      color: var(--text-muted);
+    }
+    .breadcrumb a { text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">&larr; Home</a> &nbsp;/&nbsp;
+      <a href="/#garden">/garden</a> &nbsp;&middot;&nbsp;
+      <a href="/notes/">/notes</a>
+    </nav>
+
+    <header class="site-header">
+      <h1>Games</h1>
+      <p class="site-tagline">
+        Small browser games and prototypes. Everything here runs in the browser, so click a card to play.
+      </p>
+    </header>
+
+    <main>
+      <!-- Cards are pulled from the garden on the homepage (any card with
+           data-topic="game" or a #game tag), so the homepage stays the one
+           place to add a new game. -->
+      <div class="garden-grid" id="games-grid">
+        <p class="card-excerpt">Loading games&hellip; If nothing shows up, <a href="/?tag=game">see them in the garden</a>.</p>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <span>Plain HTML &amp; CSS • Hosted on GitHub Pages</span>
+      <span><a href="/">home</a> • <a href="/now/">/now</a></span>
+    </footer>
+  </div>
+
+  <script>
+    (async () => {
+      const grid = document.getElementById('games-grid');
+      try {
+        const res = await fetch('/', { cache: 'no-cache' });
+        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+        const games = [...doc.querySelectorAll('.note-card')].filter(card => {
+          const tags = (card.querySelector('.card-tags')?.textContent || '').toLowerCase().split(/\s+/);
+          return card.dataset.topic === 'game' || tags.includes('#game');
+        });
+        if (!games.length) return;
+        grid.replaceChildren(...games.map(card => document.importNode(card, true)));
+      } catch (err) {
+        console.warn('Could not load games from the garden:', err);
+      }
+    })();
+  </script>
+</body>
+</html>
