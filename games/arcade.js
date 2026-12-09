@@ -14,6 +14,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { pointerLook } from '/assets/pointer-look.js';
+import { createCrowd, GREETINGS } from '/assets/people.js';
 
 const NEON = ['#3df2ff', '#ff3ec8', '#e8ff3a', '#9b6bff', '#ff8a3d', '#3dff9a'];
 const EYE = 1.6;
@@ -1333,6 +1334,55 @@ export function startArcade({ root, games, onExit }) {
     pmrem.dispose();
   }
 
+  /* ---- Regulars (the figures come from /assets/people.js) ----
+     Players at some of the machines (they step aside when you walk up to
+     theirs), a kid with pizza, someone dancing at the jukebox, someone at
+     the vending machine, and a couple of people wandering the aisle. */
+  const folks = [];
+  const crowd = createCrowd({ THREE, scene, shadows: false, getPlayer: () => player, tag: o => folks.push(o) });
+  const anyOf = a => a[Math.floor(Math.random() * a.length)];
+  const TOPS = [0x1a1a2a, 0x3df2ff, 0xff3ec8, 0x2a2a3a, 0x9b6bff, 0x3a3a48, 0xe8ff3a, 0x202030, 0xff8a3d];
+  const kit = (more = {}) => ({ style: 'shirt', top: anyOf(TOPS), bottom: anyOf([0x1a1a24, 0x2a3a5a, 0x3a3a44]), ...more });
+  const cabPlayers = new Map();
+  [0, 3, 4].filter(i => cabinets[i]).forEach((i, n) => {
+    const cab = cabinets[i];
+    const side = i % 2 === 0 ? -1 : 1;
+    const x = cab.group.position.x + cab.facing.x * 0.92, z = cab.group.position.z;
+    const p = crowd.stander(kit(n === 1 ? { kid: true, hat: 'cap', hatColor: 0x3df2ff, hair: 'short' } : { headphones: n === 0, hair: n === 2 ? 'ponytail' : 'short' }), x, z, side * Math.PI / 2, 'play');
+    p.home = { x, z, yaw: side * Math.PI / 2 };
+    cabPlayers.set(cab, p);
+    box(x, z, 0.22, 0.22);
+    p.blockRef = obstacles[obstacles.length - 1];
+  });
+  // A kid watching over the first player's shoulder.
+  if (cabinets[0]) {
+    const c = cabinets[0], x = c.group.position.x + c.facing.x * 1.25, z = c.group.position.z + 0.62;
+    crowd.stander(kit({ kid: true, hair: 'bun' }), x, z, -Math.PI / 2 - 0.6 + Math.PI, 'watch'); box(x, z, 0.2, 0.2);
+  }
+  crowd.sitter(kit({ kid: true, hold: 'soda', hat: 'beanie', hatColor: 0xff3ec8 }), tx - 0.62, tz + 0.1, Math.PI / 2, 0.75, 'drink');
+  crowd.stander(kit({ hair: 'long' }), jx - 1.0, jz, Math.PI / 2, 'dance'); box(jx - 1.0, jz, 0.22, 0.22);
+  crowd.stander(kit({ hold: 'soda', sodaColor: 0x3dff9a, hair: 'short', glasses: true }), vx - 0.95, vz + 0.1, Math.PI / 2, 'idle'); box(vx - 0.95, vz + 0.1, 0.22, 0.22);
+  // Wandering the aisle, stopping to watch a machine or two.
+  const nearZ = Z_NEAR - 1.4, farZ = lastRowZ - 0.4;
+  crowd.walker(kit({ hair: 'short', hat: 'cap', hatColor: 0xff3ec8 }), [[-0.5, nearZ, 2, null], [-1.4, (nearZ + farZ) / 2, 4, -Math.PI / 2], [-0.5, farZ, 3, null]], 0.9);
+  crowd.walker(kit({ kid: true, hair: 'ponytail' }), [[0.6, farZ, 1, null], [0.6, nearZ, 1, null]], 1.8);
+  function stepAside(cab) {
+    const p = cabPlayers.get(cab);
+    if (!p) return;
+    p.x = p.home.x; p.z = p.home.z + (cab === cabinets[0] ? -0.75 : 0.75);
+    p.mood = 'watch'; p.yaw = p.home.yaw + (p.z > p.home.z ? 0.6 : -0.6) * Math.sign(p.home.yaw);
+    p.blockRef.minZ = p.z - 0.22; p.blockRef.maxZ = p.z + 0.22;
+  }
+  function stepBack(cab) {
+    const p = cabPlayers.get(cab);
+    if (!p) return;
+    setTimeout(() => {
+      if (focused === cab) return;
+      p.x = p.home.x; p.z = p.home.z; p.yaw = p.home.yaw; p.mood = 'play';
+      p.blockRef.minZ = p.z - 0.22; p.blockRef.maxZ = p.z + 0.22;
+    }, 1500);
+  }
+
   /* ---- Post-processing: bloom makes the neon glow ---- */
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
@@ -1360,7 +1410,8 @@ export function startArcade({ root, games, onExit }) {
   const keys = new Set();
   const move = { x: 0, y: 0 }; // virtual stick
   let mode = 'walk'; // walk | focus | launching
-  let focused = null, hovered = null, hoveredPizza = false, hoverKind = null;
+  let focused = null, hovered = null, hoveredPizza = false, hoverKind = null, hoveredFolk = null;
+  function greetFolk(d) { crowd.greet(d); flashHint(GREETINGS.arcade[Math.floor(Math.random() * GREETINGS.arcade.length)], 3000); }
   let tween = null;
   let stepDist = 0, bob = 0;
 
@@ -1370,7 +1421,7 @@ export function startArcade({ root, games, onExit }) {
     for (const b of obstacles) {
       if (x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) return true;
     }
-    return false;
+    return crowd.blocks(x, z);
   }
 
   function placeCamera() {
@@ -1393,6 +1444,7 @@ export function startArcade({ root, games, onExit }) {
     if ((k === 'e' || k === 'enter') && hoveredPizza) { e.preventDefault(); pickUpPizza(); return; }
     if ((k === 'e' || k === 'enter') && hoverKind === 'juke') { e.preventDefault(); useJukebox(); return; }
     if ((k === 'e' || k === 'enter') && hoverKind === 'exit') { e.preventDefault(); toSub(); return; }
+    if ((k === 'e' || k === 'enter') && hoverKind === 'person' && hoveredFolk) { e.preventDefault(); greetFolk(hoveredFolk); return; }
     if (k === 'n') { e.preventDefault(); if (juke.playing) juke.next(); else useJukebox(); return; }
     if ((k === 'e' || k === 'b') && pizzaState === 'held') { e.preventDefault(); bitePizza(); return; }
     if (k === 'q' && pizzaState === 'held') { e.preventDefault(); putBackPizza(); return; }
@@ -1481,7 +1533,7 @@ export function startArcade({ root, games, onExit }) {
     ndc.set(((x - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     ray.far = 7;
-    const hit = ray.intersectObjects([...cabinets.map(c => c.group), door, exitSign, plateTarget, pizza.group, jukeModel.group], true)[0];
+    const hit = ray.intersectObjects([...cabinets.map(c => c.group), door, exitSign, plateTarget, pizza.group, jukeModel.group, ...folks], true)[0];
     return hit ? hit.object.userData : null;
   }
 
@@ -1497,6 +1549,7 @@ export function startArcade({ root, games, onExit }) {
     if (d?.cab) focus(d.cab);
     else if (d?.exit) toSub();
     else if (d?.jukebox) useJukebox();
+    else if (d?.person) greetFolk(d);
     else if (d?.pizza && pizzaState === 'plate') {
       if (camera.position.distanceTo(platePos) < 3.2) pickUpPizza();
       else flashHint('Walk over to the table to grab the pizza');
@@ -1588,6 +1641,7 @@ export function startArcade({ root, games, onExit }) {
 
   /* ---- Focus and launch ---- */
   function focus(cab) {
+    stepAside(cab);
     focused = cab; mode = 'focus';
     holdEl.hidden = true; musicEl.hidden = true;
     if (hovered) { hovered.marqueeMat.color.setScalar(0.85); hovered = null; }
@@ -1621,6 +1675,7 @@ export function startArcade({ root, games, onExit }) {
   function unfocus() {
     if (mode !== 'focus') return;
     focused.screen.state = 'attract';
+    stepBack(focused);
     // Step back from the machine a little so it doesn't refocus straight away.
     const back = new THREE.Vector3(player.x, 0, player.z).addScaledVector(focused.facing, 0.5);
     tween = {
@@ -1656,6 +1711,7 @@ export function startArcade({ root, games, onExit }) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
+    crowd.update(dt, t);
 
     if (tween) {
       tween.t += dt / tween.dur;
@@ -1693,13 +1749,14 @@ export function startArcade({ root, games, onExit }) {
 
       // What is the player looking at?
       ray.setFromCamera(centre, camera); ray.far = 3;
-      const targets = [...cabinets.map(c => c.group), jukeModel.group, door, exitSign];
+      const targets = [...cabinets.map(c => c.group), jukeModel.group, door, exitSign, ...folks];
       if (pizzaState === 'plate') targets.push(pizza.group, plateTarget);
       ray.far = 3.6;
       const hit = ray.intersectObjects(targets, true)[0];
       const ud = hit ? hit.object.userData : {};
       const next = ud.cab || null;
-      const kind = ud.cab ? 'cab' : ud.pizza && pizzaState === 'plate' ? 'pizza' : ud.jukebox ? 'juke' : ud.exit ? 'exit' : null;
+      const kind = ud.cab ? 'cab' : ud.pizza && pizzaState === 'plate' ? 'pizza' : ud.jukebox ? 'juke' : ud.exit ? 'exit' : ud.person ? 'person' : null;
+      hoveredFolk = ud.person ? ud : null;
       const nextPizza = kind === 'pizza';
       const verb = touchFirst ? 'tap' : 'press E or click';
       if (kind !== hoverKind && kind !== 'cab') {
@@ -1709,6 +1766,7 @@ export function startArcade({ root, games, onExit }) {
           ? `<b>Jukebox</b> &middot; ${verb} (or ${touchFirst ? 'Next' : 'N'}) for the next song`
           : `<b>Jukebox</b> &middot; ${verb} to play some synthwave`;
         else if (kind === 'exit') hint.innerHTML = `<b>Hatch to the submarine</b> &middot; ${verb} to go back to the hub`;
+        else if (kind === 'person') hint.innerHTML = `<b>Someone in the arcade</b> &middot; ${verb} to say hi`;
         if (kind) { hint.hidden = false; sfx.hover(); }
         else if (!next) hint.hidden = true;
       } else if (kind === 'cab') { hoverKind = 'cab'; hoveredPizza = false; }
@@ -1815,6 +1873,8 @@ export function startArcade({ root, games, onExit }) {
     else if (!raf) { clock.getDelta(); frame(); if (sfx.on) sfx.ctx.resume(); }
   });
   frame();
+
+  if (new URLSearchParams(location.search).has('debug')) window.__arcade = { scene, camera, player, crowd };
 
   return function stop() {
     mouse.unlock();

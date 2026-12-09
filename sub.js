@@ -30,6 +30,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { pointerLook } from '/assets/pointer-look.js';
+import { createCrowd, GREETINGS } from '/assets/people.js';
 
 const EYE = 1.6;
 const SOUND_KEY = 'sub-sound';
@@ -1139,6 +1140,38 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     }
   }
 
+  /* ---- Crew (the figures come from /assets/people.js) ----
+     Sonar and fire control are manned, someone has the engine telegraph,
+     the officer of the deck makes rounds with a clipboard, two hands are
+     chatting by the gauges, one is studying the chart and the cook is having
+     a coffee at the captain's table. */
+  const crew = createCrowd({ THREE, scene, shadows: false, getPlayer: () => player, tag: (o, data) => tag(o, data) });
+  disposables.push({ dispose: crew.dispose });
+  const NAVY = { style: 'uniform', top: 0x1e2a48, bottom: 0x161c30, hat: 'sailor' };
+  const DUNGAREES = { style: 'shirt', top: 0x5a7aa8, bottom: 0x22304a, hat: 'beanie', hatColor: 0x1a1e2a };
+  const keep = (x, z) => block(x - 0.22, x + 0.22, z - 0.22, z + 0.22);
+  const atStation = (look, cx, cz, ry, dist, mood) => {
+    const x = cx + Math.sin(ry) * dist, z = cz + Math.cos(ry) * dist;
+    crew.stander(look, x, z, ry + Math.PI, mood); keep(x, z);
+  };
+  atStation({ ...NAVY, hat: null, hair: 'short', headphones: true, data: { role: 'sonar' } }, -3.35, ROOM.minZ + 0.72, 0.18, 0.75, 'work');
+  atStation({ ...NAVY, hair: 'short', data: { role: 'fire' } }, 3.35, ROOM.minZ + 0.72, -0.18, 0.75, 'work');
+  atStation({ ...DUNGAREES, hair: 'short', beard: true, data: { role: 'helm' } }, -2.0, -3.0, 0.35, 0.65, 'work');
+  crew.walker({ style: 'shirt', top: 0xb8a070, bottom: 0x8a7a54, hat: 'officer', hair: 'short', hold: 'clipboard', data: { role: 'officer' } },
+    [[1.6, 3.6, 3, null], [1.6, -2.4, 4, Math.PI], [-1.6, -1.0, 0], [-1.6, 3.6, 3, -Math.PI / 2]], 0.8);
+  crew.stander({ ...NAVY, hair: 'short' }, -4.6, -2.6, 0.785, 'chat'); keep(-4.6, -2.6);
+  crew.stander({ ...DUNGAREES, hair: 'ponytail' }, -4.0, -2.0, 0.785 - Math.PI, 'chat'); keep(-4.0, -2.0);
+  crew.stander({ ...NAVY, hair: 'short', glasses: true }, -0.15, ROOM.maxZ - 1.0, 0, 'watch'); keep(-0.15, ROOM.maxZ - 1.0);
+  crew.stander({ style: 'shirt', top: 0xe8e4dc, bottom: 0x2a2a30, apron: 0xf2f0ea, hat: 'sailor', hair: 'short', hold: 'cup', data: { role: 'cook' } }, TABLE.x + TABLE.w / 2 + 0.4, TABLE.z, -Math.PI / 2, 'drink');
+  keep(TABLE.x + TABLE.w / 2 + 0.4, TABLE.z);
+  const CREW_LINES = {
+    sonar: '&ldquo;Shh. Sonar\'s listening. Something big out past the ridge.&rdquo;',
+    fire: '&ldquo;Tube one loaded and ready, sir.&rdquo;',
+    helm: '&ldquo;Steady as she goes, Captain.&rdquo;',
+    officer: '&ldquo;All stations manned and ready, Captain.&rdquo; A crisp salute',
+    cook: '&ldquo;Coffee\'s cold again. It\'s always cold.&rdquo;',
+  };
+
   /* ---- The sea ---- */
   const seaUniforms = { uTime: { value: 0 } };
   function seaHeight(x, z) {
@@ -1519,7 +1552,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     const r = 0.28;
     if (x < ROOM.minX + r + 0.1 || x > ROOM.maxX - r - 0.1 || z < ROOM.minZ + r || z > ROOM.maxZ - r) return true;
     for (const b of obstacles) if (x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) return true;
-    return false;
+    return crew.blocks(x, z);
   }
   function placeCamera() {
     const sh = shake > 0 && !reduceMotion ? shake * 0.03 : 0;
@@ -1707,6 +1740,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     if (d.periscope) return `<b>Periscope</b> &middot; ${verb} to raise it`;
     if (d.organ) return `<b>Pipe organ</b> &middot; ${verb} to play`;
     if (d.chart) return `<b>Chart of the Garden Trench</b> &middot; ${verb} to read every note, game and tool`;
+    if (d.person) return `<b>${d.role === 'officer' ? 'Officer of the deck' : d.role === 'cook' ? 'The cook' : 'A crewman'}</b> &middot; ${verb} to say hello`;
     return '';
   }
   function use(d = hovered) {
@@ -1727,6 +1761,11 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     else if (d.periscope) togglePeriscope();
     else if (d.organ) playOrgan();
     else if (d.chart) openChart();
+    else if (d.person) {
+      const p = crew.greet(d);
+      if (d.role === 'officer' && p) { p.mood = 'salute'; later(() => { p.mood = 'idle'; }, 1800); }
+      flashHint(CREW_LINES[d.role] || GREETINGS.sub[Math.floor(Math.random() * GREETINGS.sub.length)], 3200);
+    }
     if (d === hovered) { hint.innerHTML = describe(hovered); }
   }
 
@@ -1773,6 +1812,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     }
     shake = Math.max(0, shake - dt * 0.6);
     placeCamera();
+    crew.update(dt, t);
 
     // What's under the crosshair (computers) — phones use taps instead.
     if (!touchFirst || mouse.locked) {
@@ -1936,7 +1976,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
   on(window, 'pageshow', e => { if (e.persisted) { leaving = false; spinning = null; syncLockUi(); hint.hidden = true; } });
   frame();
   // ?debug exposes the scene for poking at from the console.
-  if (new URLSearchParams(location.search).has('debug')) window.__sub = { THREE, scene, camera, player, chunks, use, describe };
+  if (new URLSearchParams(location.search).has('debug')) window.__sub = { THREE, scene, camera, player, chunks, use, describe, crew };
 
   return function stop() {
     mouse.unlock();
