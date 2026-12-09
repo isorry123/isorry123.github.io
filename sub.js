@@ -245,7 +245,7 @@ function chartTexture(notes) {
   g.fillStyle = '#3a2c14'; g.textAlign = 'center';
   g.font = `bold 40px ${SERIF}`; g.fillText('CHART OF THE GARDEN TRENCH', 512, 82);
   g.font = `italic 22px ${SERIF}`; g.fillText('soundings in fathoms · surveyed by the ' + SUB_NAME.replace('USS ', ''), 512, 116);
-  const list = notes.slice(0, 12);
+  const list = notes.filter(n => !n.draft || n.essay).slice(0, 12);
   list.forEach((n, i) => {
     const a = (i / Math.max(list.length, 1)) * Math.PI * 2 + 0.4;
     const x = 512 + Math.cos(a) * 330, y = 340 + Math.sin(a) * 170;
@@ -627,7 +627,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
         <a href="/media/">Hatch to the tavern</a>
         <a href="/now/">Ladder up to /now</a>
         <button type="button" data-act="paper">Read the Junpei Gazette (a video from the captain)</button>
-        ${notes.map(n => `<a href="${esc(n.href)}">${esc(n.title)}</a>`).join('')}
+        ${notes.filter(n => !n.draft || n.essay).map(n => `<a href="${esc(n.href)}">${esc(n.title)}</a>`).join('')}
       </nav>
     </div>`;
   const $ = s => root.querySelector(s);

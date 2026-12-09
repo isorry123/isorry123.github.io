@@ -3,232 +3,77 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Note Title — Spencer&rsquo;s Blogscape</title>
-  <meta name="description" content="One-sentence summary of this note for search engines and AI indexers." />
-
-  <!-- Machine-readable article metadata -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    "headline": "Note Title",
-    "description": "One-sentence summary of this note.",
-    "datePublished": "2026-11-30",
-    "dateModified": "2026-11-30",
-    "keywords": ["topic", "subtopic"]
-  }
-  </script>
-
+  <title>Notes — Spencer&rsquo;s Blogscape</title>
+  <meta name="description" content="Every essay, note, game and tool in Spencer's Blogscape, as one plain list." />
   <link rel="stylesheet" href="/style.css" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪗</text></svg>" />
-
-  <!-- Subpage-specific layout polish (uses your existing CSS variables) -->
   <style>
-    .breadcrumb {
-      font-family: var(--font-mono);
-      font-size: 0.82rem;
-      margin-bottom: 1rem;
-      color: var(--text-muted);
+    .breadcrumb { font-family: var(--font-mono); font-size: 0.82rem; margin-bottom: 1rem; color: var(--text-muted); }
+    .breadcrumb a { text-decoration: none; }
+    .notes-search {
+      width: 100%; padding: 0.7rem 0.9rem; margin: 0 0 1.5rem; font: inherit;
+      background: var(--bg-subtle); color: var(--text-ink); border: 1px solid var(--border-hairline); border-radius: var(--radius-md);
     }
-
-    .breadcrumb a {
-      text-decoration: none;
-    }
-
-    article.note-body {
-      background: var(--bg-card);
-      border: 1px solid var(--border-hairline);
-      border-top: 4px solid var(--green-deep);
-      border-radius: var(--radius-md);
-      padding: clamp(1.5rem, 4vw, 2.5rem);
-      margin-bottom: 2.5rem;
-    }
-
-    .note-header {
-      border-bottom: 1px solid var(--border-hairline);
-      padding-bottom: 1.25rem;
-      margin-bottom: 1.75rem;
-    }
-
-    .note-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.75rem;
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-bottom: 0.75rem;
-    }
-
-    .note-summary {
-      font-family: var(--font-serif);
-      font-size: 1.12rem;
-      color: var(--text-muted);
-      margin: 0.75rem 0 0;
-    }
-
-    .note-content h2 {
-      margin-top: 2rem;
-    }
-
-    .note-content ul,
-    .note-content ol {
-      padding-left: 1.35rem;
-    }
-
-    .note-content li {
-      margin-bottom: 0.45rem;
-    }
-
-    .note-content pre,
-    .note-content code {
-      font-family: var(--font-mono);
-      background: var(--bg-subtle);
-      border-radius: var(--radius-sm);
-    }
-
-    .note-content code {
-      padding: 0.15rem 0.35rem;
-      font-size: 0.88em;
-    }
-
-    .note-content pre {
-      padding: 1rem;
-      overflow-x: auto;
-      border: 1px solid var(--border-hairline);
-    }
-
-    .note-content pre code {
-      padding: 0;
-      background: none;
-    }
-
-    .note-content blockquote {
-      margin: 1.5rem 0;
-      padding: 0.75rem 1.25rem;
-      border-left: 3px solid var(--green-mid);
-      background: var(--green-wash);
-      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-    }
-
-    .note-tags {
-      margin-top: 2.5rem;
-      padding-top: 1.25rem;
-      border-top: 1px dashed var(--border-hairline);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      align-items: center;
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-    }
-
-    .note-tags a {
-      background: var(--bg-subtle);
-      color: var(--green-deep);
-      text-decoration: none;
-      padding: 0.25rem 0.65rem;
-      border-radius: 999px;
-      border: 1px solid var(--border-hairline);
-    }
-
-    .note-tags a:hover {
-      background: var(--green-wash);
-      border-color: var(--green-sage);
-    }
+    .notes-group h2 { font-size: 1rem; letter-spacing: 0.12em; text-transform: uppercase; margin: 2rem 0 0.8rem; }
+    .notes-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+    .notes-list li { padding: 0.9rem 1rem; background: var(--bg-card); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); }
+    .notes-list a { font-weight: 600; }
+    .notes-list .soon { font-weight: 600; color: var(--text-muted); }
+    .notes-list p { margin: 0.3rem 0 0; color: var(--text-muted); font-size: 0.92rem; }
+    .stage { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-left: 0.5rem; }
   </style>
 </head>
 <body>
-
   <div class="container">
-    <!-- Top Navigation Bar (Notice leading slashes on /#garden and /#workbench) -->
     <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="/">&larr; Home</a> &nbsp;/&nbsp;
-      <a href="/now/">/now</a> &nbsp;&middot;&nbsp;
-      <a href="/#garden">/garden</a> &nbsp;&middot;&nbsp;
-      <a href="/#workbench">/media</a>
+      <a href="/">&larr; Back to the submarine</a> &nbsp;&middot;&nbsp;
+      <a href="/library/">the library</a> &nbsp;&middot;&nbsp;
+      <a href="/now/">/now</a>
     </nav>
 
+    <header class="site-header">
+      <h1>Notes</h1>
+      <p class="site-tagline">Everything in the garden as one plain list: essays, notes, games and tools. Same as the chart on the sub&rsquo;s wall.</p>
+    </header>
+
     <main>
-      <article class="note-body">
-        <!-- ================================================================
-             1. TITLE & SUMMARY HEADER
-             ================================================================ -->
-        <header class="note-header">
-          <div class="note-meta">
-            <!-- Growth stage: Seedling | Budding | Evergreen -->
-            <span class="stage-badge">Seedling</span>
-            <span>Planted: <time datetime="2026-11-30">Nov 30, 2026</time></span>
-            <span>&middot;</span>
-            <span>Tended: <time datetime="2026-11-30">Nov 30, 2026</time></span>
-          </div>
-
-          <h1>Note Title Goes Here</h1>
-
-          <p class="note-summary">
-            A clear, two-sentence summary explaining what this note is about, what problem it solves, or why you wrote it.
-          </p>
-        </header>
-
-        <!-- ================================================================
-             2. BODY CONTENT
-             ================================================================ -->
-        <div class="note-content">
-          <p>
-            Start writing your main content here. Keep paragraphs concise and scannable so both future-you and visitors can pick up the thread immediately.
-          </p>
-
-          <h2>Section Heading</h2>
-          <p>
-            Add steps, observations, ingredients, or technical notes below:
-          </p>
-          <ul>
-            <li><strong>First point:</strong> Details or measurements go here.</li>
-            <li><strong>Second point:</strong> Another useful takeaway.</li>
-          </ul>
-
-          <blockquote>
-            Optional callout box for a key rule of thumb, quote, or warning.
-          </blockquote>
-
-          <!-- Optional Embedded Image -->
-          <!--
-          <figure class="print-frame" style="margin: 1.5rem 0;">
-            <img src="/assets/images/your-image.jpg" alt="Descriptive alt text" />
-            <figcaption>Caption describing the photo, diagram, or print.</figcaption>
-          </figure>
-          -->
-
-          <!-- Optional YouTube Embed -->
-          <!--
-          <div class="video-embed" style="margin: 1.5rem 0;">
-            <iframe
-              src="https://www.youtube-nocookie.com/embed/VIDEO_ID"
-              title="YouTube video player"
-              loading="lazy"
-              allowfullscreen>
-            </iframe>
-          </div>
-          -->
-        </div>
-
-        <!-- ================================================================
-             3. CLICKABLE TAGS (Jump back to homepage filtered by tag)
-             ================================================================ -->
-        <footer class="note-tags" aria-label="Note tags">
-          <span>Tags:</span>
-          <a href="/?tag=tech">#tech</a>
-          <a href="/?tag=networking">#networking</a>
-        </footer>
-      </article>
+      <input type="search" class="notes-search" id="q" placeholder="Search titles, blurbs and tags&hellip;" aria-label="Search the notes" />
+      <div id="list"><p>Reading the garden&hellip;</p></div>
     </main>
 
     <footer class="site-footer">
-      <a href="/">&larr; Back to Digital Garden</a>
-      <span><a href="/now/">/now</a></span>
+      <a href="/">&larr; Back to the submarine</a>
+      <span><a href="/garden.json">garden.json</a></span>
     </footer>
   </div>
 
+  <script type="module">
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const GROUPS = [['_essay', 'Essays'], ['tech', 'Tech & labs'], ['navy', 'Navy'], ['game', 'Games'], ['music', 'Music'], ['craft', 'Linocuts & craft'],
+      ['writing', 'Writing'], ['books', 'Books'], ['recipes', 'Recipes'], ['firearms', 'Firearms & gear'], ['_other', 'Everything else']];
+    let notes = [];
+    try { const r = await fetch('/garden.json', { cache: 'no-cache' }); if (r.ok) notes = (await r.json()).notes || []; } catch (e) {}
+    const known = new Set(GROUPS.map(g => g[0]));
+    const q = document.getElementById('q'), list = document.getElementById('list');
+    const params = new URLSearchParams(location.search);
+    if (params.get('tag')) q.value = '#' + params.get('tag');
+    function render() {
+      const term = q.value.trim().toLowerCase().replace(/^#/, '');
+      const hit = n => !term || [n.title, n.excerpt, n.topic, ...(n.tags || [])].join(' ').toLowerCase().includes(term);
+      const html = GROUPS.map(([key, label]) => {
+        const items = notes.filter(n => (key === '_essay' ? n.essay : !n.essay && (key === '_other' ? !known.has(n.topic) : n.topic === key)) && hit(n));
+        if (!items.length) return '';
+        return `<section class="notes-group"><h2>${esc(label)}</h2><ul class="notes-list">${items.map(n => {
+          const href = n.essay ? `/read/?e=${encodeURIComponent(n.essay)}&from=/library/` : n.href;
+          const title = n.draft && !n.essay ? `<span class="soon">${esc(n.title)}</span>` : `<a href="${esc(href)}">${esc(n.title)}</a>`;
+          const stage = n.draft ? (n.essay ? 'in the works' : 'not written yet') : (n.status || '');
+          return `<li>${title}<span class="stage">${esc(stage)}</span>${n.excerpt ? `<p>${esc(n.excerpt)}</p>` : ''}</li>`;
+        }).join('')}</ul></section>`;
+      }).join('');
+      list.innerHTML = html || `<p>Nothing matches &ldquo;${esc(q.value)}&rdquo;.</p>`;
+    }
+    q.addEventListener('input', render);
+    render();
+  </script>
 </body>
 </html>

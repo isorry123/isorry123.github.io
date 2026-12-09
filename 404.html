@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lost at sea — Spencer&rsquo;s Blogscape</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚓</text></svg>" />
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: grid; place-items: center; padding: 1.5rem; box-sizing: border-box;
+      background: radial-gradient(ellipse at 50% 20%, #0a4058, #03141c 70%); color: #e9dcb4;
+      font-family: Georgia, "Times New Roman", serif; text-align: center;
+    }
+    main { max-width: 34rem; }
+    .depth { font: 0.8rem ui-monospace, Menlo, monospace; letter-spacing: 0.2em; color: #7dffd8; opacity: 0.8; }
+    h1 { margin: 0.4rem 0 0.8rem; font-size: clamp(1.8rem, 6vw, 2.6rem); color: #e7c06a; letter-spacing: 0.04em; }
+    p { line-height: 1.6; color: #c8d8d0; }
+    code { font-size: 0.85em; color: #e7c06a; word-break: break-all; }
+    ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin: 1.6rem 0 0; }
+    a { display: inline-block; padding: 0.5rem 0.85rem; border: 1px solid rgba(200, 150, 62, 0.75); border-radius: 3px; color: #7dffd8; text-decoration: none; font-family: ui-monospace, Menlo, monospace; font-size: 0.88rem; }
+    a:hover { border-color: #e7c06a; box-shadow: 0 0 12px rgba(125, 255, 216, 0.35); }
+    .ping { width: 120px; height: 120px; margin: 0 auto 1rem; border-radius: 50%; border: 1px solid rgba(125, 255, 216, 0.4); position: relative; overflow: hidden; background: radial-gradient(circle, rgba(125,255,216,0.08), transparent 70%); }
+    .ping::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, rgba(125,255,216,0.45), transparent 25%); animation: sweep 3s linear infinite; }
+    @keyframes sweep { to { transform: rotate(1turn); } }
+    @media (prefers-reduced-motion: reduce) { .ping::after { animation: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="ping" aria-hidden="true"></div>
+    <p class="depth">SONAR CONTACT LOST &middot; 404</p>
+    <h1>Nothing at these coordinates</h1>
+    <p>We pinged <code id="where"></code> and heard nothing back. It may have moved, or it was never charted.</p>
+    <ul>
+      <li><a href="/">&#9875; Back aboard the sub</a></li>
+      <li><a href="/#chart">&#128506; Open the chart</a></li>
+      <li><a href="/library/">&#128218; The library</a></li>
+    </ul>
+  </main>
+  <script>document.getElementById('where').textContent = location.pathname;</script>
+</body>
+</html>
