@@ -10,7 +10,7 @@
    moon, warm lantern light on dark water.
 
    Things to do: ring the bell, sit at the tea stall, say hello to the cat,
-   read the notice board (blank for now), cross the bridge, and walk out
+   read the notice board (what's new aboard), cross the bridge, and walk out
    along the jetty to board the little training yacht, where the captain's
    logbook from his sailing lessons in Japan is waiting on the seat.
 
@@ -302,17 +302,37 @@ function willowTexture() {
   }
   return texture(c);
 }
-function noticeTexture() {
+/* The notice board by the hatch: the newest things planted in the garden,
+   pinned up as notices (from garden.json, newest first). */
+function noticeTexture(items = []) {
   const c = canvas(512, 320), g = c.getContext('2d');
   grain(g, 0, 0, 512, 320, '#c9b48a', 24);
   g.strokeStyle = '#4a3014'; g.lineWidth = 10; g.strokeRect(5, 5, 502, 310);
   g.fillStyle = '#2a1a0a'; g.textAlign = 'center';
   g.font = `bold 46px ${JP}`; g.fillText('お知らせ', 256, 70);
-  g.font = `italic 28px ${SERIF}`; g.fillText('Notice', 256, 108);
-  g.font = `24px ${SERIF}`;
-  ['This town is new.', 'The captain has not yet decided', 'what goes on this board.', 'Check back soon.'].forEach((l, i) => g.fillText(l, 256, 160 + i * 34));
-  g.fillStyle = '#a82818'; g.beginPath(); g.arc(440, 270, 22, 0, Math.PI * 2); g.fill(); // a red seal
-  g.fillStyle = '#f2e2c4'; g.font = `bold 24px ${JP}`; g.textBaseline = 'middle'; g.fillText('潤', 440, 271);
+  g.font = `italic 28px ${SERIF}`; g.fillText(items.length ? 'Notice: new aboard the Junpei' : 'Notice', 256, 108);
+  if (items.length) {
+    // Little paper slips, pinned at slight angles.
+    items.slice(0, 4).forEach((n, i) => {
+      const x = 30 + (i % 2) * 222, y = 128 + Math.floor(i / 2) * 82;
+      g.save(); g.translate(x + 104, y + 34); g.rotate((i % 2 ? 1 : -1) * 0.02 * (i + 1));
+      g.fillStyle = '#efe4c8'; g.fillRect(-104, -32, 208, 66);
+      g.fillStyle = '#a82818'; g.beginPath(); g.arc(0, -26, 4, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#2a1a0a'; g.font = `bold 17px ${SERIF}`;
+      const t = n.title.length > 24 ? n.title.slice(0, 23) + '…' : n.title;
+      g.fillText(t, 0, -2);
+      g.font = `italic 14px ${SERIF}`; g.fillStyle = '#5a4020';
+      const where = n.essay ? 'in the library' : (n.tags || []).includes('game') ? 'in the arcade' : (n.tags || []).includes('tool') ? 'a tool' : n.topic || '';
+      g.fillText(where, 0, 20);
+      g.restore();
+    });
+  } else {
+    g.font = `24px ${SERIF}`;
+    ['This town is new.', 'The captain has not yet decided', 'what goes on this board.', 'Check back soon.'].forEach((l, i) => g.fillText(l, 256, 160 + i * 34));
+  }
+  const [sx, sy, sr] = items.length ? [478, 288, 17] : [440, 270, 22];
+  g.fillStyle = '#a82818'; g.beginPath(); g.arc(sx, sy, sr, 0, Math.PI * 2); g.fill(); // a red seal
+  g.fillStyle = '#f2e2c4'; g.font = `bold ${Math.round(sr * 1.1)}px ${JP}`; g.textBaseline = 'middle'; g.fillText('潤', sx, sy + 1);
   return texture(c);
 }
 function hatchTexture() {
@@ -523,7 +543,7 @@ class TownAudio {
 /* -------------------------------------------------------------------------
    The town
    ------------------------------------------------------------------------- */
-export function startRiverTown({ root, onExit }) {
+export function startRiverTown({ root, onExit, notes = [] }) {
   const ac = new AbortController();
   const on = (el, ev, fn, opt = {}) => el.addEventListener(ev, fn, { ...opt, signal: ac.signal });
   const touchFirst = matchMedia('(pointer: coarse)').matches;
@@ -532,6 +552,10 @@ export function startRiverTown({ root, onExit }) {
   const disposables = [];
   const timers = new Set();
   const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); return id; };
+
+  // The newest things in the garden, for the notice board.
+  const newest = notes.filter(n => !n.draft).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 4);
+  const escHtml = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
   root.innerHTML = `
     <canvas class="rt-canvas" aria-label="Nihon: a 3D old-Japan river street at night. A street of wooden houses with paper lanterns runs along a river with fishing boats. A red arched bridge crosses to a torii gate, a five-storey pagoda under cherry trees, and a temple bell."></canvas>
@@ -551,6 +575,14 @@ export function startRiverTown({ root, onExit }) {
       <div class="rt-resume" hidden><b>Click to look around</b><span>WASD to walk &middot; mouse to look &middot; the bridge is up ahead</span></div>
       <div class="rt-stick" hidden><div class="rt-knob"></div></div>
     </div>
+    <div class="rt-notice" role="dialog" aria-modal="true" aria-label="The notice board" hidden>
+      <div class="rt-notice-sheet">
+        <p class="rt-notice-jp" lang="ja">お知らせ</p>
+        <h3>New aboard the Junpei</h3>
+        <ul class="rt-notice-list"></ul>
+        <button type="button" class="rt-btn" data-notice="close">Back to the street</button>
+      </div>
+    </div>
     <div class="rt-log" role="dialog" aria-modal="true" aria-label="The captain's logbook" hidden>
       <div class="rt-log-book">
         <div class="rt-log-pages"></div>
@@ -564,7 +596,7 @@ export function startRiverTown({ root, onExit }) {
   const $ = s => root.querySelector(s);
   const cv = $('.rt-canvas'), hint = $('.rt-hint'), help = $('.rt-help');
   const crosshair = $('.rt-crosshair'), resumeEl = $('.rt-resume');
-  const stickEl = $('.rt-stick'), knob = $('.rt-knob'), soundBtn = $('[data-act="sound"]'), logEl = $('.rt-log');
+  const stickEl = $('.rt-stick'), knob = $('.rt-knob'), soundBtn = $('[data-act="sound"]'), logEl = $('.rt-log'), noticeEl = $('.rt-notice');
   later(() => help.classList.add('fade'), 9000);
 
   /* ---- Renderer ---- */
@@ -672,7 +704,7 @@ export function startRiverTown({ root, onExit }) {
   const tex = {
     earth: earthTexture(), grass: grassTexture(), stone: stoneTexture(), tile: tileTexture(),
     wood: woodTexture('#3a2516'), darkWood: woodTexture('#24160d'), plank: woodTexture('#5a4030'),
-    plaster: plasterTexture(), sail: sailTexture(), yachtSign: yachtSignTexture(), willow: willowTexture(), notice: noticeTexture(), hatch: hatchTexture(),
+    plaster: plasterTexture(), sail: sailTexture(), yachtSign: yachtSignTexture(), willow: willowTexture(), notice: noticeTexture(newest), hatch: hatchTexture(),
     glow: glowTexture(),
   };
   const glowMat = (t, intensity = 1.1) => new THREE.MeshStandardMaterial({ map: t.map, emissive: 0xffffff, emissiveMap: t.glow, emissiveIntensity: intensity, roughness: 0.85 });
@@ -978,7 +1010,7 @@ export function startRiverTown({ root, onExit }) {
     }
   }
 
-  /* ---- The notice board, waiting for something to go on it ---- */
+  /* ---- The notice board: what's new aboard ---- */
   {
     const g = new THREE.Group(); g.position.set(0.95, 0, 10.2); g.rotation.y = Math.PI / 2 + 0.5; scene.add(g);
     for (const dx of [-0.75, 0.75]) addBox(0.1, 2.2, 0.1, M.darkWood, dx, 1.1, 0, g);
@@ -1490,6 +1522,10 @@ export function startRiverTown({ root, onExit }) {
   const MOVE_KEYS = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'];
   on(window, 'keydown', e => {
     const k = e.key.toLowerCase();
+    if (!noticeEl.hidden) {
+      if (k === 'escape' || k === 'e') { e.preventDefault(); closeNotice(); }
+      return;
+    }
     if (!logEl.hidden) {
       if (k === 'escape' || k === 'e' || k === 'enter') { e.preventDefault(); closeLog(); }
       else if (k === 'arrowright' || k === 'd') { e.preventDefault(); turnPage(1); }
@@ -1605,7 +1641,7 @@ export function startRiverTown({ root, onExit }) {
   function use(d = hovered) {
     if (!d) return;
     if (d.hatch) goBelow();
-    else if (d.notice) flashHint('&ldquo;This town is new. The captain hasn&rsquo;t decided what goes on this board yet. <b>Check back soon.</b>&rdquo;', 4500);
+    else if (d.notice) { if (newest.length) openNotice(); else flashHint('&ldquo;This town is new. The captain hasn&rsquo;t decided what goes on this board yet. <b>Check back soon.</b>&rdquo;', 4500); }
     else if (d.bench) sitDown();
     else if (d.cat) { audio.meow(); catPet = 1.2; flashHint('Mrrp. The cat blinks at you slowly. That means it likes you', 3200); }
     else if (d.bell) ringBell();
@@ -1718,6 +1754,20 @@ export function startRiverTown({ root, onExit }) {
   });
   on(logEl, 'pointerdown', e => e.stopPropagation());
   on(window, 'resize', () => { if (!logEl.hidden) renderLog(); });
+
+  function openNotice() {
+    mouse.unlock(); keys.clear();
+    noticeEl.querySelector('.rt-notice-list').innerHTML = newest.map(n => {
+      const href = n.essay ? `/read/?e=${encodeURIComponent(n.essay)}&from=/japan/` : n.href;
+      const where = n.essay ? 'An essay, in the library' : (n.tags || []).includes('game') ? 'A game, in the arcade' : (n.tags || []).includes('tool') ? 'A tool' : 'A note';
+      return `<li><a href="${escHtml(href)}">${escHtml(n.title)}</a><span>${where}${n.date ? ' &middot; ' + new Date(n.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}</span>${n.excerpt ? `<p>${escHtml(n.excerpt)}</p>` : ''}</li>`;
+    }).join('');
+    noticeEl.hidden = false; hint.hidden = true;
+    noticeEl.querySelector('a, button')?.focus({ preventScroll: true });
+  }
+  function closeNotice() { noticeEl.hidden = true; }
+  on(noticeEl, 'click', e => { if (e.target.closest('[data-notice="close"]') || e.target === noticeEl) closeNotice(); });
+  on(noticeEl, 'pointerdown', e => e.stopPropagation());
 
   let leaving = false;
   function goBelow() {

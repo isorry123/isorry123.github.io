@@ -108,6 +108,21 @@
       position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 2rem; text-align: center;
       font-family: Georgia, serif; color: #ffd9a8; letter-spacing: 0.15em;
     }
+    /* The notice board's list of what's new */
+    .rt-notice { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 1rem; background: rgba(4, 8, 20, 0.55); touch-action: auto; }
+    .rt-notice[hidden] { display: none; }
+    .rt-notice-sheet {
+      width: min(34rem, 100%); max-height: calc(100dvh - 2rem); overflow-y: auto; padding: 1.4rem 1.6rem; color: #2a1a0a;
+      font-family: Georgia, "Times New Roman", serif; background: #e3d2a8; border: 8px solid #4a3014; box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    }
+    .rt-notice-jp { margin: 0; text-align: center; font-size: 1.6rem; font-weight: 700; }
+    .rt-notice-sheet h3 { font-family: inherit; margin: 0 0 1rem; text-align: center; font-style: italic; font-weight: 400; color: #2a1a0a; text-shadow: none; }
+    .rt-notice-list { list-style: none; margin: 0 0 1.2rem; padding: 0; display: grid; gap: 0.8rem; }
+    .rt-notice-list li { background: #f2e8cf; padding: 0.7rem 0.9rem; box-shadow: 0 2px 6px rgba(60,35,10,0.25); }
+    .rt-notice-list a { color: #7a1f12; font-weight: 700; font-size: 1.05rem; }
+    .rt-notice-list span { display: block; font-size: 0.82rem; font-style: italic; color: #5a4020; }
+    .rt-notice-list p { margin: 0.3rem 0 0; font-size: 0.92rem; }
+    .rt-notice-sheet .rt-btn { display: block; margin: 0 auto; color: #2a1a0a; background: transparent; border-color: #4a3014; backdrop-filter: none; }
     /* The logbook on the training yacht */
     .rt-log {
       position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 1rem;
@@ -180,7 +195,7 @@
           <li>Fishing boats: one with a lantern on the bow, one tied up at the steps</li>
           <li>A red arched bridge over to the far bank, a torii gate, a five-storey pagoda under the cherry trees, and a temple bell you can ring</li>
           <li>A jetty out to a little training yacht. Step aboard and read the logbook from the captain&rsquo;s sailing lessons in Japan</li>
-          <li>A notice board by the hatch, waiting for something to go on it</li>
+          <li>A notice board by the hatch with what&rsquo;s new aboard the Junpei</li>
         </ul>
       </article>
     </main>
@@ -208,8 +223,11 @@
       document.body.classList.add('rt-open');
       root.innerHTML = '<p class="rt-loading">OPENING THE HATCH&hellip;</p>';
       try {
-        const { startRiverTown } = await import('/japan/rivertown.js');
-        stop = startRiverTown({ root, onExit: toSub });
+        const [{ startRiverTown }, notes] = await Promise.all([
+          import('/japan/rivertown.js'),
+          fetch('/garden.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(g => g.notes || []).catch(() => []),
+        ]);
+        stop = startRiverTown({ root, onExit: toSub, notes });
       } catch (err) {
         console.error('Nihon failed to load:', err);
         root.innerHTML = ''; root.hidden = true;
