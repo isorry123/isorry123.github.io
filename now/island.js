@@ -1255,6 +1255,9 @@ export function startIsland({ root, now, onExit }) {
     renderer.render(scene, camera);
   }
 
+  // The browser's Back button can restore this page just as it was left,
+  // mid-departure; let the hatch work again.
+  on(window, 'pageshow', e => { if (e.persisted) { leaving = false; hint.hidden = true; } });
   on(document, 'visibilitychange', () => {
     if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
     else if (!raf) { clock.getDelta(); frame(); }

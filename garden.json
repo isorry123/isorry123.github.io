@@ -52,7 +52,8 @@
       "tags": [
         "craft",
         "printmaking"
-      ]
+      ],
+      "draft": true
     },
     {
       "title": "Cast-Iron Bulgogi & Quick-Pickled Cabbage",
@@ -64,7 +65,8 @@
       "tags": [
         "recipes",
         "cast-iron"
-      ]
+      ],
+      "draft": true
     },
     {
       "title": "Narrative History Shelf & Commonplace Notes",
@@ -76,7 +78,8 @@
       "tags": [
         "books",
         "history"
-      ]
+      ],
+      "draft": true
     },
     {
       "title": "PCC Optics & 25-Yard Zero Ballistic Notes",
@@ -88,7 +91,8 @@
       "tags": [
         "firearms",
         "gear"
-      ]
+      ],
+      "draft": true
     },
     {
       "title": "Accordion Folk Lead Sheets & Bass Patterns",
@@ -100,7 +104,8 @@
       "tags": [
         "music",
         "accordion"
-      ]
+      ],
+      "draft": true
     },
     {
       "title": "Submarine Game",

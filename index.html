@@ -154,7 +154,8 @@
     }
     .chart-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
     .chart-list li { line-height: 1.4; }
-    .chart-list a { font-weight: 700; font-size: 1.02rem; }
+    .chart-list a, .chart-list b { font-weight: 700; font-size: 1.02rem; }
+    .chart-list b { color: #5a4628; }
     .chart-list p { margin: 0.15rem 0 0; font-size: 0.92rem; color: #3f321a; }
     .chart-stage { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: #6b5530; margin-left: 0.4rem; }
     .chart-tags { margin-top: 0.2rem; display: flex; flex-wrap: wrap; gap: 0.3rem; }
@@ -302,7 +303,7 @@
         // Essays open on the reading page; Back from there lands aboard again.
         const link = n => n.essay ? `/read/?e=${encodeURIComponent(n.essay)}&from=/` : n.href;
         return `<h2>${label}</h2><ul class="chart-list">${items.map(n => `
-          <li><a href="${esc(link(n))}">${esc(n.title)}</a><span class="chart-stage">${n.draft ? 'in the works' : esc(n.status || '')}</span>
+          <li>${n.draft && !n.essay ? `<b>${esc(n.title)}</b>` : `<a href="${esc(link(n))}">${esc(n.title)}</a>`}<span class="chart-stage">${n.draft ? (n.essay ? 'in the works' : 'not written yet') : esc(n.status || '')}</span>
             ${n.excerpt ? `<p>${esc(n.excerpt)}</p>` : ''}
             ${n.tags?.length ? `<div class="chart-tags">${n.tags.map(t => `<button type="button" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>` : ''}
           </li>`).join('')}</ul>`;
