@@ -9,6 +9,10 @@
    Built in three.js like the arcade and the pub: pointer-lock WASD on a
    computer, thumbs on a phone, sound off until you turn it on.
 
+   The sky keeps the visitor's own clock: midday sun, a low gold sun around
+   dawn and dusk, or moonlight and stars with the campfire lit and a lamp on
+   the book table. ?time=day|golden|night tries one out.
+
    Usage: startIsland({ root, now, onExit }) -> returns a stop() function.
    now: { updated: 'YYYY-MM-DD', text, letter: ['paragraph', ...], items: [{ label, text }] }
    The letter is what the book says, split across the two pages; without one
@@ -407,24 +411,46 @@ export function startIsland({ root, now, onExit }) {
   const shadows = !touchFirst;
   if (shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
 
-  const HORIZON = new THREE.Color(0xcfeaf2), ZENITH = new THREE.Color(0x3b8fd6);
+  /* ---- Time of day: the island keeps the visitor's own clock ----
+     Midday sun from 7:30 to 5:30, a low gold sun around dawn and dusk, and
+     moonlight with stars at night. ?time=day|golden|night tries one out. */
+  const LOOKS = {
+    day: { horizon: 0xcfeaf2, zenith: 0x3b8fd6, sun: [-0.45, 0.62, 0.64], sunColor: 0xfff1d6, sunI: 2.6, hemi: [0xcfe9ff, 0xd9b77a, 1.0], exposure: 0.95, water: 0x1aa6b8, cloud: 0xffffff, stars: 0, disc: [1.0, 0.92, 0.75] },
+    golden: { horizon: 0xffbe8a, zenith: 0x4a68a8, sun: [-0.62, 0.15, 0.77], sunColor: 0xffb070, sunI: 2.3, hemi: [0xffd2ae, 0x8a6a4a, 0.8], exposure: 1.0, water: 0x2a7f9a, cloud: 0xffc6a8, stars: 0, disc: [1.0, 0.72, 0.42] },
+    night: { horizon: 0x1c2c4e, zenith: 0x03060f, sun: [-0.4, 0.42, 0.81], sunColor: 0x9fb4e0, sunI: 0.6, hemi: [0x4a5a8a, 0x1a1a24, 0.5], exposure: 1.15, water: 0x0b3550, cloud: 0x46557a, stars: 1, disc: [0.85, 0.9, 1.0] },
+  };
+  const timeOfDay = (() => {
+    const q = new URLSearchParams(location.search).get('time');
+    if (LOOKS[q]) return q;
+    const d = new Date(), h = d.getHours() + d.getMinutes() / 60;
+    return h >= 20 || h < 5.5 ? 'night' : h < 7.5 || h >= 17.5 ? 'golden' : 'day';
+  })();
+  const LOOK = LOOKS[timeOfDay];
+  const HORIZON = new THREE.Color(LOOK.horizon), ZENITH = new THREE.Color(LOOK.zenith);
+  renderer.toneMappingExposure = LOOK.exposure;
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(HORIZON, 45, 230);
   const camera = new THREE.PerspectiveCamera(65, 1, 0.05, 600);
-  const sunDir = new THREE.Vector3(-0.45, 0.62, 0.64).normalize();
+  const sunDir = new THREE.Vector3(...LOOK.sun).normalize();
 
   /* ---- Sky: a gradient dome with the sun in it ---- */
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { horizon: { value: HORIZON }, zenith: { value: ZENITH }, sun: { value: sunDir } },
+    uniforms: { horizon: { value: HORIZON }, zenith: { value: ZENITH }, sun: { value: sunDir }, stars: { value: LOOK.stars }, disc: { value: new THREE.Vector3(...LOOK.disc) } },
     vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform vec3 horizon; uniform vec3 zenith; uniform vec3 sun; varying vec3 vDir;
+    fragmentShader: `uniform vec3 horizon; uniform vec3 zenith; uniform vec3 sun; uniform float stars; uniform vec3 disc; varying vec3 vDir;
+      float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       void main(){
         vec3 d = normalize(vDir);
         float h = max(d.y, 0.0);
         vec3 col = mix(horizon, zenith, pow(h, 0.55));
         float s = max(dot(d, sun), 0.0);
-        col += vec3(1.0, 0.92, 0.75) * (pow(s, 900.0) * 3.0 + pow(s, 12.0) * 0.25);
+        col += disc * (pow(s, 900.0) * 3.0 + pow(s, 12.0) * 0.25 * (1.0 - stars * 0.7));
+        // Stars at night, thinning toward the horizon and the moon.
+        if (stars > 0.0) {
+          float st = hash(floor(d * 300.0));
+          if (st > 0.997) col += vec3(0.85, 0.9, 1.0) * stars * smoothstep(0.05, 0.4, h) * (1.0 - smoothstep(0.97, 0.995, s)) * (0.5 + 0.5 * fract(st * 91.0));
+        }
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -447,7 +473,7 @@ export function startIsland({ root, now, onExit }) {
 
   const cloudTex = cloudTexture(); disposables.push(cloudTex);
   for (let i = 0; i < 14; i++) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, fog: false, transparent: true, opacity: rnd(0.65, 0.95), depthWrite: false }));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: LOOK.cloud, fog: false, transparent: true, opacity: rnd(0.65, 0.95) * (LOOK.stars ? 0.6 : 1), depthWrite: false }));
     const a = rnd(0, Math.PI * 2), d = rnd(220, 330);
     s.position.set(Math.cos(a) * d, rnd(35, 90), Math.sin(a) * d);
     const w = rnd(60, 130); s.scale.set(w, w * 0.45, 1);
@@ -457,8 +483,8 @@ export function startIsland({ root, now, onExit }) {
   }
 
   /* ---- Light ---- */
-  scene.add(new THREE.HemisphereLight(0xcfe9ff, 0xd9b77a, 1.0));
-  const sun = new THREE.DirectionalLight(0xfff1d6, 2.6);
+  scene.add(new THREE.HemisphereLight(...LOOK.hemi));
+  const sun = new THREE.DirectionalLight(LOOK.sunColor, LOOK.sunI);
   sun.position.copy(sunDir).multiplyScalar(40).add(new THREE.Vector3(0, 0, -4));
   sun.target.position.set(0, 0, -4);
   scene.add(sun, sun.target);
@@ -559,7 +585,7 @@ export function startIsland({ root, now, onExit }) {
     const seg = touchFirst ? 70 : 110;
     const geo = new THREE.PlaneGeometry(260, 260, seg, seg);
     geo.rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshStandardMaterial({ color: 0x1aa6b8, roughness: 0.06, metalness: 0.05, transparent: true, opacity: 0.72, envMapIntensity: 1.2 });
+    const mat = new THREE.MeshStandardMaterial({ color: LOOK.water, roughness: 0.06, metalness: 0.05, transparent: true, opacity: 0.72, envMapIntensity: 1.2 });
     const mesh = new THREE.Mesh(geo, mat);
     if (shadows) mesh.receiveShadow = true;
     scene.add(mesh);
@@ -763,6 +789,17 @@ export function startIsland({ root, now, onExit }) {
     proxy.position.y = 0.7; g.add(proxy);
     tag(g, { book: true });
     obstacles.push({ x: TABLE.x, z: TABLE.z, r: 0.42 });
+    // After dark there's a hurricane lamp lit on the table, so the book is easy to find.
+    if (timeOfDay !== 'day') {
+      const lamp = new THREE.Group(); lamp.position.set(-0.2, 0.645, -0.18); g.add(lamp);
+      addCyl(0.05, 0.06, 0.03, M.dark, 0, 0.015, 0, lamp, 14);
+      const flame = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffc070, toneMapped: false }));
+      flame.scale.y = 1.6; flame.position.y = 0.1; lamp.add(flame);
+      const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.18, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0xfff0d0, transparent: true, opacity: 0.25, roughness: 0.1 }));
+      chimney.position.y = 0.11; lamp.add(chimney);
+      addCyl(0.035, 0.035, 0.02, M.dark, 0, 0.21, 0, lamp, 14);
+      const pl = new THREE.PointLight(0xffa850, timeOfDay === 'night' ? 3.2 : 1.6, 7, 1.6); pl.position.y = 0.14; lamp.add(pl);
+    }
   }
 
   /* ---- The hut ---- */
@@ -849,6 +886,7 @@ export function startIsland({ root, now, onExit }) {
   }
 
   /* ---- Rocks, a campfire ring, a message in a bottle, a crab ---- */
+  const campfire = { flames: [], light: null };
   {
     const rocks = [[7.5, -1.5, 0.6], [-7.5, 0.5, 0.8], [9.5, -4, 0.45], [-10.5, -9, 0.9], [2.5, 1.5, 0.35]];
     for (const [x, z, s] of rocks) {
@@ -868,6 +906,19 @@ export function startIsland({ root, now, onExit }) {
       rod(new THREE.Vector3(fx + Math.cos(a) * 0.35, fy + 0.04, fz + Math.sin(a) * 0.35), new THREE.Vector3(fx - Math.cos(a) * 0.1, fy + 0.3, fz - Math.sin(a) * 0.1), 0.04, M.dark, scene, 6);
     }
     obstacles.push({ x: fx, z: fz, r: 0.6 });
+    // After dark the fire is lit: flickering flames, embers and real light.
+    if (timeOfDay !== 'day') {
+      const flameMat = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false, transparent: true, opacity: 0.9, depthWrite: false });
+      for (const [c, r, h, dx, dz] of [[0xff7a20, 0.16, 0.5, 0, 0], [0xffb040, 0.1, 0.38, 0.06, -0.04], [0xff5a10, 0.09, 0.3, -0.07, 0.05]]) {
+        const f = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), flameMat(c));
+        f.position.set(fx + dx, fy + 0.1 + h / 2, fz + dz); scene.add(f);
+        campfire.flames.push({ f, h, phase: rnd(0, 6) });
+      }
+      const embers = new THREE.Mesh(new THREE.CircleGeometry(0.3, 16), new THREE.MeshBasicMaterial({ color: 0xff4a10, toneMapped: false }));
+      embers.rotation.x = -Math.PI / 2; embers.position.set(fx, fy + 0.03, fz); scene.add(embers);
+      campfire.light = new THREE.PointLight(0xff8a3a, timeOfDay === 'night' ? 9 : 4, 12, 1.5);
+      campfire.light.position.set(fx, fy + 0.6, fz); scene.add(campfire.light);
+    }
     // Two logs to sit on by the fire.
     for (const [x, z, ry] of [[-0.5, -7.6, 0.3], [-2.6, -9.6, 1.6]]) {
       const log = cast(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 1.5, 10), M.bark));
@@ -1172,6 +1223,10 @@ export function startIsland({ root, now, onExit }) {
   function frame() {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+    if (campfire.light && !reduceMotion) {
+      for (const fl of campfire.flames) fl.f.scale.set(1, 0.8 + 0.25 * Math.sin(t * 9 + fl.phase) + 0.1 * Math.sin(t * 23 + fl.phase), 1);
+      campfire.light.intensity = (timeOfDay === 'night' ? 9 : 4) * (0.85 + 0.1 * Math.sin(t * 11) + 0.06 * Math.sin(t * 27));
+    }
 
     if (mode === 'walk') {
       let mx = move.x, mz = move.y;
