@@ -21,7 +21,7 @@
    gazetteVideo: a YouTube video id for the newspaper, or '' for "coming soon".
    notes: [{ title, href, topic, status, tags: [] }] from /garden.json.
    chart: { open(), isOpen(), onToggle } the page's plain-HTML list of notes.
-   from: 'arcade' | 'japan' | 'pub' | 'now' | '' puts you next to the hatch you came through. */
+   from: 'arcade' | 'japan' | 'pub' | 'library' | 'now' | '' puts you next to the hatch you came through. */
 
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -925,7 +925,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     tag(spy, { id: 'spyglass', spyglass: true });
   }
 
-  /* ---- Hatches: arcade and Nihon (west), tavern (east) ---- */
+  /* ---- Hatches: arcade and Nihon (west), tavern and library (east) ---- */
   const hatches = [];
   function hatch({ side, z, label, name, href, signText, signColor, signFont }) {
     const g = new THREE.Group();
@@ -948,6 +948,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
   hatch({ side: -1, z: 0, label: 'ARCADE', href: '/games/', signText: 'ARCADE', signColor: '#ff3ec8', signFont: `bold 120px ${MONO}` });
   hatch({ side: -1, z: 2, label: 'NIHON', name: 'Nihon', href: '/japan/', signText: '日本 NIHON', signColor: '#ff7a4a', signFont: `bold 104px ${SERIF}` });
   hatch({ side: 1, z: 0, label: 'TAVERN', href: '/media/', signText: 'THE SQUEEZEBOX', signColor: '#f4d26b', signFont: `bold 96px ${SERIF}` });
+  hatch({ side: 1, z: 2, label: 'LIBRARY', name: 'the library', href: '/library/', signText: 'THE LIBRARY', signColor: '#9fd8ff', signFont: `bold 100px ${SERIF}` });
 
   /* ---- Ladder up to the garden (south-east) ---- */
   {
@@ -1541,6 +1542,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     arcade: { x: ROOM.minX + 1.2, z: 0, yaw: -Math.PI / 2 + 0.5 },
     japan: { x: ROOM.minX + 1.2, z: 2, yaw: -Math.PI / 2 + 0.5 },
     pub: { x: ROOM.maxX - 1.2, z: 0, yaw: Math.PI / 2 - 0.5 },
+    library: { x: ROOM.maxX - 1.2, z: 2, yaw: Math.PI / 2 - 0.5 },
     now: { x: 2.7, z: ROOM.maxZ - 1.4, yaw: 0 },
   }[from] || { x: -1.5, z: 4.5, yaw: -0.24 };
   const player = { x: spawn.x, z: spawn.z, yaw: spawn.yaw, pitch: -0.02 };
