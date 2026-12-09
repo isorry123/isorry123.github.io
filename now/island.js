@@ -1,5 +1,5 @@
 /* Topside: the /now page as a little desert island.
-   You climb out of the submarine's deck hatch onto the USS Evergreen, moored
+   You climb out of the submarine's deck hatch onto the USS Junpei, moored
    at the end of a wooden dock. Walk down the gangplank and along the dock to
    the beach: a striped umbrella, a beach chair, a thatched hut, palm trees,
    and a side table with a book on it. Open the book to read what's going on
@@ -199,7 +199,7 @@ function hullNameTexture() {
   const c = canvas(1024, 160), g = c.getContext('2d');
   g.fillStyle = '#2b3136'; g.fillRect(0, 0, 1024, 160);
   g.fillStyle = '#e9edf0'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `bold 92px ${MONO}`; g.fillText('USS EVERGREEN', 512, 84);
+  g.font = `bold 92px ${MONO}`; g.fillText('USS JUNPEI', 512, 84);
   return texture(c);
 }
 
@@ -476,7 +476,7 @@ export function startIsland({ root, now, onExit }) {
     thatch: thatchTexture(), bamboo: bambooTexture(), bark: barkTexture(), leaf: leafTexture(),
     umbrella: stripeTexture(['#ff6b5a', '#fff4e0', '#2bb3b1', '#fff4e0'], 12), canvas: stripeTexture(['#2b7fd1', '#fff4e0'], 10),
     cover: coverTexture(), hullName: hullNameTexture(), hatch: hatchTexture(),
-    sign: signTexture(['TOPSIDE', 'the book is on the table']), signBack: signTexture(['⚓ USS EVERGREEN', 'all aboard for below']),
+    sign: signTexture(['TOPSIDE', 'the book is on the table']), signBack: signTexture(['⚓ USS JUNPEI', 'all aboard for below']),
   };
   const M = {
     sand: new THREE.MeshStandardMaterial({ map: tex.sand, vertexColors: true, roughness: 0.95 }),
@@ -681,7 +681,7 @@ export function startIsland({ root, now, onExit }) {
     const lid = cast(new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.06, 24), M.steel));
     lid.position.set(0, 0, 0.44); hatchLid.add(lid);
     const face = new THREE.Mesh(new THREE.CircleGeometry(0.4, 24), new THREE.MeshStandardMaterial({ map: tex.hatch, roughness: 0.5, metalness: 0.4 }));
-    face.rotation.x = Math.PI / 2; face.rotation.z = Math.PI; face.position.set(0, -0.035, 0.44); hatchLid.add(face);
+    face.rotation.x = Math.PI / 2; face.position.set(0, -0.035, 0.44); hatchLid.add(face);
     hatchLid.rotation.x = -1.9; // swung open towards the island
     // Top rungs of the ladder, poking out of the hole.
     for (const dx of [-0.2, 0.2]) addCyl(0.02, 0.02, 0.5, M.steel, dx, 0.1, 0.25, hatchGroup, 6);
