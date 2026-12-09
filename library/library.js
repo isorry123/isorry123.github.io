@@ -4,7 +4,7 @@
    table, and a big round viewport at the far end looking out at the deep.
 
    The essays live here. Every entry in /garden.json with an "essay" is a
-   book standing face-out on the display stand by the door; one with
+   book lying face up on the desk by the door; one with
    "object": "town" is the little model town on the reading table instead.
    Clicking one opens it on the reading page (/read/), and Back or Escape
    there brings you back to where you were standing.
@@ -34,7 +34,7 @@ const SHELF_D = 0.36;                       // how far the bookcases stand out f
 const ARC_R = (ROOM.maxX ** 2 + (ROOM.topH - ROOM.wallH) ** 2) / (2 * (ROOM.topH - ROOM.wallH));
 const ARC_CY = ROOM.topH - ARC_R;
 const ceilY = x => ARC_CY + Math.sqrt(Math.max(0, ARC_R * ARC_R - x * x));
-const STAND = { x: 0, z: -0.3 };             // the essay display stand
+const STAND = { x: 0, z: -0.3 };             // the essay desk by the door
 const TABLE = { x: 0, z: -3.6, w: 1.1, d: 2.8, h: 0.76 };
 const VIEW = { y: 1.55, r: 1.05 };          // the viewport in the north wall
 const HATCH = { x: 0, z: ROOM.maxZ };
@@ -279,7 +279,7 @@ export function startLibrary({ root, essays = [], onExit }) {
   const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); return id; };
 
   root.innerHTML = `
-    <canvas class="lib-canvas" aria-label="The library aboard the USS Junpei: a wood-panelled room lined with bookshelves, a long reading table with green lamps, a model town, and a round window onto the deep sea. The essays stand face-out on a display stand by the door."></canvas>
+    <canvas class="lib-canvas" aria-label="The library aboard the USS Junpei: a wood-panelled room lined with bookshelves, a long reading table with green lamps, a model town, and a round window onto the deep sea. The essays lie face up on a desk by the door."></canvas>
     <div class="lib-hud">
       <div class="lib-top">
         <button type="button" class="lib-btn" data-act="exit">&#9875; To the sub</button>
@@ -290,11 +290,11 @@ export function startLibrary({ root, essays = [], onExit }) {
         </span>
       </div>
       <div class="lib-help">${touchFirst
-        ? 'Left thumb to walk &middot; right thumb to look &middot; tap a book on the stand to read it'
+        ? 'Left thumb to walk &middot; right thumb to look &middot; tap a book on the desk to read it'
         : 'WASD to walk &middot; mouse to look &middot; click or E to use &middot; Esc frees the mouse'}</div>
       <div class="lib-hint" hidden></div>
       <div class="lib-crosshair" hidden></div>
-      <div class="lib-resume" hidden><b>Click to look around</b><span>The essays are on the stand in front of you</span></div>
+      <div class="lib-resume" hidden><b>Click to look around</b><span>The essays are on the desk in front of you</span></div>
       <div class="lib-stick" hidden><div class="lib-knob"></div></div>
     </div>`;
   const $ = s => root.querySelector(s);
@@ -492,7 +492,7 @@ export function startLibrary({ root, essays = [], onExit }) {
     block(ROOM.minX + SHELF_D, ROOM.minX + SHELF_D + 0.55, -1.7, -1.1);
   }
 
-  /* ---- The essay stand by the door: every essay, face out ---- */
+  /* ---- The essay desk by the door: every essay, face up ---- */
   const shelfEssays = essays.filter(e => e.object !== 'town');
   const townEssay = essays.find(e => e.object === 'town');
   const essayBooks = [];
@@ -881,7 +881,7 @@ export function startLibrary({ root, essays = [], onExit }) {
     if (!d) return '';
     if (d.essay) return `<b>${escHtml(d.essay.title)}</b>${d.essay.draft ? ' (in the works)' : ''} &middot; ${verb} to read`;
     if (d.hatch) return `<b>Hatch to the control room</b> &middot; ${verb} to go back`;
-    if (d.shelf) return `<b>The ship's library</b> &middot; manuals, novels and old charts. The essays are on the stand by the door`;
+    if (d.shelf) return `<b>The ship's library</b> &middot; manuals, novels and old charts. The essays are on the desk by the door`;
     if (d.lamp != null) return `<b>Reading lamp</b> &middot; ${verb} to switch it ${tableLamps[d.lamp].on ? 'off' : 'on'}`;
     if (d.globe) return `<b>A globe</b> &middot; ${verb} to give it a spin`;
     if (d.clock) return `<b>Ship's clock</b> &middot; it's ${timeNow()}`;
