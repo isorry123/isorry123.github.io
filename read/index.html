@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Reading room — Spencer&rsquo;s Blogscape</title>
+  <meta name="description" content="Essays from Spencer's Blogscape, set for reading." />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>" />
+  <script>
+    // Pick the theme before anything paints, so there's no flash.
+    try { const t = localStorage.getItem('read-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+    try { const s = localStorage.getItem('read-size'); if (s) document.documentElement.style.setProperty('--size', s); } catch (e) {}
+  </script>
+  <style>
+    :root {
+      --size: 1.18rem;
+      --paper: #f7f3ea; --ink: #23201a; --muted: #6d6556; --rule: #ddd4c2; --accent: #8a3b1c; --link: #1d4f6b;
+      --code-bg: #ece5d6; --quote: #5a5244; --bar: rgba(247, 243, 234, 0.92); --mark: #e7c06a;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --paper: #17150f; --ink: #e6dfd0; --muted: #a39a88; --rule: #3a352b; --accent: #e7a36a; --link: #8cc7e8;
+        --code-bg: #25221a; --quote: #c2b9a6; --bar: rgba(23, 21, 15, 0.92); --mark: #b8893a;
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --paper: #17150f; --ink: #e6dfd0; --muted: #a39a88; --rule: #3a352b; --accent: #e7a36a; --link: #8cc7e8;
+      --code-bg: #25221a; --quote: #c2b9a6; --bar: rgba(23, 21, 15, 0.92); --mark: #b8893a;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; scroll-padding-top: 4.5rem; }
+    body {
+      margin: 0; background: var(--paper); color: var(--ink);
+      font-family: Charter, "Bitstream Charter", "Iowan Old Style", "Sitka Text", Cambria, Georgia, serif;
+      font-size: var(--size); line-height: 1.68; text-rendering: optimizeLegibility;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+    .ui { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    a { color: var(--link); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+    a:hover { text-decoration-thickness: 2px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+
+    /* The bar along the top: back, text size, light/dark. */
+    .bar {
+      position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 0.5rem;
+      padding: max(0.6rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.6rem max(1rem, env(safe-area-inset-left));
+      background: var(--bar); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--rule); font-size: 0.9rem;
+    }
+    .bar .spacer { flex: 1; }
+    .btn {
+      font: inherit; font-size: 0.88rem; color: var(--ink); background: transparent; cursor: pointer;
+      border: 1px solid var(--rule); border-radius: 6px; padding: 0.4rem 0.7rem; text-decoration: none; line-height: 1.2;
+      display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--muted); }
+    .btn kbd { font: 0.72rem ui-monospace, Menlo, monospace; border: 1px solid var(--rule); border-radius: 3px; padding: 0 0.3rem; color: var(--muted); }
+    .progress { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: var(--accent); transition: width 0.1s linear; }
+    @media (max-width: 520px) { .btn kbd, .hide-sm { display: none; } }
+
+    main { max-width: 40rem; margin: 0 auto; padding: 2.6rem 1.25rem 4rem; }
+    .kicker { margin: 0; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+    h1 { margin: 0.4rem 0 0.6rem; font-size: clamp(2rem, 6vw, 2.9rem); line-height: 1.12; letter-spacing: -0.01em; font-weight: 700; text-wrap: balance; }
+    .dek { margin: 0 0 1rem; font-size: 1.15em; color: var(--muted); font-style: italic; line-height: 1.5; text-wrap: pretty; }
+    .meta { margin: 0 0 2rem; padding-bottom: 1.4rem; border-bottom: 1px solid var(--rule); font-size: 0.85rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; }
+    .draft-note { margin: 0 0 2rem; padding: 0.8rem 1rem; border-left: 3px solid var(--mark); background: color-mix(in srgb, var(--mark) 12%, transparent); font-size: 0.9rem; }
+
+    .toc { margin: 0 0 2.2rem; font-size: 0.88rem; }
+    .toc summary { cursor: pointer; color: var(--muted); }
+    .toc ol { margin: 0.5rem 0 0; padding-left: 1.2rem; }
+    .toc li { margin: 0.15rem 0; }
+
+    article p, article li { text-wrap: pretty; }
+    @media (min-width: 700px) { article p, article li { hyphens: auto; -webkit-hyphens: auto; } }
+    article p { margin: 0 0 1.15em; }
+    article h2 { margin: 2.2em 0 0.6em; font-size: 1.45em; line-height: 1.25; text-wrap: balance; }
+    article h3 { margin: 1.8em 0 0.5em; font-size: 1.15em; }
+    article h4 { margin: 1.5em 0 0.4em; font-size: 1em; text-transform: uppercase; letter-spacing: 0.06em; }
+    article ul, article ol { padding-left: 1.4em; margin: 0 0 1.15em; }
+    article li { margin: 0.3em 0; }
+    article blockquote { margin: 1.6em 0; padding: 0.1em 0 0.1em 1.2em; border-left: 3px solid var(--accent); color: var(--quote); font-style: italic; }
+    article blockquote p:last-child { margin-bottom: 0; }
+    article hr { border: 0; text-align: center; margin: 2.4em 0; }
+    article hr::after { content: "\2042"; color: var(--muted); font-size: 1.2em; }
+    article .footnotes hr::after { content: ""; }
+    article .footnotes hr { border-top: 1px solid var(--rule); width: 30%; margin: 3em 0 1.5em; text-align: left; }
+    article .footnotes { font-size: 0.85em; color: var(--muted); }
+    article sup a { text-decoration: none; padding: 0 0.1em; }
+    article code { font: 0.86em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); padding: 0.1em 0.3em; border-radius: 3px; }
+    article pre { background: var(--code-bg); padding: 0.9em 1em; border-radius: 6px; overflow-x: auto; line-height: 1.45; font-size: 0.85em; }
+    article pre code { background: none; padding: 0; font-size: inherit; }
+    article img { max-width: 100%; height: auto; border-radius: 4px; display: block; margin: 0 auto; }
+    article figure { margin: 2em 0; }
+    article figcaption { margin-top: 0.5em; font-size: 0.82em; color: var(--muted); text-align: center; font-style: italic; }
+    article > p:first-of-type::first-letter { float: left; font-size: 3.3em; line-height: 0.85; padding: 0.06em 0.1em 0 0; color: var(--accent); font-weight: 700; }
+
+    .end { margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--rule); font-size: 0.9rem; }
+    .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1.4rem; }
+    .tags a { font-size: 0.8rem; text-decoration: none; padding: 0.15rem 0.55rem; border: 1px solid var(--rule); border-radius: 999px; color: var(--muted); }
+    .more h2 { font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 1.8rem 0 0.6rem; font-weight: 600; }
+    .more ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.7rem; }
+    .more li a { font-weight: 600; }
+    .more li span { display: block; color: var(--muted); font-size: 0.88rem; }
+    .loading, .missing { color: var(--muted); font-style: italic; }
+    @media print { .bar, .end .back, .toc { display: none; } body { background: #fff; color: #000; } main { max-width: none; } }
+  </style>
+</head>
+<body>
+  <header class="bar ui">
+    <a class="btn back" id="back" href="/library/">&larr; <span id="back-label">Back to the library</span> <kbd>Esc</kbd></a>
+    <span class="spacer"></span>
+    <button type="button" class="btn" id="smaller" aria-label="Smaller text">A&minus;</button>
+    <button type="button" class="btn" id="bigger" aria-label="Larger text">A+</button>
+    <button type="button" class="btn" id="theme" aria-label="Switch light or dark">&#9790; <span class="hide-sm" id="theme-label">Dark</span></button>
+    <div class="progress" id="progress"></div>
+  </header>
+
+  <main id="main">
+    <p class="loading">Opening the essay&hellip;</p>
+  </main>
+
+  <script type="module">
+    import { renderMarkdown, frontMatter } from '/assets/markdown.js';
+
+    const params = new URLSearchParams(location.search);
+    const slug = (params.get('e') || '').replace(/[^\w-]/g, '');
+    const main = document.getElementById('main');
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const fmtDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
+
+    /* ---- Where Escape and the back button go ----
+       Rooms open an essay with ?from=/library/ (or /, /japan/ …). If you came
+       straight from there, Back steps back in history so you land where you
+       were standing; a shared link goes to that room, or the library. */
+    const ROOMS = { '/': 'Back aboard', '/library/': 'Back to the library', '/japan/': 'Back to Nihon', '/media/': 'Back to the pub', '/games/': 'Back to the arcade', '/now/': 'Back topside' };
+    let from = params.get('from') || '';
+    if (!/^\/(?!\/)[\w\-/]*$/.test(from)) from = '';
+    let refPath = '';
+    try { const r = new URL(document.referrer); if (r.origin === location.origin) refPath = r.pathname; } catch (e) {}
+    const backTo = from || (refPath && refPath !== location.pathname ? refPath : '/library/');
+    const back = document.getElementById('back');
+    back.href = backTo;
+    document.getElementById('back-label').textContent = ROOMS[backTo] || 'Back';
+    function goBack(e) {
+      e?.preventDefault();
+      if (refPath === backTo && history.length > 1) history.back();
+      else location.href = backTo;
+    }
+    back.addEventListener('click', goBack);
+    addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !e.defaultPrevented) goBack(e);
+    });
+
+    /* ---- Light / dark and text size, remembered between visits ---- */
+    const root = document.documentElement;
+    const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    const themeBtn = document.getElementById('theme');
+    const syncTheme = () => { themeBtn.innerHTML = (isDark() ? '&#9788;' : '&#9790;') + ` <span class="hide-sm">${isDark() ? 'Light' : 'Dark'}</span>`; };
+    document.getElementById('theme').addEventListener('click', () => {
+      root.dataset.theme = isDark() ? 'light' : 'dark';
+      try { localStorage.setItem('read-theme', root.dataset.theme); } catch (e) {}
+      syncTheme();
+    });
+    syncTheme();
+    const SIZES = ['1rem', '1.08rem', '1.18rem', '1.3rem', '1.45rem'];
+    let sizeIx = Math.max(0, SIZES.indexOf(getComputedStyle(root).getPropertyValue('--size').trim()));
+    if (sizeIx < 0) sizeIx = 2;
+    const setSize = d => {
+      sizeIx = Math.min(SIZES.length - 1, Math.max(0, sizeIx + d));
+      root.style.setProperty('--size', SIZES[sizeIx]);
+      try { localStorage.setItem('read-size', SIZES[sizeIx]); } catch (e) {}
+    };
+    document.getElementById('smaller').addEventListener('click', () => setSize(-1));
+    document.getElementById('bigger').addEventListener('click', () => setSize(1));
+
+    /* ---- How far through ---- */
+    const bar = document.getElementById('progress');
+    const onScroll = () => {
+      const h = document.documentElement.scrollHeight - innerHeight;
+      bar.style.width = (h > 0 ? Math.min(100, (scrollY / h) * 100) : 0) + '%';
+    };
+    addEventListener('scroll', onScroll, { passive: true });
+
+    /* ---- The essay ---- */
+    let garden = { notes: [] };
+    try { const r = await fetch('/garden.json', { cache: 'no-cache' }); if (r.ok) garden = await r.json(); } catch (e) {}
+    const essays = (garden.notes || []).filter(n => n.essay);
+    const entry = essays.find(n => n.essay === slug);
+
+    function moreList(skip) {
+      const others = essays.filter(n => n.essay !== skip && !n.draft);
+      if (!others.length) return '';
+      return `<section class="more"><h2>More from the library</h2><ul>${others.map(n =>
+        `<li><a href="/read/?e=${encodeURIComponent(n.essay)}${from ? '&from=' + encodeURIComponent(from) : ''}">${esc(n.title)}</a>${n.excerpt ? `<span>${esc(n.excerpt)}</span>` : ''}</li>`).join('')}</ul></section>`;
+    }
+
+    let src = null;
+    if (slug) {
+      try { const r = await fetch(`/essays/${slug}.md`, { cache: 'no-cache' }); if (r.ok) src = await r.text(); } catch (e) {}
+    }
+
+    if (src == null) {
+      document.title = 'Reading room — Spencer’s Blogscape';
+      main.innerHTML = `<p class="kicker ui">The reading room</p><h1>${slug ? 'That essay isn&rsquo;t on the shelf' : 'Essays'}</h1>
+        <p class="missing">${slug ? 'It may have moved, or it hasn&rsquo;t been written yet. ' : ''}Here&rsquo;s everything in the library.</p>${moreList('') || '<p class="missing">The shelves are empty for now.</p>'}`;
+    } else {
+      const { meta, body } = frontMatter(src);
+      const info = { ...meta, ...(entry || {}) };
+      const title = info.title || slug.replace(/-/g, ' ');
+      const { html, headings, words } = renderMarkdown(body);
+      const minutes = Math.max(1, Math.round(words / 230));
+      document.title = `${title} — Spencer’s Blogscape`;
+      if (info.excerpt) document.querySelector('meta[name="description"]').content = info.excerpt;
+      const kicker = [info.topic, info.status].filter(Boolean).map(esc).join(' &middot; ');
+      const tended = info.updated && info.updated !== info.date ? `<span>Tended ${fmtDate(info.updated)}</span>` : '';
+      main.innerHTML = `
+        ${kicker ? `<p class="kicker ui">${kicker}</p>` : ''}
+        <h1>${esc(title)}</h1>
+        ${info.excerpt ? `<p class="dek">${esc(info.excerpt)}</p>` : ''}
+        <p class="meta ui">${info.date ? `<span>Planted ${fmtDate(info.date)}</span>` : ''}${tended}<span>${minutes} min read</span></p>
+        ${info.draft ? '<p class="draft-note ui">This one is still being written. What&rsquo;s here is a placeholder, so check back.</p>' : ''}
+        ${headings.length >= 3 ? `<details class="toc ui"><summary>In this essay</summary><ol>${headings.map(h => `<li><a href="#${h.id}">${esc(h.text)}</a></li>`).join('')}</ol></details>` : ''}
+        <article>${html}</article>
+        <footer class="end ui">
+          ${info.tags?.length ? `<div class="tags">${info.tags.map(t => `<a href="/?tag=${encodeURIComponent(t)}">#${esc(t)}</a>`).join('')}</div>` : ''}
+          <a class="btn back" href="${esc(backTo)}">&larr; ${esc(ROOMS[backTo] || 'Back')}</a>
+          ${moreList(slug)}
+        </footer>`;
+      main.querySelectorAll('.end .back').forEach(a => a.addEventListener('click', goBack));
+      if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    }
+    onScroll();
+  </script>
+</body>
+</html>

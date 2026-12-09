@@ -1,5 +1,5 @@
 {
-  "_readme": "The one list of notes, games and tools. The submarine (/), its chart, the arcade (/games/) and the island's book (/now/) all read from this file. now.text is the one-line summary; now.letter is what the book on the island says, one paragraph per entry. Add an entry here to plant a new note. topic: writing, craft, recipes, books, firearms, music, navy, game or tech. status: seedling, budding or evergreen. Anything tagged game shows up as an arcade cabinet.",
+  "_readme": "The one list of notes, games and tools. The submarine (/), its chart, the arcade (/games/) and the island's book (/now/) all read from this file. now.text is the one-line summary; now.letter is what the book on the island says, one paragraph per entry. Add an entry here to plant a new note. topic: writing, craft, recipes, books, firearms, music, navy, game or tech. status: seedling, budding or evergreen. Anything tagged game shows up as an arcade cabinet. Essays: write the essay as Markdown in /essays/<slug>.md, then add an entry here with \"essay\": \"<slug>\" and href \"/read/?e=<slug>\". It opens on the reading page and gets a book in the library (/library/). \"draft\": true marks one that's still being written. \"object\": \"town\" puts it on the model town in the library instead of a shelf.",
   "now": {
     "updated": "2026-12-08",
     "text": "At a crossroads: my corporate network engineering job is ending, and I hope to return to active duty as an IT engineer. Meanwhile: accordion, video games, walking the dog, dates with my wife, and building this site with AI.",
@@ -14,14 +14,32 @@
   "notes": [
     {
       "title": "What is a Digital Garden",
-      "href": "/notes/whatisdigitalgarden.html",
+      "href": "/read/?e=what-is-a-digital-garden",
       "topic": "writing",
       "status": "seedling",
-      "date": "2026-11-15",
-      "excerpt": "A non-formal, digital biography in real time.",
+      "date": "2026-12-01",
+      "excerpt": "A blog, but without all of the optimizations that make blogs feel tedious.",
       "tags": [
         "writing",
-        "notes"
+        "notes",
+        "essay"
+      ],
+      "essay": "what-is-a-digital-garden"
+    },
+    {
+      "title": "Missing Middle Housing",
+      "href": "/read/?e=missing-middle-housing",
+      "essay": "missing-middle-housing",
+      "topic": "writing",
+      "status": "seedling",
+      "date": "2026-12-09",
+      "draft": true,
+      "object": "town",
+      "excerpt": "Duplexes, triplexes and courtyard flats: the homes between a house and a tower. Still being written.",
+      "tags": [
+        "writing",
+        "housing",
+        "essay"
       ]
     },
     {

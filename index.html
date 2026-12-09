@@ -215,13 +215,14 @@
       <div class="chart-video" id="chart-video"></div>
       <h2>Rooms</h2>
       <ul class="chart-rooms">
+        <li><a href="/library/">&#128218; The library</a></li>
         <li><a href="/games/">&#128377; The arcade</a></li>
         <li><a href="/japan/">&#127982; Nihon (old Japan)</a></li>
         <li><a href="/media/">&#127866; The Squeezebox (pub)</a></li>
         <li><a href="/now/">&#9875; Topside: /now</a></li>
         <li><a href="/notes/">&#128221; /notes</a></li>
       </ul>
-      <input type="search" class="chart-search" id="chart-search" placeholder="Search notes, games, tools, tags (e.g. #linocut, accordion, navy)…" aria-label="Search the chart" />
+      <input type="search" class="chart-search" id="chart-search" placeholder="Search essays, notes, games, tools, tags (e.g. #linocut, accordion, navy)…" aria-label="Search the chart" />
       <div id="chart-body"><p class="chart-empty">Reading the chart&hellip;</p></div>
       <p class="chart-foot">Plain HTML, CSS &amp; three.js &middot; hosted on GitHub Pages</p>
     </div>
@@ -234,6 +235,8 @@
         <h1>Chart of the Garden Trench</h1>
         <p>The submarine needs JavaScript. These still work:</p>
         <ul class="chart-rooms">
+          <li><a href="/library/">The library</a></li>
+          <li><a href="/read/">Essays (reading room)</a></li>
           <li><a href="/games/">The arcade</a></li>
           <li><a href="/japan/">Nihon</a></li>
           <li><a href="/media/">The Squeezebox (pub)</a></li>
@@ -293,11 +296,13 @@
       const q = search.value.trim().toLowerCase().replace(/^#/, '');
       const hit = n => !q || [n.title, n.excerpt, n.topic, ...(n.tags || [])].join(' ').toLowerCase().includes(q);
       const known = new Set(TOPICS.map(t => t[0]));
-      const groups = [...TOPICS, ['_other', 'Everything else']].map(([key, label]) => {
-        const items = notes.filter(n => (key === '_other' ? !known.has(n.topic) : n.topic === key) && hit(n));
+      const groups = [['_essay', 'Essays &middot; in the library'], ...TOPICS, ['_other', 'Everything else']].map(([key, label]) => {
+        const items = notes.filter(n => (key === '_essay' ? n.essay : !n.essay && (key === '_other' ? !known.has(n.topic) : n.topic === key)) && hit(n));
         if (!items.length) return '';
+        // Essays open on the reading page; Back from there lands aboard again.
+        const link = n => n.essay ? `/read/?e=${encodeURIComponent(n.essay)}&from=/` : n.href;
         return `<h2>${label}</h2><ul class="chart-list">${items.map(n => `
-          <li><a href="${esc(n.href)}">${esc(n.title)}</a><span class="chart-stage">${esc(n.status || '')}</span>
+          <li><a href="${esc(link(n))}">${esc(n.title)}</a><span class="chart-stage">${n.draft ? 'in the works' : esc(n.status || '')}</span>
             ${n.excerpt ? `<p>${esc(n.excerpt)}</p>` : ''}
             ${n.tags?.length ? `<div class="chart-tags">${n.tags.map(t => `<button type="button" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>` : ''}
           </li>`).join('')}</ul>`;
