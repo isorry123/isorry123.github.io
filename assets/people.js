@@ -13,7 +13,8 @@
    crowd.sitter(look, x, z, yaw, seatY, mood)
    crowd.update(dt, t)      call every frame
    crowd.blocks(x, z, r)    true if a walking figure is in the way
-   crowd.greet(data)        the figure bows (call when clicked)
+   crowd.greet(data, how)   the figure turns to face you and waves, or bows
+                            (how, or the crowd's greeting: 'wave' | 'bow' | 'none')
    crowd.people             every figure
 
    look: { style: 'robe' | 'jacket' | 'shirt' | 'uniform', top, bottom, sash,
@@ -27,7 +28,7 @@
 
    With prefers-reduced-motion people still walk, but don't bob or fidget. */
 
-export function createCrowd({ THREE, scene, shadows = false, getPlayer, groundAt = () => 0, tag = () => {} }) {
+export function createCrowd({ THREE, scene, shadows = false, getPlayer, groundAt = () => 0, tag = () => {}, greeting = 'wave' }) {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const any = a => a[Math.floor(Math.random() * a.length)];
@@ -189,9 +190,10 @@ export function createCrowd({ THREE, scene, shadows = false, getPlayer, groundAt
     for (const p of people) if (p.route && Math.hypot(x - p.x, z - p.z) < r + 0.25) return true;
     return false;
   }
-  function greet(data) {
+  function greet(data, how = greeting) {
     const p = people.find(q => q.data === data);
     if (p) {
+      p.greetHow = how;
       if (p.bowT <= 0 && !p.route && p.seat == null && p.homeYaw == null) p.homeYaw = p.yaw;
       p.bowT = 2.1;
     }
@@ -295,8 +297,12 @@ export function createCrowd({ THREE, scene, shadows = false, getPlayer, groundAt
           p.yaw = turnTo(p.yaw, want, dt * 7);
           facing = Math.abs(wrap(want - p.yaw)) < 0.3;
         }
-        if (facing && p.bowT < 1.6) p.bow = Math.min(1, p.bow + dt * 3);
+        if (p.greetHow === 'bow' && facing && p.bowT < 1.6) p.bow = Math.min(1, p.bow + dt * 3);
         else p.bow = Math.max(0, p.bow - dt * 3);
+        if (p.greetHow === 'wave' && facing) {
+          // Right hand up, waving side to side.
+          p.arms[1].rotation.set(-2.7, 0, 0.25 + Math.sin(t * 9) * 0.35);
+        }
       } else if (!r && p.homeYaw != null) {
         // Then go back to what they were doing.
         p.yaw = turnTo(p.yaw, p.homeYaw, dt * 2.5);

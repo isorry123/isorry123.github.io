@@ -961,7 +961,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
       if (dur) { squeezeUntil = performance.now() + dur * 1000; flashHint('&#127925; A wee jig in D'); }
     } else if (d.screen) toggleMute();
     else if (d.exit) { mouse.unlock(); onExit(); }
-    else if (d.person) { crowd.greet(d); flashHint(`${GREETINGS.pub[Math.floor(Math.random() * GREETINGS.pub.length)]} They raise a glass.`, 3000); }
+    else if (d.person) { crowd.greet(d); flashHint(`${GREETINGS.pub[Math.floor(Math.random() * GREETINGS.pub.length)]} They give you a wave.`, 3000); }
   }
 
   let hintTimer = 0;
