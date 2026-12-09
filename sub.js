@@ -31,6 +31,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { pointerLook } from '/assets/pointer-look.js';
 import { createCrowd, GREETINGS } from '/assets/people.js';
+import * as Q from '/assets/quests.js';
 
 const EYE = 1.6;
 const SOUND_KEY = 'sub-sound';
@@ -518,6 +519,12 @@ class SubAudio {
     n.gn.gain.setValueAtTime(0.9, t); n.gn.gain.exponentialRampToValueAtTime(0.001, t + 0.2); n.gn.connect(this.master);
     this.tone('square', freq, t, 0.12, 0.08);
   }
+  fanfare(big = false) {
+    if (!this.on) return;
+    const t = this.ctx.currentTime + 0.02;
+    const notes = big ? [523.25, 659.25, 783.99, 1046.5] : [587.33, 880];
+    notes.forEach((f, i) => this.tone('triangle', f, t + i * 0.11, big ? 0.9 : 0.6, 0.12));
+  }
   clink() {
     if (!this.on) return;
     const t = this.ctx.currentTime;
@@ -604,11 +611,19 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
       </div>
       <div class="sub-help">${touchFirst
         ? 'Left thumb to walk &middot; right thumb to look &middot; tap things to use them'
-        : 'WASD to walk &middot; mouse to look &middot; click or E to use &middot; <b>P</b> pings sonar &middot; <b>F</b> fires a torpedo &middot; Esc frees the mouse'}</div>
+        : 'WASD to walk &middot; mouse to look &middot; click or E to use &middot; <b>J</b> opens your quest log &middot; Esc frees the mouse'}</div>
       <div class="sub-actions">
         <button type="button" class="sub-btn" data-act="ping" title="Sonar ping (P)">&#128225; Ping${touchFirst ? '' : ' <kbd>P</kbd>'}</button>
         <button type="button" class="sub-btn sub-fire" data-act="fire" title="Fire a torpedo (F)">&#128165; Fire${touchFirst ? '' : ' <kbd>F</kbd>'}</button>
       </div>
+      <button type="button" class="sub-quest" data-act="log" title="Quest log (J)">
+        <span class="sub-quest-kicker"></span>
+        <span class="sub-quest-title"></span>
+        <span class="sub-quest-how"></span>
+        <span class="sub-quest-rank"><span class="sub-quest-name"></span><span class="sub-quest-bar"><i></i></span><span class="sub-quest-xp"></span></span>
+      </button>
+      <div class="sub-toast" hidden role="status"></div>
+      <div class="sub-log" hidden role="dialog" aria-modal="true" aria-labelledby="sub-log-head"><article class="sub-log-sheet"></article></div>
       <div class="sub-hint" hidden></div>
       <div class="sub-crosshair" hidden></div>
       <div class="sub-resume" hidden><b>Click to come aboard</b><span>WASD to walk &middot; mouse to look &middot; the Chart button lists every note</span></div>
@@ -853,6 +868,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     const front = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.36), new THREE.MeshStandardMaterial({ map: newspaperTexture(), color: 0xc9c0a8, roughness: 0.95 }));
     front.rotation.x = -Math.PI / 2; paper.add(front);
     tag(paper, { id: 'paper', paper: true });
+    knick.paper = paper;
 
     // A little USS Junpei in a bottle, on a wooden cradle.
     const bottle = new THREE.Group(); bottle.position.set(0.42, top + 0.12, TABLE.z - 0.05); bottle.rotation.y = -0.35; scene.add(bottle);
@@ -888,6 +904,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     }
     addBox(0.005, 0.003, 0.26, new THREE.MeshStandardMaterial({ color: 0x9b2a1a }), 0.02, 0.03, 0.02, book); // ribbon
     tag(book, { id: 'logbook', logbook: true });
+    knick.book = book;
 
     // Brass compass.
     const compass = new THREE.Group(); compass.position.set(-0.3, top, TABLE.z - 0.3); scene.add(compass);
@@ -943,7 +960,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     const wh = wheel(0.2, 0.022, M.brass, 3); wh.position.set(0, 1.08, 0.1); g.add(wh);
     for (const y of [0.45, 1.8]) addBox(0.12, 0.06, 0.06, M.iron, 0.5, y, 0.05, g); // hinges
     const sign = addPlane(1.05, 0.2, new THREE.MeshBasicMaterial({ map: signTexture(signText, { color: signColor, font: signFont }), toneMapped: false }), 0, 2.26, 0.05, 0, g);
-    const data = { id: 'hatch-' + label, hatch: true, label, href, wheel: wh, place: name || 'the ' + label.toLowerCase() };
+    const data = { id: 'hatch-' + label, hatch: true, label, href, wheel: wh, place: name || 'the ' + label.toLowerCase(), pos: { x: side * (ROOM.maxX - 0.45), z } };
     tag(g, data);
     hatches.push(data);
     void sign;
@@ -973,6 +990,38 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     tag(sign, { id: 'ladder', ladder: true, href: '/now/' });
     block(lx - 0.35, lx + 0.35, lz - 0.25, ROOM.maxZ);
   }
+
+  /* ---- Quest markers: a gold diamond over whatever the current quest wants ---- */
+  const markerMat = new THREE.MeshBasicMaterial({ color: 0xffc94a, toneMapped: false });
+  const markerGlowMat = new THREE.SpriteMaterial({ map: tex.glow, color: 0xffb020, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending });
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const markers = [0, 1, 2, 3, 4].map(() => {
+    const g = new THREE.Group(); g.visible = false; scene.add(g);
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), markerMat); gem.scale.y = 1.7; g.add(gem);
+    const glow = new THREE.Sprite(markerGlowMat); glow.scale.setScalar(0.8); g.add(glow);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.05, 1, 8, 1, true), beamMat); beam.position.y = -0.6; g.add(beam);
+    g.userData = { gem, beam, y: 0 };
+    return g;
+  });
+  const MARKER_SPOTS = {
+    table: () => [{ x: TABLE.x, y: 1.75, z: TABLE.z, beam: 0.9 }],
+    paper: () => [{ x: knick.paper.position.x, y: TABLE.y + 0.42, z: knick.paper.position.z, beam: 0.3 }],
+    logbook: () => [{ x: knick.book.position.x, y: TABLE.y + 0.42, z: knick.book.position.z, beam: 0.3 }],
+    hatches: () => [...hatches.map(h => ({ x: h.pos.x, y: 1.95, z: h.pos.z, beam: 0 })), { x: 2.7, y: 2.2, z: ROOM.maxZ - 0.75, beam: 0 }],
+  };
+  function placeMarkers() {
+    const q = Q.current('sub');
+    const spots = q && MARKER_SPOTS[q.target] ? MARKER_SPOTS[q.target]() : [];
+    markers.forEach((m, i) => {
+      const s = spots[i];
+      m.visible = !!s;
+      if (!s) return;
+      m.position.set(s.x, s.y, s.z); m.userData.y = s.y;
+      m.userData.beam.visible = s.beam > 0;
+      if (s.beam > 0) { m.userData.beam.scale.y = s.beam; m.userData.beam.position.y = -s.beam / 2 - 0.08; }
+    });
+  }
+  placeMarkers();
 
   /* ---- Sonar station (front left) ---- */
   const sonarCv = canvas(256, 256), sonarG = sonarCv.getContext('2d');
@@ -1455,6 +1504,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     audio.ping();
     schools.forEach(s => { s.scatter = 1; });
     flashHint('&#128225; <b>Ping!</b> Contacts on the scope: fish, ruins' + (leviathan.visible ? ', and something <b>very</b> big' : ''));
+    questDone('ping');
   }
   function fire() {
     if (tubeState !== 'ready') {
@@ -1468,6 +1518,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     audio.launch();
     fireButton.position.z = 0.06; later(() => { fireButton.position.z = 0.08; }, 180);
     flashHint('&#128165; <b>Torpedo away!</b> Watch the window');
+    questDone('torpedo');
     drawFire();
   }
   function detonate() {
@@ -1505,6 +1556,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     flashHint(scopeUp
       ? 'Periscope up. Nothing up there but open water and gulls. Climb the ladder to see what\'s going on topside'
       : 'Periscope down', 4200);
+    if (scopeUp) questDone('periscope');
   }
   let organUntil = 0;
   function playOrgan() {
@@ -1513,6 +1565,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     const dur = audio.organ();
     organUntil = performance.now() + dur * 1000;
     flashHint('&#127929; The captain\'s organ. Something suitably dramatic', 4000);
+    questDone('organ');
   }
   let leaving = false;
   function goThrough(d) {
@@ -1520,11 +1573,12 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     leaving = true;
     audio.hatch();
     flashHint(d.ladder ? 'Climbing topside to /now&hellip;' : `Opening the hatch to ${d.place}&hellip;`, 3000);
+    const firstTime = questDone('first-hatch'); // linger a moment so the reward shows
     const spinUntil = performance.now() + 650;
     spinning = d.wheel ? { wheel: d.wheel, until: spinUntil } : null;
-    later(() => { mouse.unlock(); location.href = d.href; }, 700);
+    later(() => { mouse.unlock(); location.href = d.href; }, firstTime ? 1700 : 700);
   }
-  let spinning = null, shake = 0, bottleRock = 0, compassSpin = 0, paperOpen = false;
+  let spinning = null, shake = 0, bottleRock = 0, compassSpin = 0, paperOpen = false, logOpen = false;
 
   /* ---- Resize ---- */
   function resize() {
@@ -1580,7 +1634,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
   });
   function syncLockUi() {
     crosshair.hidden = !mouse.locked;
-    resumeEl.hidden = !(mouse.supported && !mouse.locked) || leaving || !!chart?.isOpen() || paperOpen;
+    resumeEl.hidden = !(mouse.supported && !mouse.locked) || leaving || !!chart?.isOpen() || paperOpen || logOpen;
   }
   syncLockUi();
   function openChart() {
@@ -1590,13 +1644,18 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     chart.open();
     syncLockUi();
   }
-  if (chart) chart.onToggle = () => { keys.clear(); syncLockUi(); };
+  // The chart covers the room, so the reward waits until you close it again.
+  if (chart) chart.onToggle = () => {
+    keys.clear(); syncLockUi();
+    if (!chart.isOpen()) later(() => questDone('open-log'), 250);
+  };
 
   /* ---- The newspaper: a YouTube video, only loaded when you open it, never autoplayed ---- */
   const paperEl = $('.sub-paper'), paperVideo = $('.sub-paper-video');
   function openPaper() {
     if (paperOpen) return;
     paperOpen = true;
+    questDone('read-gazette');
     keys.clear(); move.x = move.y = 0; stickEl.hidden = true;
     mouse.unlock();
     if (gazetteVideo) {
@@ -1628,11 +1687,13 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
 
   on(window, 'keydown', e => {
     if (paperOpen) { if (e.key === 'Escape') { e.preventDefault(); closePaper(); } return; }
+    if (logOpen) { if (e.key === 'Escape' || e.key.toLowerCase() === 'j') { e.preventDefault(); closeLog(); } return; }
     if (chart?.isOpen() || e.target.closest?.('input, textarea, select')) return;
     if (e.target.closest?.('a, button') && (e.key === 'Enter' || e.key === ' ')) return;
     const k = e.key.toLowerCase();
     audio.resume();
     if (k === 'c') { openChart(); return; }
+    if (k === 'j') { openLog(); return; }
     if (k === 'e' || k === 'enter') { e.preventDefault(); use(); return; }
     if (k === 'p') { ping(); return; }
     if (k === 'f') { fire(); return; }
@@ -1699,6 +1760,8 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     if (act === 'chart') openChart();
     else if (act === 'paper') openPaper();
     else if (act === 'closepaper') closePaper();
+    else if (act === 'log') openLog();
+    else if (act === 'closelog') closeLog();
     else if (act === 'sound') toggleSound();
     else if (act === 'ping') ping();
     else if (act === 'fire') fire();
@@ -1751,12 +1814,13 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
   }
   function use(d = hovered) {
     if (!d || leaving) return;
+    if (d.paper || d.bottle || d.logbook || d.compass || d.lamp || d.mug || d.spyglass) questDone('find-table');
     if (d.paper) openPaper();
     else if (d.logbook) openChart();
     else if (d.bottle) { bottleRock = 1.2; audio.clink(); flashHint('A tiny USS Junpei, built on a long patrol. Nobody knows how it got in there'); }
     else if (d.compass) { compassSpin = 1.2; audio.clink(); flashHint('The needle swings and settles: north is the big window'); }
     else if (d.lamp) { toggleLamp(); }
-    else if (d.mug) { flashHint('Cold. Very navy coffee'); }
+    else if (d.mug) { flashHint('Cold. Very navy coffee'); questDone('coffee'); }
     else if (d.spyglass) { flashHint('Not much use down here. Try the periscope'); }
     else if (d.hatch || d.ladder) goThrough(d);
     else if (d.sonar) ping();
@@ -1770,6 +1834,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     else if (d.person) {
       const p = crew.greet(d, d.role === 'officer' ? 'none' : 'wave');
       if (d.role === 'officer' && p) { p.mood = 'salute'; later(() => { p.mood = 'idle'; }, 1800); }
+      if (d.role === 'officer') questDone('say-hello');
       flashHint(CREW_LINES[d.role] || GREETINGS.sub[Math.floor(Math.random() * GREETINGS.sub.length)], 3200);
     }
     if (d === hovered) { hint.innerHTML = describe(hovered); }
@@ -1780,6 +1845,103 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     hint.innerHTML = html; hint.hidden = false;
     clearTimeout(hintTimer);
     hintTimer = setTimeout(() => { hint.innerHTML = describe(hovered); hint.hidden = !hint.innerHTML; }, ms);
+  }
+
+  /* ---- Quests: a tracker in the corner, a toast when one is done, and the quest log ---- */
+  const questEl = $('.sub-quest'), toastEl = $('.sub-toast'), logEl = $('.sub-log'), logSheet = $('.sub-log-sheet');
+  let toastTimer = 0;
+  const ODD = Q.QUESTS.filter(q => q.line === 'odd' && q.room === 'sub');
+  const MAIN = Q.QUESTS.filter(q => q.line === 'main' && q.room === 'sub');
+  function renderTracker() {
+    const main = Q.current('sub');
+    const odd = ODD.find(q => !Q.isDone(q.id));
+    const r = Q.rank(), pts = Q.xp();
+    const [kicker, title, how] = main
+      ? [`Learn the ropes &middot; ${MAIN.indexOf(main) + 1}/${MAIN.length}`, esc(main.title), esc(main.how)]
+      : odd
+        ? [`Odd jobs &middot; ${ODD.filter(q => !Q.isDone(q.id)).length} left`, esc(odd.title), esc(odd.how)]
+        : ['Every quest done', 'Captain of the USS Junpei', 'The boat is yours. More quests are coming.'];
+    questEl.querySelector('.sub-quest-kicker').innerHTML = `&#9670; ${kicker}`;
+    questEl.querySelector('.sub-quest-title').innerHTML = title;
+    questEl.querySelector('.sub-quest-how').innerHTML = how;
+    questEl.querySelector('.sub-quest-name').textContent = r.name;
+    const lo = r.xp, hi = r.next ? r.next.xp : r.xp;
+    questEl.querySelector('.sub-quest-bar i').style.width = `${r.next ? Math.round(((pts - lo) / (hi - lo)) * 100) : 100}%`;
+    questEl.querySelector('.sub-quest-xp').textContent = r.next ? `${pts}/${hi} XP` : `${pts} XP`;
+    questEl.setAttribute('aria-label', `Quest log. ${r.name}, ${pts} XP. Current quest: ${title.replace(/&[^;]+;/g, "'")}`);
+  }
+  function toast(html, ms = 4200) {
+    toastEl.innerHTML = html; toastEl.hidden = false;
+    toastEl.classList.remove('show'); void toastEl.offsetWidth; toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, ms);
+  }
+  function questDone(id) {
+    const r = Q.complete(id);
+    if (!r) return false;
+    const next = Q.current('sub');
+    audio.fanfare(!!r.rankUp);
+    toast(`<b class="sub-toast-kicker">Quest complete</b>
+      <span class="sub-toast-title">${esc(r.quest.title)}</span>
+      <span class="sub-toast-xp">+${r.xp} XP</span>
+      ${r.rankUp ? `<span class="sub-toast-rank">Promoted to <b>${esc(r.rankUp.name)}</b></span>` : ''}
+      ${next && r.quest.line === 'main' ? `<span class="sub-toast-next">Next: ${esc(next.title)}</span>` : ''}`, r.rankUp ? 5200 : 4200);
+    freshen();
+    renderTracker(); placeMarkers();
+    if (logOpen) renderLog();
+    return true;
+  }
+  // A pulse, and (on phones) the "how" line, for a few seconds after the quest changes.
+  let freshTimer = 0;
+  function freshen() {
+    questEl.classList.remove('fresh'); void questEl.offsetWidth; questEl.classList.add('fresh');
+    clearTimeout(freshTimer);
+    freshTimer = setTimeout(() => questEl.classList.remove('fresh'), 9000);
+  }
+  function renderLog() {
+    const r = Q.rank(), pts = Q.xp(), cur = Q.current('sub');
+    const item = q => `<li class="${Q.isDone(q.id) ? 'done' : q === cur ? 'cur' : ''}">
+      <span class="sub-log-box" aria-hidden="true">${Q.isDone(q.id) ? '&#10003;' : q === cur ? '&#9670;' : ''}</span>
+      <span><b>${esc(q.title)}</b>${Q.isDone(q.id) ? '' : `<small>${esc(q.how)}</small>`}</span>
+      <em>${q.xp} XP</em></li>`;
+    logSheet.innerHTML = `
+      <p class="sub-log-mast">Service Record</p>
+      <h2 id="sub-log-head">${esc(r.name)} &middot; ${pts} XP</h2>
+      <ol class="sub-log-ranks">${Q.RANKS.map((k, i) => `<li class="${i <= r.index ? 'have' : ''}${i === r.index ? ' now' : ''}"><span>${esc(k.name)}</span><small>${k.xp}</small></li>`).join('')}</ol>
+      <h3>Learn the ropes</h3>
+      <ul class="sub-log-list">${MAIN.map(item).join('')}</ul>
+      <h3>Odd jobs</h3>
+      <ul class="sub-log-list">${ODD.map(item).join('')}</ul>
+      <p class="sub-log-foot">Your record is kept on this device. More quests are coming to the other rooms.</p>
+      <button type="button" class="sub-btn" data-act="closelog">Back to the deck</button>`;
+  }
+  function openLog() {
+    if (logOpen) return;
+    logOpen = true;
+    keys.clear(); move.x = move.y = 0; stickEl.hidden = true;
+    mouse.unlock();
+    renderLog();
+    logEl.hidden = false; hint.hidden = true;
+    audio.rustle();
+    syncLockUi();
+    logSheet.querySelector('[data-act="closelog"]').focus({ preventScroll: true });
+  }
+  function closeLog() {
+    if (!logOpen) return;
+    logOpen = false; logEl.hidden = true;
+    audio.rustle();
+    syncLockUi();
+  }
+  on(logEl, 'click', e => { if (e.target === logEl) closeLog(); });
+  renderTracker();
+  freshen();
+  if (Q.isNew()) {
+    later(() => { if (Q.isNew()) toast(`<b class="sub-toast-kicker">New quest</b><span class="sub-toast-title">${esc(MAIN[0].title)}</span><span class="sub-toast-next">Follow the gold marker</span>`, 4500); }, 1400);
+  }
+  // Within arm's reach of the table (or looking at anything on it) counts as finding it.
+  function nearTable() {
+    const dx = Math.max(0, Math.abs(player.x - TABLE.x) - TABLE.w / 2), dz = Math.max(0, Math.abs(player.z - TABLE.z) - TABLE.d / 2);
+    return Math.hypot(dx, dz) < 0.85;
   }
 
   /* ---- Loop ---- */
@@ -1818,6 +1980,12 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     }
     shake = Math.max(0, shake - dt * 0.6);
     placeCamera();
+    if (!Q.isDone('find-table') && nearTable()) questDone('find-table');
+    for (const m of markers) {
+      if (!m.visible) continue;
+      m.position.y = m.userData.y + (reduceMotion ? 0 : Math.sin(t * 2.4) * 0.05);
+      m.userData.gem.rotation.y = reduceMotion ? 0 : t * 1.6;
+    }
     crew.update(dt, t);
 
     // What's under the crosshair (computers) — phones use taps instead.
@@ -1989,6 +2157,8 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     ac.abort();
     cancelAnimationFrame(raf);
     clearTimeout(hintTimer);
+    clearTimeout(toastTimer);
+    clearTimeout(freshTimer);
     timers.forEach(clearTimeout);
     clearTimeout(audio.creakTimer);
     audio.close();

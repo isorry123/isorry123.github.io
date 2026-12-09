@@ -203,6 +203,79 @@
     .sub-paper-also a { color: #1a1712; font-weight: 700; }
     .sub-paper-also span { font-style: italic; font-size: 0.85rem; color: #4a4030; }
     .sub-paper .sub-btn { color: #1a1712; background: transparent; border-color: #1a1712; backdrop-filter: none; }
+
+    /* ---- Quests: tracker, toast and the service record ---- */
+    .sub-quest {
+      position: absolute; left: max(0.75rem, env(safe-area-inset-left)); top: calc(max(0.75rem, env(safe-area-inset-top)) + 3rem);
+      display: grid; gap: 0.2rem; width: min(17rem, calc(100vw - 1.5rem)); padding: 0.6rem 0.75rem; text-align: left; cursor: pointer;
+      background: rgba(3, 20, 28, 0.74); color: #e6efe9; border: 1px solid rgba(231, 192, 106, 0.7); border-left: 3px solid #ffc94a;
+      border-radius: var(--radius-md); font: inherit; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    }
+    .sub-quest:hover { box-shadow: 0 0 14px rgba(255, 201, 74, 0.35); }
+    .sub-quest.fresh { animation: sub-quest-pulse 1.4s ease-out 3; }
+    @keyframes sub-quest-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 201, 74, 0.7); } 100% { box-shadow: 0 0 0 14px rgba(255, 201, 74, 0); } }
+    .sub-quest-kicker { font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ffc94a; }
+    .sub-quest-title { font-family: Georgia, serif; font-size: 1.02rem; font-weight: 700; color: #fff; line-height: 1.2; }
+    .sub-quest-how { font-size: 0.74rem; color: #a8c4bc; line-height: 1.35; }
+    .sub-quest-rank { display: flex; align-items: center; gap: 0.45rem; margin-top: 0.25rem; font-size: 0.68rem; color: #e7c06a; }
+    .sub-quest-name { white-space: nowrap; }
+    .sub-quest-bar { flex: 1; height: 5px; border-radius: 3px; background: rgba(231, 192, 106, 0.18); overflow: hidden; }
+    .sub-quest-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #c8963e, #ffc94a); transition: width 0.8s ease; }
+    .sub-quest-xp { white-space: nowrap; color: #a8c4bc; }
+    .sub-toast {
+      position: absolute; z-index: 5; left: 50%; top: 13%; transform: translateX(-50%);
+      display: grid; gap: 0.2rem; justify-items: center; text-align: center; pointer-events: none;
+      padding: 0.9rem 1.6rem 1rem; min-width: min(20rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem);
+      background: radial-gradient(ellipse at top, rgba(60, 40, 8, 0.92), rgba(3, 20, 28, 0.92)); border: 1px solid #ffc94a;
+      border-radius: var(--radius-md); box-shadow: 0 0 30px rgba(255, 201, 74, 0.35);
+    }
+    .sub-toast[hidden] { display: none; }
+    .sub-toast.show { animation: sub-toast-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
+    @keyframes sub-toast-in { from { opacity: 0; transform: translate(-50%, -12px) scale(0.92); } to { opacity: 1; transform: translateX(-50%); } }
+    .sub-toast-kicker { font-weight: 400; font-size: 0.72rem; letter-spacing: 0.3em; text-transform: uppercase; color: #ffc94a; }
+    .sub-toast-title { font-family: Georgia, serif; font-size: clamp(1.15rem, 4vw, 1.5rem); font-weight: 700; color: #fff; }
+    .sub-toast-xp { font-size: 1rem; color: #7dffd8; text-shadow: 0 0 8px rgba(125, 255, 216, 0.6); }
+    .sub-toast-rank { font-size: 0.9rem; color: #e7c06a; }
+    .sub-toast-rank b { color: #fff; }
+    .sub-toast-next { font-size: 0.78rem; color: #a8c4bc; }
+    .sub-log {
+      position: absolute; z-index: 4; inset: 0; display: grid; place-items: center; overflow-y: auto;
+      padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+      background: rgba(2, 10, 14, 0.82); pointer-events: auto;
+    }
+    .sub-log[hidden] { display: none; }
+    .sub-log-sheet {
+      width: min(34rem, 100%); padding: 1.1rem 1.4rem 1.3rem; background: #e9dcb4; color: #2c2210;
+      border: 1px solid #6b5530; border-radius: 4px; box-shadow: 0 0 0 6px #b8893a, 0 20px 60px rgba(0, 0, 0, 0.6);
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    .sub-log-mast { margin: 0; font-size: 0.78rem; letter-spacing: 0.3em; text-transform: uppercase; color: #6b5530; }
+    .sub-log h2 { margin: 0.15rem 0 0.7rem; font-family: inherit; font-size: clamp(1.2rem, 4vw, 1.6rem); color: #2c2210; text-shadow: none; }
+    .sub-log h2::after { display: none; }
+    .sub-log h3 { margin: 1rem 0 0.35rem; font: 700 0.78rem Georgia, serif; letter-spacing: 0.14em; text-transform: uppercase; color: #6b5530; text-shadow: none; }
+    .sub-log-ranks { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+    .sub-log-ranks li { display: flex; gap: 0.3rem; align-items: baseline; padding: 0.15rem 0.45rem; border: 1px dashed #9a8458; border-radius: 3px; font-size: 0.78rem; color: #8a7650; }
+    .sub-log-ranks li.have { border-style: solid; color: #2c2210; }
+    .sub-log-ranks li.now { background: #2c2210; color: #ffc94a; border-color: #2c2210; }
+    .sub-log-ranks small { font-size: 0.65rem; opacity: 0.7; }
+    .sub-log-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; }
+    .sub-log-list li { display: grid; grid-template-columns: 1.3rem 1fr auto; gap: 0.5rem; align-items: start; }
+    .sub-log-list b { display: block; font-size: 0.95rem; }
+    .sub-log-list small { display: block; font-size: 0.8rem; font-style: italic; color: #5a4628; }
+    .sub-log-list em { font-style: normal; font-size: 0.78rem; color: #6b5530; white-space: nowrap; }
+    .sub-log-box { display: grid; place-items: center; width: 1.1rem; height: 1.1rem; margin-top: 0.1rem; border: 1.5px solid #6b5530; border-radius: 2px; font-size: 0.8rem; line-height: 1; }
+    .sub-log-list li.done b { text-decoration: line-through; text-decoration-color: rgba(44, 34, 16, 0.5); color: #6b5530; }
+    .sub-log-list li.done .sub-log-box { background: #2c2210; color: #ffc94a; border-color: #2c2210; }
+    .sub-log-list li.cur .sub-log-box { color: #b8893a; border-color: #b8893a; }
+    .sub-log-foot { margin: 1rem 0 0.8rem; font-size: 0.8rem; font-style: italic; color: #5a4628; }
+    .sub-log .sub-btn { color: #2c2210; background: transparent; border-color: #2c2210; backdrop-filter: none; }
+    @media (max-width: 560px) {
+      .sub-quest { width: min(14.5rem, calc(100vw - 1.5rem)); padding: 0.5rem 0.6rem; top: calc(max(0.75rem, env(safe-area-inset-top)) + 2.7rem); }
+      .sub-quest-title { font-size: 0.92rem; }
+      .sub-quest-how { font-size: 0.7rem; }
+      .sub-quest:not(.fresh) .sub-quest-how { display: none; }
+      .sub-toast { top: 32%; padding: 0.75rem 1.1rem 0.85rem; }
+    }
   </style>
 </head>
 <body>
