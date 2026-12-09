@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>The river town — Spencer&rsquo;s Blogscape</title>
-  <meta name="description" content="A walkable old-Japan river town by moonlight, through a hatch next to the arcade on the USS Junpei: a street of lantern-lit wooden houses along a river, fishing boats, an arched bridge and a pagoda." />
+  <title>Nihon — Spencer&rsquo;s Blogscape</title>
+  <meta name="description" content="Nihon: a walkable old-Japan river street by moonlight, through a hatch next to the arcade on the USS Junpei: a street of lantern-lit wooden houses along a river, fishing boats, an arched bridge and a pagoda." />
   <!-- three.js for the town; only downloaded when you go through the hatch -->
   <script type="importmap">
   {
@@ -123,7 +123,7 @@
     </nav>
 
     <header class="site-header">
-      <h1>The river town</h1>
+      <h1>Nihon <span lang="ja">日本</span></h1>
       <p class="site-tagline">Through the hatch next to the arcade there&rsquo;s a street in old Japan, on a moonlit night.</p>
     </header>
 
@@ -131,7 +131,7 @@
       <section class="rt-door" aria-labelledby="rt-heading">
         <div class="emoji" aria-hidden="true">&#127982;</div>
         <div>
-          <h2 id="rt-heading">The river town</h2>
+          <h2 id="rt-heading">Nihon</h2>
           <p>A street of wooden houses along a river, paper lanterns at every door, fishing boats on the water, an arched bridge over to a pagoda and a temple bell. Nobody&rsquo;s quite sure what this place is for yet.</p>
           <button type="button" class="rt-enter" id="rt-enter">Go through the hatch &rarr;</button>
           <small>Computer: WASD to walk, mouse to look (click to grab the mouse, Esc to let go). Phone: left thumb walks, right thumb looks. The brass hatch in the wall goes back to the sub.</small>
@@ -175,7 +175,7 @@
         const { startRiverTown } = await import('/japan/rivertown.js');
         stop = startRiverTown({ root, onExit: toSub });
       } catch (err) {
-        console.error('The river town failed to load:', err);
+        console.error('Nihon failed to load:', err);
         root.innerHTML = ''; root.hidden = true;
         document.body.classList.remove('rt-open');
       } finally {

@@ -1,4 +1,4 @@
-/* People for the 3D rooms (the river town, the pub, the arcade, the sub).
+/* People for the 3D rooms (Nihon, the pub, the arcade, the sub).
    Low-poly figures built from cylinders and spheres: legs with knees so they
    can walk and sit, arms on shoulder pivots, a body that can bow and a head
    that turns to watch you go by. No model files: everything is made here.
@@ -191,7 +191,10 @@ export function createCrowd({ THREE, scene, shadows = false, getPlayer, groundAt
   }
   function greet(data) {
     const p = people.find(q => q.data === data);
-    if (p) { p.bowT = 1.4; }
+    if (p) {
+      if (p.bowT <= 0 && !p.route && p.seat == null && p.homeYaw == null) p.homeYaw = p.yaw;
+      p.bowT = 2.1;
+    }
     return p;
   }
 
@@ -283,8 +286,23 @@ export function createCrowd({ THREE, scene, shadows = false, getPlayer, groundAt
           p.arms[1].rotation.set(-2.2, 0, 0.9); break;
       }
       // Bowing back when clicked.
-      if (p.bowT > 0) { p.bowT -= dt; p.bow = Math.min(1, p.bow + dt * 3); }
-      else if (r && r.wait > 1 && r.wait < 2.6 && r.stops[r.i][4] === 'bow') p.bow = Math.min(1, p.bow + dt * 2);
+      if (p.bowT > 0) {
+        // Stop, turn to face the visitor, then bow. Seated people just bow.
+        p.bowT -= dt;
+        let facing = true;
+        if (p.seat == null) {
+          const want = Math.atan2(pl.x - p.x, pl.z - p.z);
+          p.yaw = turnTo(p.yaw, want, dt * 7);
+          facing = Math.abs(wrap(want - p.yaw)) < 0.3;
+        }
+        if (facing && p.bowT < 1.6) p.bow = Math.min(1, p.bow + dt * 3);
+        else p.bow = Math.max(0, p.bow - dt * 3);
+      } else if (!r && p.homeYaw != null) {
+        // Then go back to what they were doing.
+        p.yaw = turnTo(p.yaw, p.homeYaw, dt * 2.5);
+        p.bow = Math.max(0, p.bow - dt * 2);
+        if (Math.abs(wrap(p.homeYaw - p.yaw)) < 0.01) p.homeYaw = null;
+      } else if (r && r.wait > 1 && r.wait < 2.6 && r.stops[r.i][4] === 'bow') p.bow = Math.min(1, p.bow + dt * 2);
       else p.bow += (bow - p.bow) * Math.min(1, dt * 3);
       p.torso.rotation.x = p.bow * 0.6;
       // Look at the visitor when they're close.
