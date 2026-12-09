@@ -558,7 +558,7 @@ export function startLibrary({ root, essays = [], onExit }) {
       for (const lx of [-0.2, 0.2]) for (const lz of [-0.19, 0.19]) addBox(0.04, 0.46, 0.04, M.dark, lx, 0.23, lz, c);
     }
     // Banker's lamps.
-    for (const [lx, dz] of [[-0.32, 0.55], [0.34, 0.05]]) {
+    for (const [lx, dz] of [[-0.32, 0.55], [0.34, 0.3]]) {
       const l = new THREE.Group(); l.position.set(lx, TABLE.h + 0.03, dz); if (lx > 0) l.rotation.y = Math.PI; g.add(l);
       addCyl(0.07, 0.08, 0.02, M.brass, 0, 0.01, 0, l, 20);
       addCyl(0.012, 0.012, 0.3, M.brass, 0, 0.16, 0, l, 8);
@@ -566,12 +566,12 @@ export function startLibrary({ root, essays = [], onExit }) {
       shade.rotation.z = Math.PI / 2; shade.rotation.y = Math.PI / 2; shade.position.set(0.04, 0.32, 0); l.add(shade);
       const bulbGlow = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.01, 0.26), new THREE.MeshBasicMaterial({ color: 0xb08850, toneMapped: false }));
       bulbGlow.position.set(0.04, 0.29, 0); l.add(bulbGlow);
-      const pl = new THREE.PointLight(0xffd090, 1.6, 2.4, 2); pl.position.set(0.06, 0.25, 0); l.add(pl);
+      const pl = new THREE.PointLight(0xffd090, 1.1, 2.0, 2); pl.position.set(0.06, 0.25, 0); l.add(pl);
       tableLamps.push({ pl, bulbGlow, on: true });
       tag(l, { id: 'lamp' + dz, lamp: tableLamps.length - 1 });
     }
     // An open book and someone's spectacles.
-    const ob = new THREE.Group(); ob.position.set(0.15, TABLE.h + 0.045, 0.9); ob.rotation.y = 0.2; g.add(ob);
+    const ob = new THREE.Group(); ob.position.set(-0.05, TABLE.h + 0.045, 0.95); ob.rotation.y = 0.2; g.add(ob);
     for (const s of [-1, 1]) { const p = addBox(0.2, 0.02, 0.28, M.paper, s * 0.1, 0.01, 0, ob); p.rotation.z = s * -0.06; }
     addBox(0.42, 0.012, 0.3, M.leather, 0, -0.002, 0, ob);
     const specs = new THREE.Group(); specs.position.set(0.18, 0.03, -0.18); ob.add(specs);
