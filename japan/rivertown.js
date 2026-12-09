@@ -1346,7 +1346,10 @@ export function startRiverTown({ root, onExit }) {
     for (let x = 0.5; x < HOUSE_X - 0.2; x += 0.22) addBox(0.14, 2.7, 0.08, M.wood, x, 1.5, 0, g);
     addBox(HOUSE_X - 0.5, 0.12, 0.12, M.darkWood, HOUSE_X / 2, 2.4, 0.06, g);
     addBox(HOUSE_X - 0.5, 0.12, 0.12, M.darkWood, HOUSE_X / 2, 0.6, 0.06, g);
-    lantern(HOUSE_X / 2, 2.75, 0.35, { glyph: '木戸', paper: '#efe2c4', light: true, scale: 1.1 });
+    // Hung from the gate's lintel on a short cord (it used to float loose over the street).
+    lantern(HOUSE_X / 2, 2.72, 0.35, { glyph: '木戸', paper: '#efe2c4', light: true, scale: 1.1, parent: g });
+    addCyl(0.008, 0.008, 0.2, M.black, HOUSE_X / 2, 3.1, 0.35, g, 4);
+    addBox(0.06, 0.06, 0.4, M.darkWood, HOUSE_X / 2, 3.2, 0.2, g);
     tag(g, { id: 'gate', gate: true });
   }
   // Bamboo fences closing off the far bank.
