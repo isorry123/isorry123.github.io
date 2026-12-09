@@ -1286,7 +1286,7 @@ export function startRiverTown({ root, onExit }) {
   })();
 
   /* ---- Townsfolk (the figures come from /assets/people.js) ---- */
-  const crowd = createCrowd({ THREE, scene, shadows, getPlayer: () => player, groundAt: (x, z) => groundAt(x, z), tag: o => targets.push(o) });
+  const crowd = createCrowd({ THREE, scene, shadows, getPlayer: () => player, groundAt: (x, z) => groundAt(x, z), tag: o => targets.push(o), greeting: 'bow' });
   disposables.push({ dispose: crowd.dispose });
   const ROBES = [0x2a3a6a, 0x3a5a8a, 0x8fa8c8, 0xc8c0b0, 0x4a2a4e, 0x8a6a2a, 0x3a5a4a, 0x1e1e26, 0x5a6a7a, 0x7a3a4a, 0x2f6a6a];
   const OBIS = [0xd8b04a, 0xb8382a, 0xe8e0d0, 0x3a6a8a, 0x9a4a6a];

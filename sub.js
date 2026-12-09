@@ -1762,7 +1762,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     else if (d.organ) playOrgan();
     else if (d.chart) openChart();
     else if (d.person) {
-      const p = crew.greet(d);
+      const p = crew.greet(d, d.role === 'officer' ? 'none' : 'wave');
       if (d.role === 'officer' && p) { p.mood = 'salute'; later(() => { p.mood = 'idle'; }, 1800); }
       flashHint(CREW_LINES[d.role] || GREETINGS.sub[Math.floor(Math.random() * GREETINGS.sub.length)], 3200);
     }
