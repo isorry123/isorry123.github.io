@@ -33,7 +33,7 @@ const EYE = 1.6;
 const SOUND_KEY = 'sub-sound';
 const SERIF = 'Georgia, "Times New Roman", serif';
 const MONO = '"Share Tech Mono", ui-monospace, monospace';
-const SUB_NAME = 'USS EVERGREEN';
+const SUB_NAME = 'USS JUNPEI';
 
 /* Room, metres. North (-z) is the big window, south (+z) the ladder. */
 const ROOM = { minX: -5.5, maxX: 5.5, minZ: -6, maxZ: 6, wallH: 2.6, topH: 3.9 };
