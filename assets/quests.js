@@ -2,7 +2,8 @@
    Progress lives in localStorage, so it follows you from the sub to the
    arcade and back. Nothing is sent anywhere.
 
-   A quest is { id, title, how, xp, room, line, target }.
+   A quest is { id, title, how, xp, room, line, target, after }.
+     after: an optional line shown on the "Quest complete" banner.
      line: 'main' quests run in order as the "Learn the ropes" questline and the
            first unfinished one gets a glowing marker in the room. 'odd' quests
            are odd jobs: do them whenever.
@@ -16,7 +17,8 @@ export const QUESTS = [
   // Learn the ropes (in order).
   { id: 'find-table', line: 'main', room: 'sub', xp: 50, target: 'table',
     title: "Find the captain's table",
-    how: "It's in the middle of the control room. Follow the gold marker." },
+    how: "It's in the middle of the control room. Follow the gold marker.",
+    after: "Explore the rest of the ship. There's more to see." },
   { id: 'read-gazette', line: 'main', room: 'sub', xp: 50, target: 'paper',
     title: 'Read the Junpei Gazette',
     how: "The newspaper on the captain's table. The captain explains what this place is." },
@@ -25,7 +27,8 @@ export const QUESTS = [
     how: "The red book on the table lists every note, game and story aboard. (Or press the Chart button.)" },
   { id: 'first-hatch', line: 'main', room: 'sub', xp: 100, target: 'hatches',
     title: 'Go through a hatch',
-    how: 'Each hatch on the side walls is a room: the arcade, Nihon, the tavern and the library.' },
+    how: 'Each hatch on the side walls is a room: the arcade, Nihon, the tavern and the library.',
+    after: "Explore the rest of the ship. There's more to see." },
   // Odd jobs (any order).
   { id: 'say-hello', line: 'odd', room: 'sub', xp: 25, title: 'Report to the officer of the deck', how: 'The officer with the clipboard walks the deck. Say hello.' },
   { id: 'ping', line: 'odd', room: 'sub', xp: 25, title: 'Ping the sonar', how: 'The green scope at the front left. Or press P.' },

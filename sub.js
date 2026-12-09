@@ -1885,7 +1885,8 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
       <span class="sub-toast-title">${esc(r.quest.title)}</span>
       <span class="sub-toast-xp">+${r.xp} XP</span>
       ${r.rankUp ? `<span class="sub-toast-rank">Promoted to <b>${esc(r.rankUp.name)}</b></span>` : ''}
-      ${next && r.quest.line === 'main' ? `<span class="sub-toast-next">Next: ${esc(next.title)}</span>` : ''}`, r.rankUp ? 5200 : 4200);
+      ${r.quest.after ? `<span class="sub-toast-after">${esc(r.quest.after)}</span>` : ''}
+      ${next && r.quest.line === 'main' ? `<span class="sub-toast-next">Next: ${esc(next.title)}</span>` : ''}`, r.rankUp || r.quest.after ? 5800 : 4200);
     freshen();
     renderTracker(); placeMarkers();
     if (logOpen) renderLog();
