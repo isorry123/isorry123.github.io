@@ -10,7 +10,9 @@
    moon, warm lantern light on dark water.
 
    Things to do: ring the bell, sit at the tea stall, say hello to the cat,
-   read the notice board (blank for now), and cross the bridge.
+   read the notice board (blank for now), cross the bridge, and walk out
+   along the jetty to board the little training yacht, where the captain's
+   logbook from his sailing lessons in Japan is waiting on the seat.
 
    Built like the arcade, the pub and the island: pointer-lock WASD on a
    computer, thumbs on a phone, sound off until you turn it on.
@@ -37,6 +39,8 @@ const HOUSE_X = 6.2;                 // the fronts of the houses on the street
 const FAR = { edge: -16, minX: -28.8, maxX: -16.5, minZ: -43.4, maxZ: 1.6, houseX: -30 };
 const BRIDGE = { z: -18, x0: 0.6, x1: -16.6, w: 2.4, h: 2.1 };
 const PIER = { minX: -1.7, maxX: 0.5, minZ: -5.2, maxZ: -3.8 };
+const JETTY = { minX: -4.4, maxX: 0.5, minZ: -34.6, maxZ: -33.2 }; // out to the training yacht
+const YACHT = { x: -5.4, z: -34.7 };
 const HATCH = { x: 3, z: 14 };
 const STALL = { x: 1.6, z: 3.5 };
 const PAGODA = { x: -23.5, z: -31 };
@@ -44,6 +48,39 @@ const BELFRY = { x: -22, z: -8 };
 const MOON_DIR = new THREE.Vector3(-0.42, 0.3, -0.86).normalize();
 
 const rnd = (a, b) => a + Math.random() * (b - a);
+
+/* The logbook on the training yacht: the captain's own words about learning
+   to sail in Japan, with pencil sketches in the margins. Shown two pages to
+   a spread on a wide screen, one at a time on a phone. */
+const INK = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+const LOG_PAGES = [
+  `<p class="rt-log-kicker">Ship&rsquo;s log</p>
+   <h3>The training yacht</h3>
+   <p class="rt-log-sub">Kept by a ten-year-old, one month in Japan</p>
+   <svg viewBox="0 0 200 150" class="rt-log-sketch" aria-hidden="true">
+     <path ${INK} d="M100 18 V112"/><path ${INK} d="M102 22 Q140 70 150 108 H102 Z"/><path ${INK} d="M98 30 Q70 75 62 108 H98"/>
+     <path ${INK} d="M48 114 H160 Q152 128 132 130 H70 Q54 128 48 114 Z"/>
+     <path ${INK} opacity="0.55" d="M20 138 q12 -6 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0"/>
+   </svg>`,
+  `<h3>Day one</h3>
+   <p>When I was about ten years old, my dad sent us to Japan. We spent one month there, and it is one of the highlights of my life.</p>
+   <p>I was enrolled in yacht lessons, where I learned to sail in a little training yacht.</p>`,
+  `<h3>The boom punch</h3>
+   <p>Everything was going fine, and I had avoided the dreaded &ldquo;boom punch.&rdquo; That&rsquo;s when the wind changes direction and swings the sail and the boom arm back around toward the sailor.</p>
+   <svg viewBox="0 0 200 120" class="rt-log-sketch" aria-hidden="true">
+     <circle ${INK} cx="60" cy="70" r="5"/><path ${INK} d="M60 70 L150 70"/><path ${INK} stroke-dasharray="4 6" d="M150 70 A90 90 0 0 0 80 14"/>
+     <path ${INK} d="M80 14 l4 10 M80 14 l10 -2"/><circle ${INK} cx="128" cy="92" r="7"/><path ${INK} d="M128 99 v14"/>
+     <text x="142" y="112" font-size="13" fill="currentColor" font-style="italic">duck!</text>
+   </svg>`,
+  `<h3>Racing the storm</h3>
+   <p>There was also another time when we had to race a storm back to the safety of the harbor, and the waves threatened to push us over.</p>
+   <svg viewBox="0 0 200 120" class="rt-log-sketch" aria-hidden="true">
+     <path ${INK} d="M40 30 q10 -18 30 -10 q14 -16 32 -2 q20 -6 24 12 q-8 10 -86 0 Z"/>
+     <path ${INK} d="M70 40 l-6 14 M90 40 l-6 14 M110 40 l-6 14"/>
+     <path ${INK} d="M120 62 V96 M122 66 L146 92 H122"/><path ${INK} d="M110 96 H156 l-6 8 H116 Z"/>
+     <path ${INK} d="M10 108 q15 -22 30 0 t30 0 t30 0 t30 0 t30 0 t30 0"/>
+   </svg>`,
+];
 
 function bridgeY(x) {
   const t = THREE.MathUtils.clamp((BRIDGE.x0 - x) / (BRIDGE.x0 - BRIDGE.x1), 0, 1);
@@ -229,6 +266,16 @@ function sailTexture() {
   g.fillStyle = '#d6cdb6'; g.fillRect(0, 0, 256, 256);
   for (let x = 0; x < 256; x += 42) { g.fillStyle = 'rgba(60,45,25,0.45)'; g.fillRect(x, 0, 3, 256); }
   for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(80,60,30,${rnd(0.03, 0.1)})`; g.fillRect(rnd(0, 256), rnd(0, 256), 4, 2); }
+  return texture(c);
+}
+function yachtSignTexture() {
+  const c = canvas(128, 320), g = c.getContext('2d');
+  grain(g, 0, 0, 128, 320, '#b89a6a', 14);
+  g.strokeStyle = '#3a2415'; g.lineWidth = 6; g.strokeRect(5, 5, 118, 310);
+  g.fillStyle = '#1e140c'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `bold 46px ${JP}`;
+  ['ヨ', 'ッ', 'ト', '教', '室'].forEach((ch, i) => g.fillText(ch, 64, 42 + i * 52));
+  g.font = `16px ${SERIF}`; g.fillText('sailing school', 64, 300);
   return texture(c);
 }
 function glowTexture(inner = 'rgba(255,255,255,1)') {
@@ -503,11 +550,21 @@ export function startRiverTown({ root, onExit }) {
       <div class="rt-crosshair" hidden></div>
       <div class="rt-resume" hidden><b>Click to look around</b><span>WASD to walk &middot; mouse to look &middot; the bridge is up ahead</span></div>
       <div class="rt-stick" hidden><div class="rt-knob"></div></div>
+    </div>
+    <div class="rt-log" role="dialog" aria-modal="true" aria-label="The captain's logbook" hidden>
+      <div class="rt-log-book">
+        <div class="rt-log-pages"></div>
+        <div class="rt-log-nav">
+          <button type="button" class="rt-btn" data-log="prev" aria-label="Previous page">&larr;</button>
+          <button type="button" class="rt-btn" data-log="close">Close the logbook</button>
+          <button type="button" class="rt-btn" data-log="next" aria-label="Next page">&rarr;</button>
+        </div>
+      </div>
     </div>`;
   const $ = s => root.querySelector(s);
   const cv = $('.rt-canvas'), hint = $('.rt-hint'), help = $('.rt-help');
   const crosshair = $('.rt-crosshair'), resumeEl = $('.rt-resume');
-  const stickEl = $('.rt-stick'), knob = $('.rt-knob'), soundBtn = $('[data-act="sound"]');
+  const stickEl = $('.rt-stick'), knob = $('.rt-knob'), soundBtn = $('[data-act="sound"]'), logEl = $('.rt-log');
   later(() => help.classList.add('fade'), 9000);
 
   /* ---- Renderer ---- */
@@ -615,7 +672,7 @@ export function startRiverTown({ root, onExit }) {
   const tex = {
     earth: earthTexture(), grass: grassTexture(), stone: stoneTexture(), tile: tileTexture(),
     wood: woodTexture('#3a2516'), darkWood: woodTexture('#24160d'), plank: woodTexture('#5a4030'),
-    plaster: plasterTexture(), sail: sailTexture(), willow: willowTexture(), notice: noticeTexture(), hatch: hatchTexture(),
+    plaster: plasterTexture(), sail: sailTexture(), yachtSign: yachtSignTexture(), willow: willowTexture(), notice: noticeTexture(), hatch: hatchTexture(),
     glow: glowTexture(),
   };
   const glowMat = (t, intensity = 1.1) => new THREE.MeshStandardMaterial({ map: t.map, emissive: 0xffffff, emissiveMap: t.glow, emissiveIntensity: intensity, roughness: 0.85 });
@@ -1050,17 +1107,62 @@ export function startRiverTown({ root, onExit }) {
     lantern(2.3, 0.95, 0, { glyph: '漁', parent: drifter, scale: 0.75, light: true });
     tag(drifter, { id: 'fisherman', fisherman: true });
   }
-  // A sailing boat at anchor out in the middle, upstream.
-  const sailer = boat({ x: -9, z: -66, ry: -Math.PI / 2 + 0.4, len: 6, beam: 1.6 });
+  /* ---- The jetty and the little training yacht tied up at the end of it ----
+     Step aboard and the captain's logbook from his sailing lessons opens. */
   {
-    addCyl(0.05, 0.06, 6, M.darkWood, 0.6, 3.1, 0, sailer, 6);
-    const sail = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 4.2, 6, 1), M.sail);
-    const pos = sail.geometry.attributes.position;
-    for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.cos((pos.getX(i) / 3.4) * Math.PI) * 0.35);
-    sail.geometry.computeVertexNormals();
-    sail.position.set(0.6, 3.6, 0.15); sail.rotation.y = Math.PI / 2 - 0.3; sailer.add(sail);
-    lantern(-2.6, 1.0, 0, { parent: sailer, scale: 0.8, light: true });
+    const len = JETTY.maxX - JETTY.minX, w = JETTY.maxZ - JETTY.minZ, cz = (JETTY.minZ + JETTY.maxZ) / 2;
+    addBox(len, 0.1, w, M.plank, (JETTY.minX + JETTY.maxX) / 2, -0.05, cz);
+    for (let x = JETTY.minX + 0.1; x < JETTY.maxX - 0.5; x += 1.5) for (const z of [JETTY.minZ + 0.1, JETTY.maxZ - 0.1]) addCyl(0.06, 0.06, 1.6, M.darkWood, x, -0.85, z, scene, 6);
+    // Mooring posts at the end, and the school's sign where the jetty meets the street.
+    for (const z of [JETTY.minZ + 0.12, JETTY.maxZ - 0.12]) {
+      addCyl(0.07, 0.07, 0.6, M.darkWood, JETTY.minX + 0.14, 0.25, z, scene, 6);
+      obstacles.push({ x: JETTY.minX + 0.14, z, r: 0.08 });
+    }
+    addCyl(0.05, 0.05, 1.7, M.darkWood, -0.5, 0.85, JETTY.minZ + 0.1, scene, 6);
+    const sign = addBox(0.42, 1.05, 0.04, new THREE.MeshStandardMaterial({ map: tex.yachtSign, roughness: 0.9 }), -0.5, 1.15, JETTY.minZ + 0.14);
+    obstacles.push({ x: -0.5, z: JETTY.minZ + 0.1, r: 0.08 });
+  }
+  const sailer = boat({ x: YACHT.x, z: YACHT.z, ry: Math.PI / 2, len: 6, beam: 1.6 });
+  let rig, logbookProp;
+  {
+    // Bow points upstream (local +x is the bow). Mast forward of midships.
+    addCyl(0.05, 0.06, 6, M.darkWood, 0.9, 3.1, 0, sailer, 6);
+    // Seats along both sides of the cockpit at the stern.
+    for (const dz of [-0.5, 0.5]) addBox(1.8, 0.06, 0.32, M.plank, -1.9, 0.5, dz, sailer);
+    addBox(0.3, 0.06, 1.0, M.plank, -2.75, 0.5, 0, sailer);
+    // A tiller.
+    rod(new THREE.Vector3(-2.95, 0.6, 0), new THREE.Vector3(-2.2, 0.75, 0.05), 0.03, M.wood, sailer);
+    // The rig pivots on the mast: a mainsail with a boom along its foot.
+    rig = new THREE.Group(); rig.position.set(0.9, 1.3, 0); rig.rotation.y = 0.35; sailer.add(rig);
+    const L = 3.6, H = 4.4;
+    const sailGeo = new THREE.PlaneGeometry(1, 1, 6, 8);
+    const pos = sailGeo.attributes.position, uv = sailGeo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      const u = uv.getX(i), v = uv.getY(i);
+      pos.setXYZ(i, -u * L * (1 - v), v * H + 0.05, Math.sin(u * Math.PI) * (1 - v) * 0.35);
+    }
+    sailGeo.computeVertexNormals(); disposables.push(sailGeo);
+    // A white training sail; a touch of emissive so it still reads by moonlight.
+    const whiteSail = new THREE.MeshStandardMaterial({ color: 0xf4f0e6, emissive: 0x3a4258, emissiveIntensity: 0.6, side: THREE.DoubleSide, roughness: 0.85 });
+    rig.add(cast(new THREE.Mesh(sailGeo, whiteSail)));
+    rod(new THREE.Vector3(0.05, 0, 0), new THREE.Vector3(-L - 0.1, 0, 0), 0.04, M.wood, rig); // the boom
+    lantern(-2.6, 1.4, 0.55, { parent: sailer, scale: 0.7, light: true });
+    // The logbook, left on the cockpit seat.
+    logbookProp = new THREE.Group(); logbookProp.position.set(-1.6, 0.56, -0.5); logbookProp.rotation.y = 0.3; sailer.add(logbookProp);
+    addBox(0.34, 0.06, 0.26, new THREE.MeshStandardMaterial({ color: 0x5a2e18, roughness: 0.8 }), 0, 0, 0, logbookProp);
+    addBox(0.32, 0.05, 0.25, new THREE.MeshStandardMaterial({ color: 0xe6d6b0, roughness: 1 }), 0.01, 0, 0, logbookProp);
     tag(sailer, { id: 'sailer', sailer: true });
+    tag(logbookProp, { id: 'logbook', logbook: true });
+  }
+  // The gangplank from the end of the jetty down onto the yacht's gunwale.
+  {
+    const a = new THREE.Vector3(JETTY.minX + 0.25, 0.03, (JETTY.minZ + JETTY.maxZ) / 2);
+    const b = new THREE.Vector3(YACHT.x + 0.65, WATER_Y + 0.42, (JETTY.minZ + JETTY.maxZ) / 2);
+    const plank = new THREE.Group(); scene.add(plank);
+    const p = addBox(a.distanceTo(b), 0.05, 0.45, M.plank, (a.x + b.x) / 2, (a.y + b.y) / 2, a.z, plank);
+    p.rotation.z = Math.atan2(a.y - b.y, a.x - b.x);
+    for (let k = 1; k < 5; k++) { const t = k / 5; addBox(0.04, 0.03, 0.45, M.darkWood, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t + 0.035, a.z, plank); }
+    tag(plank, { id: 'sailer', sailer: true });
   }
   // Two empty rowboats pulled up near the far bank.
   boat({ x: FAR.edge + 1.2, z: -2, ry: Math.PI / 2 - 0.3, len: 3.4, beam: 1 });
@@ -1330,6 +1432,7 @@ export function startRiverTown({ root, onExit }) {
     if (Math.abs(z - BRIDGE.z) < BRIDGE.w / 2 - 0.22 && x < BRIDGE.x0 + 0.01 && x > BRIDGE.x1 - 0.01) return bridgeY(x);
     if (x >= STREET.minX && x <= STREET.maxX && z >= STREET.minZ && z <= STREET.maxZ) return 0;
     if (x >= PIER.minX && x <= PIER.maxX && z >= PIER.minZ && z <= PIER.maxZ) return 0;
+    if (x >= JETTY.minX && x <= JETTY.maxX && z >= JETTY.minZ && z <= JETTY.maxZ) return 0;
     if (x >= FAR.minX && x <= FAR.maxX && z >= FAR.minZ && z <= FAR.maxZ) return 0;
     return null;
   }
@@ -1349,16 +1452,17 @@ export function startRiverTown({ root, onExit }) {
   const player = { x: HATCH.x, z: HATCH.z - 1.4, y: 0, yaw: 0.12, pitch: 0.02 };
   const keys = new Set();
   const move = { x: 0, y: 0 };
-  let mode = 'walk'; // walk | sit
+  let mode = 'walk'; // walk | sit | aboard
+  const seat = new THREE.Vector3(bench.x, 1.1, bench.z); // where the camera settles when you sit
   let hovered = null, bob = 0, eyeY = player.y + EYE, sitBlend = 0;
 
   function placeCamera(dt) {
     eyeY += (player.y + EYE - eyeY) * Math.min(1, dt * 10);
     const by = eyeY + Math.sin(bob) * (reduceMotion ? 0 : 0.022);
     camera.position.set(
-      THREE.MathUtils.lerp(player.x, bench.x, sitBlend),
-      THREE.MathUtils.lerp(by, 1.1, sitBlend),
-      THREE.MathUtils.lerp(player.z, bench.z, sitBlend));
+      THREE.MathUtils.lerp(player.x, seat.x, sitBlend),
+      THREE.MathUtils.lerp(by, seat.y, sitBlend),
+      THREE.MathUtils.lerp(player.z, seat.z, sitBlend));
     camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
   }
   placeCamera(1);
@@ -1383,12 +1487,18 @@ export function startRiverTown({ root, onExit }) {
   const MOVE_KEYS = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'];
   on(window, 'keydown', e => {
     const k = e.key.toLowerCase();
+    if (!logEl.hidden) {
+      if (k === 'escape' || k === 'e' || k === 'enter') { e.preventDefault(); closeLog(); }
+      else if (k === 'arrowright' || k === 'd') { e.preventDefault(); turnPage(1); }
+      else if (k === 'arrowleft' || k === 'a') { e.preventDefault(); turnPage(-1); }
+      return;
+    }
     if (k === 'escape') return;
     if (k === 'e' || k === 'enter') { e.preventDefault(); use(); return; }
     if (k === 'm') { toggleSound(); return; }
     if (MOVE_KEYS.includes(k)) {
       keys.add(k); if (k.startsWith('arrow')) e.preventDefault();
-      if (mode === 'sit' && ['w', 'a', 's', 'd', 'arrowup', 'arrowdown'].includes(k)) standUp();
+      if (mode !== 'walk' && ['w', 'a', 's', 'd', 'arrowup', 'arrowdown'].includes(k)) standUp();
     }
   });
   on(window, 'keyup', e => keys.delete(e.key.toLowerCase()));
@@ -1416,7 +1526,7 @@ export function startRiverTown({ root, onExit }) {
       const len = Math.hypot(vx, vy), max = 50;
       if (len > max) { vx *= max / len; vy *= max / len; }
       move.x = vx / max; move.y = vy / max;
-      if (mode === 'sit' && Math.hypot(move.x, move.y) > 0.4) standUp();
+      if (mode !== 'walk' && Math.hypot(move.x, move.y) > 0.4) standUp();
       knob.style.transform = `translate(calc(-50% + ${vx}px), calc(-50% + ${vy}px))`;
     } else {
       const s = e.pointerType === 'touch' ? 0.006 : 0.0045;
@@ -1456,7 +1566,7 @@ export function startRiverTown({ root, onExit }) {
   /* ---- Looking at and using things ---- */
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  const FAR_REACH = { pagoda: 12, person: 4, fisherman: 14, sailer: 30, yakatabune: 6, bell: 5, gate: 5 };
+  const FAR_REACH = { pagoda: 12, person: 4, fisherman: 14, sailer: 30, logbook: 4, yakatabune: 6, bell: 5, gate: 5 };
   function hitAt(x, y) {
     ray.setFromCamera(ndc.set(x, y), camera);
     ray.far = 30;
@@ -1481,7 +1591,10 @@ export function startRiverTown({ root, onExit }) {
     if (d.gate) return `<b>The town gate</b> &middot; ${verb} to try it`;
     if (d.pagoda) return `<b>Five-storey pagoda</b> &middot; ${verb} to look`;
     if (d.fisherman) return `<b>A fisherman</b> &middot; ${verb} to wave`;
-    if (d.sailer) return `<b>A sailing boat at anchor</b>`;
+    if (d.sailer) return mode === 'aboard' ? '' : nearYacht()
+      ? `<b>The training yacht</b> &middot; ${verb} to step aboard`
+      : `<b>A little training yacht</b> &middot; tied up at the end of the jetty`;
+    if (d.logbook) return `<b>The logbook</b> &middot; ${verb} to read it`;
     if (d.moored) return `<b>A covered boat, tied up</b> &middot; ${verb} to look`;
     if (d.person) return `<b>Someone from the town</b> &middot; ${verb} to say good evening`;
     return '';
@@ -1500,6 +1613,11 @@ export function startRiverTown({ root, onExit }) {
       crowd.greet(d);
       flashHint(`${GREETINGS.town[Math.floor(Math.random() * GREETINGS.town.length)]}. They bow.`, 3200);
     }
+    else if (d.sailer && mode !== 'aboard') {
+      if (nearYacht()) board();
+      else flashHint('A little training yacht with a white sail. <b>Walk out along the jetty</b> to go aboard', 3600);
+    }
+    else if (d.logbook) { if (mode !== 'aboard') board(); else openLog(); }
     else if (d.moored) flashHint('A yakatabune, tied up for the night. The lantern is still lit for whoever comes back for it', 3800);
   }
 
@@ -1522,11 +1640,11 @@ export function startRiverTown({ root, onExit }) {
 
   function sitDown() {
     if (mode !== 'walk') return;
-    mode = 'sit'; keys.clear();
+    mode = 'sit'; keys.clear(); seat.set(bench.x, 1.1, bench.z);
     player.yaw = Math.PI / 2 + 0.3; player.pitch = 0.05; // looking out over the river
     flashHint('A cup of tea by the river. Move to get up', 2800);
   }
-  function standUp() {
+  function standUpFromBench() {
     if (mode !== 'sit') return;
     mode = 'walk';
     // Step off the bench to the first clear spot beside it.
@@ -1534,6 +1652,69 @@ export function startRiverTown({ root, onExit }) {
       if (!blocked(STALL.x + dx, STALL.z + dz, 0)) { player.x = STALL.x + dx; player.z = STALL.z + dz; break; }
     }
   }
+
+  /* ---- The training yacht and its logbook ---- */
+  const nearYacht = () => Math.hypot(player.x - JETTY.minX, player.z - (JETTY.minZ + JETTY.maxZ) / 2) < 3.2;
+  let boomSwing = 0;
+  function board() {
+    if (mode !== 'walk') return;
+    mode = 'aboard'; keys.clear();
+    sailer.localToWorld(seat.set(-2.0, 1.15, 0.45));
+    player.yaw = 0.2; player.pitch = -0.05; // facing the bow, the mast and the boom
+    audio.clunk();
+    if (!reduceMotion) boomSwing = 1;
+    flashHint('Mind the boom&hellip;', 1800);
+    later(() => { if (mode === 'aboard') openLog(); }, reduceMotion ? 300 : 1900);
+  }
+  function standUp() {
+    if (mode === 'aboard') {
+      closeLog(true);
+      mode = 'walk';
+      player.x = JETTY.minX + 0.6; player.z = (JETTY.minZ + JETTY.maxZ) / 2; player.y = 0;
+      player.yaw = -Math.PI / 2; // back toward the street
+      seat.set(bench.x, 1.1, bench.z);
+      flashHint('Back on the jetty', 1800);
+      return;
+    }
+    standUpFromBench();
+  }
+
+  let logPage = 0;
+  const spread = () => matchMedia('(min-width: 760px)').matches;
+  function renderLog() {
+    const two = spread();
+    if (two) logPage -= logPage % 2;
+    const shown = two ? [logPage, logPage + 1] : [logPage];
+    logEl.querySelector('.rt-log-pages').innerHTML = shown.filter(i => i < LOG_PAGES.length)
+      .map(i => `<section class="rt-log-page">${LOG_PAGES[i]}<span class="rt-log-num">${i + 1}</span></section>`).join('');
+    logEl.querySelector('[data-log="prev"]').disabled = logPage === 0;
+    logEl.querySelector('[data-log="next"]').disabled = logPage + shown.length >= LOG_PAGES.length;
+  }
+  function turnPage(dir) {
+    const step = spread() ? 2 : 1, next = logPage + dir * step;
+    if (next < 0 || next >= LOG_PAGES.length) return;
+    logPage = next; renderLog();
+  }
+  function openLog() {
+    mouse.unlock(); keys.clear();
+    logPage = 0; renderLog();
+    logEl.hidden = false; hint.hidden = true;
+    logEl.querySelector('[data-log="close"]').focus({ preventScroll: true });
+  }
+  function closeLog(quiet = false) {
+    if (logEl.hidden) return;
+    logEl.hidden = true;
+    if (!quiet) flashHint(`The logbook goes back on the seat. <b>${touchFirst ? 'Walk' : 'Move'} to step back onto the jetty</b>`, 3600);
+  }
+  on(logEl, 'click', e => {
+    const act = e.target.closest('[data-log]')?.dataset.log;
+    if (act === 'close') closeLog();
+    else if (act === 'prev') turnPage(-1);
+    else if (act === 'next') turnPage(1);
+    else if (e.target === logEl) closeLog();
+  });
+  on(logEl, 'pointerdown', e => e.stopPropagation());
+  on(window, 'resize', () => { if (!logEl.hidden) renderLog(); });
 
   let leaving = false;
   function goBelow() {
@@ -1580,7 +1761,7 @@ export function startRiverTown({ root, onExit }) {
     }
     if (keys.has('arrowleft')) player.yaw += dt * 2;
     if (keys.has('arrowright')) player.yaw -= dt * 2;
-    sitBlend += ((mode === 'sit' ? 1 : 0) - sitBlend) * Math.min(1, dt * 5);
+    sitBlend += ((mode !== 'walk' ? 1 : 0) - sitBlend) * Math.min(1, dt * 5);
     if (sitBlend < 0.001) sitBlend = 0;
     placeCamera(dt);
 
@@ -1635,6 +1816,12 @@ export function startRiverTown({ root, onExit }) {
     if (bellSwing > 0) { bellSwing = Math.max(0, bellSwing - dt * 0.4); bellParts.bell.rotation.z = Math.sin(t * 5) * 0.04 * bellSwing; }
     if (catPet > 0) { catPet -= dt; catTail.rotation.z = Math.sin(t * 8) * 0.4; } else catTail.rotation.z = Math.sin(t * 1.2) * 0.1;
     if (hatchSpin > 0) { hatchSpin -= dt; hatchWheel.rotation.z += dt * 8; }
+    // A gust as you step aboard: the boom swings across over your head and settles on the other side.
+    if (boomSwing > 0) {
+      boomSwing = Math.max(0, boomSwing - dt * 0.7);
+      const e = 1 - boomSwing, k = e < 0.35 ? (e / 0.35) ** 2 : 1 + Math.sin((e - 0.35) * 14) * 0.12 * (1 - e);
+      rig.rotation.y = 0.35 - 0.7 * Math.min(1.1, k);
+    } else if (!reduceMotion) rig.rotation.y += ((mode === 'aboard' ? -0.35 : 0.35) + Math.sin(t * 0.4) * 0.04 - rig.rotation.y) * Math.min(1, dt * 0.5);
 
     sky.position.copy(camera.position);
     for (const r of ridges) r.position.set(camera.position.x, r.position.y, camera.position.z);
@@ -1658,7 +1845,7 @@ export function startRiverTown({ root, onExit }) {
   frame();
 
   // ?debug exposes the scene for poking at from the console.
-  if (new URLSearchParams(location.search).has('debug')) window.__town = { scene, camera, player, ringBell, sitDown, THREE, crowd };
+  if (new URLSearchParams(location.search).has('debug')) window.__town = { scene, camera, player, ringBell, sitDown, board, openLog, THREE, crowd };
 
   return function stop() {
     mouse.unlock();
