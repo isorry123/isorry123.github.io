@@ -583,6 +583,8 @@ class SubAudio {
    Main
    ------------------------------------------------------------------------- */
 export function startSub({ root, notes = [], from = '', chart, gazetteVideo = '' }) {
+  // The newest things planted in garden.json, for the Gazette's "also in this edition".
+  const latest = notes.filter(n => !n.draft).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 3);
   const ac = new AbortController();
   const on = (el, ev, fn, opt = {}) => el.addEventListener(ev, fn, { ...opt, signal: ac.signal });
   const touchFirst = matchMedia('(pointer: coarse)').matches;
@@ -618,12 +620,14 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
           <h2 id="sub-paper-head">Captain explains what we&rsquo;re about</h2>
           <div class="sub-paper-video"></div>
           <p class="sub-paper-lede">What this place is, what we&rsquo;re building down here, and why the front door is a submarine. Straight from the captain.</p>
+          ${latest.length ? `<section class="sub-paper-also"><h3>Also in this edition</h3><ul>${latest.map(n => `<li><a href="${esc(n.essay ? `/read/?e=${encodeURIComponent(n.essay)}&from=/` : n.href)}">${esc(n.title)}</a> <span>${n.essay ? 'in the library' : (n.tags || []).includes('game') ? 'in the arcade' : (n.tags || []).includes('tool') ? 'a new tool' : 'a note'}</span></li>`).join('')}</ul></section>` : ''}
           <button type="button" class="sub-btn" data-act="closepaper">Fold it up &amp; go back aboard</button>
         </article>
       </div>
       <nav class="sub-sr" aria-label="Hatches and notes">
         <a href="/games/">Hatch to the arcade</a>
         <a href="/japan/">Hatch to Nihon</a>
+        <a href="/library/">Hatch to the library</a>
         <a href="/media/">Hatch to the tavern</a>
         <a href="/now/">Ladder up to /now</a>
         <button type="button" data-act="paper">Read the Junpei Gazette (a video from the captain)</button>

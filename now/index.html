@@ -175,6 +175,11 @@
       .isl-title { display: none; }
       .isl-btn { padding: 0.5rem 0.65rem; font-size: 0.8rem; }
     }
+    @media (max-width: 560px) {
+      .isl-btn { white-space: nowrap; }
+      .isl-btn kbd { display: none; }
+    }
+    @media (pointer: coarse) { .isl-btn kbd { display: none; } }
   </style>
 </head>
 <body>
