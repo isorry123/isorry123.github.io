@@ -1850,7 +1850,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
   /* ---- Quests: a tracker in the corner, a toast when one is done, and the quest log ---- */
   const questEl = $('.sub-quest'), toastEl = $('.sub-toast'), logEl = $('.sub-log'), logSheet = $('.sub-log-sheet');
   let toastTimer = 0;
-  const ODD = Q.QUESTS.filter(q => q.line === 'odd' && q.room === 'sub');
+  const ODD = Q.QUESTS.filter(q => q.line === 'odd'); // odd jobs from every room
   const MAIN = Q.QUESTS.filter(q => q.line === 'main' && q.room === 'sub');
   function renderTracker() {
     const main = Q.current('sub');

@@ -36,6 +36,8 @@ export const QUESTS = [
   { id: 'periscope', line: 'odd', room: 'sub', xp: 25, title: 'Raise the periscope', how: 'It hangs from the overhead, back toward the library.' },
   { id: 'organ', line: 'odd', room: 'sub', xp: 25, title: "Play the captain's organ", how: 'Turn the sound on first.' },
   { id: 'coffee', line: 'odd', room: 'sub', xp: 10, title: 'Drink the coffee', how: "It's on the captain's table. Brace yourself." },
+  { id: 'pachinko', line: 'odd', room: 'japan', xp: 50, title: 'Hit the jackpot at the pachinko parlor',
+    how: 'Through the Nihon hatch, the glowing parlor halfway up the street. Three of a kind on the drums.' },
 ];
 
 const TOTAL_XP = QUESTS.reduce((s, q) => s + q.xp, 0);
