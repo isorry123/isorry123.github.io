@@ -1241,7 +1241,16 @@ export function startRiverTown({ root, onExit, notes = [] }) {
     }
     lantern(BRIDGE.x0 - span / 2, BRIDGE.h + 1.35, BRIDGE.z - BRIDGE.w / 2 - 0.05, { glyph: '橋', light: true });
     lantern(BRIDGE.x0 - span / 2, BRIDGE.h + 1.35, BRIDGE.z + BRIDGE.w / 2 + 0.05, { glyph: '橋' });
-    for (const dz of [-BRIDGE.w / 2 - 0.05, BRIDGE.w / 2 + 0.05]) addCyl(0.015, 0.015, 0.5, M.black, BRIDGE.x0 - span / 2, BRIDGE.h + 1.75, BRIDGE.z + dz, scene, 4);
+    // Each lantern hangs from a vermilion post with a crossarm, so it isn't
+    // dangling from the sky.
+    for (const dz of [-BRIDGE.w / 2 - 0.05, BRIDGE.w / 2 + 0.05]) {
+      const xm = BRIDGE.x0 - span / 2, px = xm + 0.38, base = bridgeY(px);
+      addCyl(0.015, 0.015, 0.4, M.black, xm, BRIDGE.h + 1.82, BRIDGE.z + dz, scene, 4);
+      addCyl(0.045, 0.05, BRIDGE.h + 2.06 - base, M.vermilion, px, (base + BRIDGE.h + 2.06) / 2, BRIDGE.z + dz, scene, 8);
+      const arm = addBox(0.46, 0.05, 0.05, M.vermilion, xm + 0.19, BRIDGE.h + 2.04, BRIDGE.z + dz); arm.castShadow = false;
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), M.brass); cap.scale.y = 1.4;
+      cap.position.set(px, BRIDGE.h + 2.12, BRIDGE.z + dz); scene.add(cap);
+    }
   }
 
   /* ---- The far bank: torii, pagoda, cherry trees, stone lanterns, the bell ---- */
