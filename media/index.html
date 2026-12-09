@@ -92,7 +92,7 @@
     .pub-help.fade { opacity: 0; }
     .pub-hint { bottom: max(4rem, calc(env(safe-area-inset-bottom) + 3rem)); color: #f4d26b; border-color: #f4d26b; }
     .pub-hint b { color: #fff; font-weight: 400; }
-    .pub-hint[hidden], .pub-crosshair[hidden], .pub-resume[hidden], .pub-photo[hidden], .pub-stick[hidden] { display: none; }
+    .pub-hint[hidden], .pub-crosshair[hidden], .pub-resume[hidden], .pub-photo[hidden], .pub-stick[hidden], .pub-darts[hidden] { display: none; }
     .pub-crosshair {
       position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
       background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55), 0 0 6px rgba(244, 210, 107, 0.8);
@@ -118,6 +118,31 @@
     .pub-knob {
       position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; border-radius: 50%;
       background: rgba(201, 162, 74, 0.6); box-shadow: 0 0 10px rgba(244, 210, 107, 0.5); transform: translate(-50%, -50%);
+    }
+    /* Darts scoreboard: a little chalkboard in the corner while you're at the board. */
+    .pub-darts {
+      position: absolute; right: max(0.75rem, env(safe-area-inset-right)); top: max(4rem, calc(env(safe-area-inset-top) + 3.2rem));
+      width: 15.5rem; display: grid; gap: 0.45rem; padding: 0.8rem 0.9rem;
+      background: rgba(22, 26, 24, 0.9); border: 6px solid #4a2c19; border-radius: var(--radius-md);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); color: #f2efe6; font-size: 0.82rem;
+    }
+    .pub-darts-head { display: flex; justify-content: space-between; align-items: baseline; }
+    .pub-darts-head b { font-family: Georgia, serif; letter-spacing: 0.2em; color: #f4d26b; font-size: 1rem; }
+    .pub-darts-head span { color: #b8e3c0; font-size: 0.75rem; }
+    .pub-darts-throws { display: flex; gap: 0.4rem; }
+    .pub-darts-throws span {
+      flex: 1; text-align: center; padding: 0.3rem 0; border: 1px dashed rgba(242, 239, 230, 0.35); border-radius: 4px; color: rgba(242, 239, 230, 0.45);
+    }
+    .pub-darts-throws span.done { border-style: solid; border-color: #f4d26b; color: #fff; font-weight: 700; }
+    .pub-darts-call { min-height: 2.4em; font-family: Georgia, serif; font-style: italic; font-size: 0.95rem; color: #fbe7a1; }
+    .pub-darts-call b { font-style: normal; color: #fff; }
+    .pub-darts-total { display: flex; justify-content: space-between; border-top: 1px solid rgba(242, 239, 230, 0.2); padding-top: 0.4rem; }
+    .pub-darts-total b { color: #f4d26b; font-size: 1.05rem; }
+    .pub-darts-help { color: #c8bba0; font-size: 0.72rem; }
+    .pub-darts .pub-btn { justify-self: start; font-size: 0.78rem; }
+    @media (max-width: 560px) {
+      .pub-darts { width: auto; left: max(0.75rem, env(safe-area-inset-left)); top: auto; bottom: max(0.75rem, env(safe-area-inset-bottom)); gap: 0.3rem; padding: 0.55rem 0.7rem; }
+      .pub-darts-call { min-height: 1.3em; }
     }
     .pub-loading, .pub-nogl {
       position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 2rem; text-align: center;
@@ -149,7 +174,7 @@
         <div class="emoji" aria-hidden="true">&#127866;</div>
         <div>
           <h2 id="pub-heading">The Squeezebox</h2>
-          <p>A wee Irish pub you can walk around. There's a video playing on the stage, three photos from the garden on the booth wall (a different three most visits), a fire going, and an accordion on table two.</p>
+          <p>A wee Irish pub you can walk around. There's a video playing on the stage, three photos from the garden on the booth wall (a different three most visits), a fire going, an accordion on table two, and a dartboard by the door you can actually play.</p>
           <button type="button" class="pub-enter" id="pub-enter">Walk in &rarr;</button>
           <small>Computer: WASD to walk, mouse to look (click to grab the mouse, Esc to let go). Phone: left thumb walks, right thumb looks. The front door leads back to the submarine.</small>
         </div>

@@ -161,10 +161,14 @@ function curtainTexture() {
   return texture(c);
 }
 
+/* Clockwise from the right-hand side (where 6 sits on a real board). */
+const DART_ORDER = [6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5, 20, 1, 18, 4, 13];
+// Ring radii in texture pixels at 256 = the board's edge (the scoring maths uses the same numbers).
+const DART_RINGS = { bull: 12, outerBull: 24, trebleIn: 120, trebleOut: 136, doubleIn: 200, doubleOut: 220, edge: 256 };
 function dartboardTexture() {
-  const c = canvas(256, 256), g = c.getContext('2d'), cx = 128;
-  g.fillStyle = '#111'; g.beginPath(); g.arc(cx, cx, 128, 0, Math.PI * 2); g.fill();
-  const rings = [[110, true], [100, false], [68, true], [60, false]];
+  const c = canvas(512, 512), g = c.getContext('2d'), cx = 256, R = DART_RINGS;
+  g.fillStyle = '#111'; g.beginPath(); g.arc(cx, cx, 256, 0, Math.PI * 2); g.fill();
+  const rings = [[R.doubleOut, true], [R.doubleIn, false], [R.trebleOut, true], [R.trebleIn, false]];
   for (let s = 0; s < 20; s++) {
     const a0 = (s / 20) * Math.PI * 2 - Math.PI / 20, a1 = a0 + Math.PI / 10;
     for (const [r, dbl] of rings) {
@@ -172,9 +176,33 @@ function dartboardTexture() {
       g.beginPath(); g.moveTo(cx, cx); g.arc(cx, cx, r, a0, a1); g.closePath(); g.fill();
     }
   }
-  g.fillStyle = '#1d7a3a'; g.beginPath(); g.arc(cx, cx, 12, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#b3202a'; g.beginPath(); g.arc(cx, cx, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#1d7a3a'; g.beginPath(); g.arc(cx, cx, R.outerBull, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#b3202a'; g.beginPath(); g.arc(cx, cx, R.bull, 0, Math.PI * 2); g.fill();
+  // The wire: spokes and rings.
+  g.strokeStyle = 'rgba(210,210,210,0.75)'; g.lineWidth = 1.5;
+  for (let s = 0; s < 20; s++) {
+    const a = (s / 20) * Math.PI * 2 - Math.PI / 20;
+    g.beginPath(); g.moveTo(cx + Math.cos(a) * R.outerBull, cx + Math.sin(a) * R.outerBull);
+    g.lineTo(cx + Math.cos(a) * R.doubleOut, cx + Math.sin(a) * R.doubleOut); g.stroke();
+  }
+  for (const r of [R.bull, R.outerBull, R.trebleIn, R.trebleOut, R.doubleIn, R.doubleOut]) { g.beginPath(); g.arc(cx, cx, r, 0, Math.PI * 2); g.stroke(); }
+  // Numbers round the outside.
+  g.fillStyle = '#f2efe6'; g.font = 'bold 26px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  DART_ORDER.forEach((n, s) => { const a = (s / 20) * Math.PI * 2; g.fillText(String(n), cx + Math.cos(a) * 238, cx + Math.sin(a) * 238); });
   return texture(c);
+}
+
+/* What a dart scores at (u, v) metres from the bull (u to your right, v up). */
+function dartScore(u, v, radius) {
+  const R = DART_RINGS, r = Math.hypot(u, v) / radius * R.edge;
+  if (r <= R.bull) return { pts: 50, label: 'BULLSEYE!' };
+  if (r <= R.outerBull) return { pts: 25, label: 'Outer bull' };
+  if (r > R.edge) return { pts: 0, label: 'Off the board' };
+  if (r > R.doubleOut) return { pts: 0, label: 'Just outside the double' };
+  const n = DART_ORDER[((Math.round(Math.atan2(-v, u) / (Math.PI / 10)) % 20) + 20) % 20];
+  if (r > R.doubleIn) return { pts: n * 2, label: `Double ${n}` };
+  if (r > R.trebleIn && r <= R.trebleOut) return { pts: n * 3, label: n === 20 ? 'TREBLE 20!' : `Treble ${n}` };
+  return { pts: n, label: String(n) };
 }
 
 function doorTexture() {
@@ -344,6 +372,14 @@ export function startPub({ root, videoId, playlistId, onExit }) {
         <button type="button" class="pub-btn" data-act="closephoto">Back to the pub</button>
       </div>
       <div class="pub-stick" hidden><div class="pub-knob"></div></div>
+      <div class="pub-darts" hidden aria-live="polite">
+        <div class="pub-darts-head"><b>DARTS</b><span data-darts="round"></span></div>
+        <div class="pub-darts-throws" data-darts="throws"></div>
+        <div class="pub-darts-call" data-darts="call"></div>
+        <div class="pub-darts-total"><span>Score <b data-darts="total">0</b></span><span>Best <b data-darts="best">&ndash;</b></span></div>
+        <div class="pub-darts-help">${touchFirst ? 'Drag to aim &middot; let go to throw' : 'Mouse to aim &middot; click or Space to throw &middot; E or Esc to step away'}</div>
+        <button type="button" class="pub-btn" data-act="leavedarts">Step away from the board</button>
+      </div>
     </div>`;
   const $ = s => root.querySelector(s);
   const cv = $('.pub-canvas'), hint = $('.pub-hint'), help = $('.pub-help');
@@ -609,8 +645,19 @@ export function startPub({ root, videoId, playlistId, onExit }) {
   fireLight.position.set(FX, 0.6, SZ - 0.9); scene.add(fireLight);
   pint(FX - 0.6, 1.5, SZ - 0.26); pint(FX + 0.7, 1.5, SZ - 0.26);
 
-  const dart = addCyl(0.23, 0.23, 0.04, new THREE.MeshStandardMaterial({ map: dartboardTexture(), roughness: 0.9 }), 3.4, 1.73, SZ - 0.03, scene, 32);
-  dart.rotation.x = -Math.PI / 2;
+  // Dartboard: a black body with the printed face on the front. Click it to play.
+  const BOARD = { x: 3.4, y: 1.73, r: 0.23, face: SZ - 0.052 };
+  const boardBody = addCyl(BOARD.r + 0.01, BOARD.r + 0.01, 0.04, M.black, BOARD.x, BOARD.y, SZ - 0.03, scene, 40);
+  boardBody.rotation.x = -Math.PI / 2;
+  const boardFace = new THREE.Mesh(new THREE.CircleGeometry(BOARD.r, 64), new THREE.MeshStandardMaterial({ map: dartboardTexture(), roughness: 0.9 }));
+  boardFace.position.set(BOARD.x, BOARD.y, BOARD.face); boardFace.rotation.y = Math.PI; scene.add(boardFace);
+  boardBody.userData.darts = boardFace.userData.darts = true;
+  // A little light over the board, and a brass line on the floor to throw from.
+  addCyl(0.05, 0.09, 0.12, M.brass, BOARD.x, 2.55, SZ - 0.35, scene, 12);
+  const boardLight = new THREE.SpotLight(0xffe2b0, 6, 4, 0.5, 0.5, 1.2);
+  boardLight.position.set(BOARD.x, 2.5, SZ - 0.4); boardLight.target.position.set(BOARD.x, BOARD.y, SZ);
+  scene.add(boardLight, boardLight.target);
+  addBox(0.6, 0.008, 0.04, M.brass, BOARD.x, 0.004, SZ - 2.0);
   addPlane(1.1, 1.38, new THREE.MeshStandardMaterial({ map: chalkTexture(), roughness: 0.9 }), ROOM.minX + 0.03, 1.9, 6.6, Math.PI / 2);
 
   const door = addPlane(1.1, 2.2, new THREE.MeshStandardMaterial({ map: doorTexture(), roughness: 0.6 }), 0, 1.1, SZ - 0.02, Math.PI);
@@ -803,11 +850,19 @@ export function startPub({ root, videoId, playlistId, onExit }) {
   }
 
   /* ---- Resize ---- */
+  let dartsZoom = false; // at the dartboard the view narrows so the board fills more of the screen
   function resize() {
     const w = root.clientWidth, h = root.clientHeight;
     renderer.setSize(w, h, false);
     cssRenderer.setSize(w, h);
     camera.aspect = w / h;
+    if (dartsZoom) {
+      // Board about half the screen's height, or most of its width on a tall phone.
+      const half = Math.max(0.262, 0.15 / camera.aspect);
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(half));
+      camera.updateProjectionMatrix();
+      return;
+    }
     // Keep a decent sideways view on tall phone screens.
     const hfov = THREE.MathUtils.degToRad(80);
     const vfov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) / camera.aspect));
@@ -821,7 +876,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
   const player = { x: 0, z: ROOM.maxZ - 1.5, yaw: 0, pitch: -0.03 };
   const keys = new Set();
   const move = { x: 0, y: 0 };
-  let mode = 'walk'; // walk | photo
+  let mode = 'walk'; // walk | photo | darts
   let hovered = null, bob = 0;
 
   function blocked(x, z) {
@@ -841,12 +896,16 @@ export function startPub({ root, videoId, playlistId, onExit }) {
   const mouse = pointerLook({
     el: cv, signal: ac.signal,
     onLook(dx, dy) {
+      if (mode === 'darts') { aimBy(dx * 0.0005, -dy * 0.0005); return; }
       if (mode !== 'walk') return;
       player.yaw -= dx * SENS;
       player.pitch = THREE.MathUtils.clamp(player.pitch - dy * SENS, -1.1, 1.0);
     },
-    onClick() { use(); },
-    onChange(locked) { if (!locked) keys.clear(); else help.classList.add('fade'); syncLockUi(); },
+    onClick() { if (mode === 'darts') throwDart(); else use(); },
+    onChange(locked) {
+      if (!locked) { keys.clear(); if (mode === 'darts') leaveDarts(false); } else help.classList.add('fade');
+      syncLockUi();
+    },
   });
   function syncLockUi() {
     crosshair.hidden = !(mouse.locked && mode === 'walk');
@@ -858,6 +917,16 @@ export function startPub({ root, videoId, playlistId, onExit }) {
     const k = e.key.toLowerCase();
     if (mode === 'photo') {
       if (['escape', 'e', 'enter', ' ', 'backspace'].includes(k)) { e.preventDefault(); closePhoto(); }
+      return;
+    }
+    if (mode === 'darts') {
+      if (['escape', 'e', 'q', 'backspace'].includes(k)) { e.preventDefault(); leaveDarts(); }
+      else if (k === ' ' || k === 'enter') { e.preventDefault(); throwDart(); }
+      else if (k === 'arrowleft' || k === 'a') { e.preventDefault(); aimBy(-0.01, 0); }
+      else if (k === 'arrowright' || k === 'd') { e.preventDefault(); aimBy(0.01, 0); }
+      else if (k === 'arrowup' || k === 'w') { e.preventDefault(); aimBy(0, 0.01); }
+      else if (k === 'arrowdown' || k === 's') { e.preventDefault(); aimBy(0, -0.01); }
+      else if (k === 'm') toggleMute();
       return;
     }
     if (k === 'escape') return; // Esc only frees the mouse; leave by the front door or the To the sub button
@@ -877,6 +946,11 @@ export function startPub({ root, videoId, playlistId, onExit }) {
   on(cv, 'pointerdown', e => {
     if (e.pointerType === 'mouse' && mouse.supported) return;
     cv.setPointerCapture(e.pointerId);
+    if (mode === 'darts') {
+      pointers.set(e.pointerId, { kind: 'aim', x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() });
+      aimAtScreen(e.clientX, e.clientY, e.pointerType === 'touch');
+      return;
+    }
     const kind = e.pointerType === 'touch' && e.clientX < root.clientWidth * 0.45 && mode === 'walk' ? 'stick' : 'look';
     pointers.set(e.pointerId, { kind, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() });
     if (kind === 'stick') {
@@ -890,6 +964,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
     if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     p.x = e.clientX; p.y = e.clientY;
+    if (p.kind === 'aim') { if (mode === 'darts') aimAtScreen(e.clientX, e.clientY, e.pointerType === 'touch'); return; }
     if (p.kind === 'stick') {
       let vx = e.clientX - p.sx, vy = e.clientY - p.sy;
       const len = Math.hypot(vx, vy), max = 50;
@@ -906,6 +981,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
     const p = pointers.get(e.pointerId);
     if (!p) return;
     pointers.delete(e.pointerId);
+    if (p.kind === 'aim') { if (e.type === 'pointerup' && mode === 'darts') throwDart(); return; }
     if (p.kind === 'stick') { move.x = move.y = 0; stickEl.hidden = true; }
     if (e.type === 'pointerup' && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 8 && performance.now() - p.t < 450) {
       use(pick(e.clientX, e.clientY));
@@ -922,13 +998,14 @@ export function startPub({ root, videoId, playlistId, onExit }) {
     else if (act === 'playpause') togglePlay();
     else if (act === 'next') nextSong();
     else if (act === 'closephoto') closePhoto();
+    else if (act === 'leavedarts') leaveDarts();
   }, { signal: ac.signal });
   on(photoEl, 'click', e => { if (e.target === photoEl) closePhoto(); });
 
   /* ---- Looking at and using things ---- */
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  function targets() { return [...frames, accordion.group, screenMesh, door, exitSign, ...folks]; }
+  function targets() { return [...frames, accordion.group, screenMesh, door, exitSign, boardFace, boardBody, ...folks]; }
   function hitAt(x, y) {
     ray.setFromCamera(ndc.set(x, y), camera);
     ray.far = 14;
@@ -936,7 +1013,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
     if (!hit) return null;
     const d = hit.object.userData;
     // Things you have to be near to use; the big screen works from anywhere.
-    if (!d.screen && hit.distance > (d.photo ? 3.6 : 3)) return null;
+    if (!d.screen && hit.distance > (d.photo || d.darts ? 3.6 : 3)) return null;
     return d;
   }
   function pick(cx, cy) {
@@ -949,6 +1026,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
     if (d.photo) return `<b>Framed photo</b> &middot; ${verb} to look closer`;
     if (d.accordion) return `<b>Piano accordion</b> &middot; ${verb} to play a jig`;
     if (d.screen) return hasVideo ? `<b>The stage</b> &middot; ${verb} to ${ytState.muted ? 'unmute' : 'mute'}${playlistId ? (touchFirst ? ' &middot; &#9197; button up top skips a song' : ' &middot; <b>N</b> skips to the next song') : ''}` : '';
+    if (d.darts) return `<b>Dartboard</b> &middot; ${verb} to throw some darts`;
     if (d.exit) return `<b>Front door</b> &middot; ${verb} to head back to the submarine`;
     if (d.person) return `<b>One of the regulars</b> &middot; ${verb} to say hello`;
     return '';
@@ -960,6 +1038,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
       const dur = box.play();
       if (dur) { squeezeUntil = performance.now() + dur * 1000; flashHint('&#127925; A wee jig in D'); }
     } else if (d.screen) toggleMute();
+    else if (d.darts) enterDarts();
     else if (d.exit) { mouse.unlock(); onExit(); }
     else if (d.person) { crowd.greet(d); flashHint(`${GREETINGS.pub[Math.floor(Math.random() * GREETINGS.pub.length)]} They raise a glass.`, 3000); }
   }
@@ -985,6 +1064,159 @@ export function startPub({ root, videoId, playlistId, onExit }) {
     if (mode !== 'photo') return;
     mode = 'walk'; photoEl.hidden = true;
     mouse.lock(); syncLockUi();
+  }
+
+  /* ---- Darts: three rounds of three darts, highest score wins ----
+     You stand at the brass line facing the board. The aim wobbles a little
+     like a real hand, and each throw scatters a touch on top of that. */
+  const DART_SPOT = { x: BOARD.x, z: SZ - 2.0 };
+  const BEST_KEY = 'pub-darts-best';
+  const dartsEl = $('.pub-darts');
+  const dq = k => dartsEl.querySelector(`[data-darts="${k}"]`);
+  const darts = { round: 1, thrown: [], total: 0, over: false, stuck: [], flying: null, nextAt: 0 };
+  const aim = { u: 0, v: 0 }, sway = { u: 0, v: 0 };
+  const readBest = () => { try { return +localStorage.getItem(BEST_KEY) || 0; } catch { return 0; } };
+  let saved = null;
+
+  const reticle = new THREE.Group();
+  const retMat = new THREE.MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0.95, depthTest: false });
+  const retRing = new THREE.Mesh(new THREE.RingGeometry(0.011, 0.015, 24), retMat);
+  const retDot = new THREE.Mesh(new THREE.CircleGeometry(0.003, 10), retMat);
+  reticle.add(retRing, retDot); reticle.rotation.y = Math.PI; reticle.renderOrder = 10;
+  reticle.traverse(o => { o.renderOrder = 10; }); reticle.visible = false; scene.add(reticle);
+
+  const dartGeo = {
+    tip: new THREE.ConeGeometry(0.0025, 0.03, 6), barrel: new THREE.CylinderGeometry(0.0045, 0.004, 0.05, 10),
+    shaft: new THREE.CylinderGeometry(0.0025, 0.0025, 0.045, 6), flight: new THREE.PlaneGeometry(0.03, 0.04),
+  };
+  const dartMats = {
+    tip: new THREE.MeshStandardMaterial({ color: 0xcccccc, metalness: 0.9, roughness: 0.3 }),
+    shaft: new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.4 }),
+    flight: new THREE.MeshStandardMaterial({ color: 0x2fbf5a, emissive: 0x0f4a22, roughness: 0.6, side: THREE.DoubleSide }),
+  };
+  // A dart pointing down +z with its tip at the origin.
+  function makeDart() {
+    const d = new THREE.Group();
+    const add = (geo, mat, z) => { const m = new THREE.Mesh(geo, mat); m.rotation.x = Math.PI / 2; m.position.z = z; d.add(m); return m; };
+    add(dartGeo.tip, dartMats.tip, -0.015);
+    add(dartGeo.barrel, M.brass, -0.055);
+    add(dartGeo.shaft, dartMats.shaft, -0.1);
+    for (const rz of [0, Math.PI / 2]) {
+      const fg = new THREE.Group(), f = new THREE.Mesh(dartGeo.flight, dartMats.flight);
+      f.rotation.y = Math.PI / 2; fg.add(f); fg.rotation.z = rz; fg.position.z = -0.135; d.add(fg);
+    }
+    d.scale.setScalar(1.25);
+    scene.add(d);
+    return d;
+  }
+  // Board coords (u right, v up, metres from the bull) to the world, and back.
+  const boardToWorld = (u, v, z = BOARD.face) => new THREE.Vector3(BOARD.x - u, BOARD.y + v, z);
+  function aimBy(du, dv) {
+    aim.u = THREE.MathUtils.clamp(aim.u + du, -0.45, 0.45);
+    aim.v = THREE.MathUtils.clamp(aim.v + dv, -0.45, 0.45);
+  }
+  function aimAtScreen(cx, cy, finger) {
+    // Aim a little above a fingertip so you can see where you're pointing.
+    const r = cv.getBoundingClientRect();
+    ray.setFromCamera(ndc.set(((cx - r.left) / r.width) * 2 - 1, -(((cy - (finger ? 70 : 0)) - r.top) / r.height) * 2 + 1), camera);
+    const o = ray.ray.origin, d = ray.ray.direction;
+    if (d.z <= 0.01) return;
+    const t = (BOARD.face - o.z) / d.z;
+    aim.u = 0; aim.v = 0;
+    aimBy(BOARD.x - (o.x + d.x * t), o.y + d.y * t - BOARD.y);
+  }
+
+  function renderDarts(call) {
+    dq('round').textContent = darts.over ? 'Game over' : `Round ${darts.round} of 3`;
+    dq('throws').innerHTML = [0, 1, 2].map(i => {
+      const t = darts.thrown[i];
+      return `<span class="${t ? 'done' : ''}">${t ? (t.pts || '&times;') : '&#10148;'}</span>`;
+    }).join('');
+    dq('total').textContent = darts.total;
+    const best = readBest();
+    dq('best').innerHTML = best ? best : '&ndash;';
+    if (call !== undefined) dq('call').innerHTML = call;
+  }
+  function clearStuck() { darts.stuck.forEach(d => scene.remove(d)); darts.stuck = []; }
+  function newGame() {
+    clearStuck();
+    Object.assign(darts, { round: 1, thrown: [], total: 0, over: false, nextAt: 0 });
+    renderDarts('Nine darts. Aim for the treble 20.');
+  }
+
+  function enterDarts() {
+    if (mode !== 'walk') return;
+    saved = { x: player.x, z: player.z, yaw: player.yaw, pitch: player.pitch };
+    mode = 'darts'; keys.clear(); move.x = move.y = 0; stickEl.hidden = true;
+    hint.hidden = true; hovered = null;
+    camera.position.set(DART_SPOT.x, EYE, DART_SPOT.z);
+    dartsZoom = true; resize();
+    camera.lookAt(BOARD.x, BOARD.y - (camera.aspect < 0.8 ? 0.1 : 0.02), BOARD.face);
+    aim.u = 0; aim.v = 0.06;
+    reticle.visible = true; dartsEl.hidden = false;
+    if (darts.over || (!darts.thrown.length && darts.round === 1)) newGame(); else renderDarts();
+    syncLockUi();
+  }
+  function leaveDarts(relock = true) {
+    if (mode !== 'darts') return;
+    mode = 'walk'; dartsEl.hidden = true; reticle.visible = false;
+    if (darts.flying) { scene.remove(darts.flying.mesh); darts.flying = null; }
+    if (saved) Object.assign(player, saved);
+    dartsZoom = false; resize();
+    placeCamera();
+    if (relock) mouse.lock();
+    syncLockUi();
+  }
+
+  function thunk() {
+    if (!box.ensure()) return;
+    const c = box.ctx, t = c.currentTime, len = Math.floor(c.sampleRate * 0.07);
+    const buf = c.createBuffer(1, len, c.sampleRate), data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
+    const src = c.createBufferSource(); src.buffer = buf;
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 1.4;
+    const g = c.createGain(); g.gain.value = 1.6;
+    src.connect(bp).connect(g).connect(c.destination); src.start(t);
+  }
+
+  const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 0.8;
+  function throwDart() {
+    if (mode !== 'darts' || darts.flying || performance.now() < darts.nextAt) return;
+    if (darts.over) newGame();
+    if (darts.thrown.length >= 3) return;
+    const u = aim.u + sway.u + gauss() * 0.012, v = aim.v + sway.v + gauss() * 0.012;
+    const onBoard = Math.hypot(u, v) <= BOARD.r;
+    const to = boardToWorld(u, v, onBoard ? BOARD.face : SZ - 0.002);
+    const from = new THREE.Vector3(DART_SPOT.x - 0.14, EYE - 0.18, DART_SPOT.z + 0.3);
+    const mesh = makeDart(); mesh.position.copy(from);
+    darts.flying = { mesh, from, to, t0: performance.now(), u, v, tilt: [rnd(-0.12, 0.05), rnd(-0.12, 0.12)] };
+  }
+  function landDart(f) {
+    darts.flying = null;
+    darts.stuck.push(f.mesh);
+    thunk();
+    const s = dartScore(f.u, f.v, BOARD.r);
+    darts.thrown.push(s);
+    darts.total += s.pts;
+    let call = s.pts ? `${s.label} &middot; <b>${s.pts}</b>` : s.label;
+    if (darts.thrown.length === 3) {
+      const rt = darts.thrown.reduce((a, t) => a + t.pts, 0);
+      if (rt === 180) call = 'ONE HUNDRED AND EIGHTY!';
+      else call += ` &middot; round ${rt}`;
+      darts.nextAt = performance.now() + 1400;
+      setTimeout(() => {
+        if (ac.signal.aborted) return;
+        if (darts.round >= 3) {
+          darts.over = true;
+          const best = readBest(), beat = darts.total > best;
+          if (beat) { try { localStorage.setItem(BEST_KEY, String(darts.total)); } catch { /* private mode */ } }
+          renderDarts(`${beat ? 'New best! ' : ''}You scored <b>${darts.total}</b>. ${touchFirst ? 'Throw again' : 'Click'} for another game.`);
+        } else {
+          clearStuck(); darts.round++; darts.thrown = []; renderDarts('');
+        }
+      }, 1400);
+    }
+    renderDarts(call);
   }
 
   /* ---- Loop ---- */
@@ -1019,12 +1251,26 @@ export function startPub({ root, videoId, playlistId, onExit }) {
       placeCamera();
 
       const next = hitAt(0, 0);
-      const key = next && (next.person && next.id || next.photo?.src || (next.accordion && 'acc') || (next.screen && 'screen') || (next.exit && 'exit'));
-      const prevKey = hovered && (hovered.person && hovered.id || hovered.photo?.src || (hovered.accordion && 'acc') || (hovered.screen && 'screen') || (hovered.exit && 'exit'));
+      const key = next && (next.person && next.id || next.photo?.src || (next.accordion && 'acc') || (next.screen && 'screen') || (next.exit && 'exit') || (next.darts && 'darts'));
+      const prevKey = hovered && (hovered.person && hovered.id || hovered.photo?.src || (hovered.accordion && 'acc') || (hovered.screen && 'screen') || (hovered.exit && 'exit') || (hovered.darts && 'darts'));
       if (key !== prevKey) {
         hovered = next;
         const html = describe(hovered);
         hint.innerHTML = html; hint.hidden = !html;
+      }
+    } else if (mode === 'darts') {
+      // A steady hand, but not that steady.
+      const a = reduceMotion ? 0.006 : 0.011;
+      sway.u = a * (Math.sin(t * 1.7) + 0.5 * Math.sin(t * 3.1 + 1));
+      sway.v = a * (Math.cos(t * 1.3) + 0.5 * Math.sin(t * 2.3 + 2));
+      reticle.position.copy(boardToWorld(aim.u + sway.u, aim.v + sway.v, BOARD.face - 0.004));
+      const f = darts.flying;
+      if (f) {
+        const k = Math.min(1, (performance.now() - f.t0) / 260);
+        f.mesh.position.lerpVectors(f.from, f.to, k);
+        f.mesh.position.y += Math.sin(k * Math.PI) * 0.07;
+        f.mesh.lookAt(f.to.x, f.to.y, f.to.z + 1);
+        if (k >= 1) { f.mesh.position.copy(f.to); f.mesh.rotation.x += f.tilt[0]; f.mesh.rotation.y += f.tilt[1]; landDart(f); }
       }
     }
 
