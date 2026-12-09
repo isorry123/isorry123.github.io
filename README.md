@@ -39,8 +39,8 @@ open the chart, filtered where it makes sense.
 
 **To publish an essay:** write it in Markdown as `essays/<slug>.md`, then add an entry to
 `garden.json` with `"essay": "<slug>"` and `"href": "/read/?e=<slug>"`. It shows up as a book on
-the stand in the library, in the chart's Essays section, and at `/read/?e=<slug>` (a link you can share).
+the desk by the library's door, in the chart's Essays section, and at `/read/?e=<slug>` (a link you can share).
 `"draft": true` marks one that's still being written; `"object": "town"` puts it on the model town
-on the library's reading table instead of the stand. The Markdown supports headings, **bold**,
+on the library's reading table instead of the desk. The Markdown supports headings, **bold**,
 *italic*, links, images (an image on its own line becomes a figure, with its "title" as the caption),
 quotes, lists, code, `---` section breaks and footnotes (`[^1]`).

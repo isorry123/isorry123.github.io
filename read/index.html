@@ -99,6 +99,7 @@
     article > p:first-of-type::first-letter { float: left; font-size: 3.3em; line-height: 0.85; padding: 0.06em 0.1em 0 0; color: var(--accent); font-weight: 700; }
 
     .end { margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--rule); font-size: 0.9rem; }
+    .end-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1.4rem; }
     .tags a { font-size: 0.8rem; text-decoration: none; padding: 0.15rem 0.55rem; border: 1px solid var(--rule); border-radius: 999px; color: var(--muted); }
     .more h2 { font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 1.8rem 0 0.6rem; font-weight: 600; }
@@ -227,10 +228,19 @@
         <article>${html}</article>
         <footer class="end ui">
           ${info.tags?.length ? `<div class="tags">${info.tags.map(t => `<a href="/?tag=${encodeURIComponent(t)}">#${esc(t)}</a>`).join('')}</div>` : ''}
-          <a class="btn back" href="${esc(backTo)}">&larr; ${esc(ROOMS[backTo] || 'Back')}</a>
+          <div class="end-actions"><a class="btn back" href="${esc(backTo)}">&larr; ${esc(ROOMS[backTo] || 'Back')}</a>
+          <button type="button" class="btn" id="copy-link">Copy a link to this essay</button></div>
           ${moreList(slug)}
         </footer>`;
       main.querySelectorAll('.end .back').forEach(a => a.addEventListener('click', goBack));
+      // A clean link to share: just the essay, without where you came from.
+      const copyBtn = document.getElementById('copy-link');
+      copyBtn.addEventListener('click', async () => {
+        const url = `${location.origin}/read/?e=${encodeURIComponent(slug)}`;
+        try { await navigator.clipboard.writeText(url); copyBtn.textContent = 'Link copied'; }
+        catch (e) { prompt('Copy this link:', url); }
+        setTimeout(() => { copyBtn.textContent = 'Copy a link to this essay'; }, 2200);
+      });
       if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
     }
     onScroll();
