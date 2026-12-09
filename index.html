@@ -165,6 +165,30 @@
     .chart-empty { font-style: italic; color: #6b5530; }
     .chart-foot { margin-top: 1.5rem; font-size: 0.82rem; color: #6b5530; }
     .chart-nogl { margin: 0.8rem 0 0; font-style: italic; color: #8a2a1a; }
+    .chart-video iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; margin-top: 0.4rem; }
+    .chart-video p { margin: 0.3rem 0 0; font-style: italic; color: #5a4628; }
+
+    /* ---- The Junpei Gazette (newspaper on the captain's table) ---- */
+    .sub-paper {
+      position: absolute; inset: 0; display: grid; place-items: center; overflow-y: auto;
+      padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+      background: rgba(2, 10, 14, 0.82); pointer-events: auto;
+    }
+    .sub-paper[hidden] { display: none; }
+    .sub-paper-sheet {
+      width: min(46rem, 100%); padding: 1.1rem 1.4rem 1.3rem; text-align: center;
+      background: #ece4cf; color: #1a1712; font-family: Georgia, "Times New Roman", serif;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); transform: rotate(-0.6deg);
+    }
+    .sub-paper-mast { margin: 0; font-size: clamp(1.8rem, 6vw, 3rem); font-weight: 700; letter-spacing: 0.02em; line-height: 1.1; }
+    .sub-paper-date { margin: 0.3rem 0 0.8rem; padding: 0.25rem 0; border-top: 3px solid #1a1712; border-bottom: 1px solid #1a1712; font-style: italic; font-size: 0.82rem; }
+    .sub-paper h2 { margin: 0 0 0.7rem; font-family: inherit; font-size: clamp(1.1rem, 3.6vw, 1.6rem); text-transform: uppercase; letter-spacing: 0.04em; color: #1a1712; text-shadow: none; }
+    .sub-paper h2::after { display: none; }
+    .sub-paper-video iframe, .sub-paper-soon { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #2a2620; }
+    .sub-paper-soon { display: grid; place-content: center; gap: 0.6rem; color: #ece4cf; font-style: italic; padding: 1rem; }
+    .sub-paper-soon b { font-size: 2.5rem; font-style: normal; }
+    .sub-paper-lede { margin: 0.8rem 0 1rem; font-size: 0.98rem; }
+    .sub-paper .sub-btn { color: #1a1712; background: transparent; border-color: #1a1712; backdrop-filter: none; }
   </style>
 </head>
 <body>
@@ -187,6 +211,8 @@
       </div>
       <p class="chart-nogl" id="chart-nogl" hidden>This browser can't show the 3D submarine, so here's the chart instead.</p>
       <div class="chart-now" id="chart-now"></div>
+      <h2>From the captain</h2>
+      <div class="chart-video" id="chart-video"></div>
       <h2>Rooms</h2>
       <ul class="chart-rooms">
         <li><a href="/games/">&#128377; The arcade</a></li>
@@ -222,6 +248,13 @@
     const params = new URLSearchParams(location.search);
     const from = params.get('from') || '';
 
+    /* The captain's video in the Junpei Gazette (the newspaper on the table, and
+       the chart). Paste the YouTube video id here: the part after youtu.be/ or
+       watch?v=. Leave it '' to show "coming soon". It never autoplays.
+       ?gazette=<id> in the page URL tries one out without editing this file. */
+    const GAZETTE_VIDEO = '';
+    const gazetteVideo = (params.get('gazette') || GAZETTE_VIDEO).replace(/[^\w-]/g, '');
+
     /* ---- garden.json is the one list of notes, games and tools ---- */
     let garden = { now: null, notes: [] };
     try {
@@ -249,6 +282,10 @@
     } else {
       document.getElementById('chart-now').hidden = true;
     }
+
+    document.getElementById('chart-video').innerHTML = gazetteVideo
+      ? `<iframe src="https://www.youtube-nocookie.com/embed/${gazetteVideo}?autoplay=0&rel=0&playsinline=1" title="The captain explains what we're about" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe><p>What this place is and what we're building down here.</p>`
+      : '<p>The captain\'s video about what we\'re building down here is coming soon. It\'ll be in the newspaper on the captain\'s table too.</p>';
 
     function renderChart() {
       const q = search.value.trim().toLowerCase().replace(/^#/, '');
@@ -309,7 +346,7 @@
     /* ---- The submarine ---- */
     try {
       const { startSub } = await import('/sub.js');
-      startSub({ root, notes, from, chart });
+      startSub({ root, notes, from, chart, gazetteVideo });
     } catch (err) {
       console.error('The sub failed to load:', err);
       chart.open({ plain: true });
