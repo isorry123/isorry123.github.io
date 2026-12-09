@@ -1546,7 +1546,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     arcade: { x: ROOM.minX + 1.2, z: 0, yaw: -Math.PI / 2 + 0.5 },
     japan: { x: ROOM.minX + 1.2, z: 2, yaw: -Math.PI / 2 + 0.5 },
     pub: { x: ROOM.maxX - 1.2, z: 0, yaw: Math.PI / 2 - 0.5 },
-    library: { x: ROOM.maxX - 1.2, z: 2, yaw: Math.PI / 2 - 0.5 },
+    library: { x: ROOM.maxX - 1.2, z: 2, yaw: 0.55 }, // past the periscope, toward the window
     now: { x: 2.7, z: ROOM.maxZ - 1.4, yaw: 0 },
   }[from] || { x: -1.5, z: 4.5, yaw: -0.24 };
   const player = { x: spawn.x, z: spawn.z, yaw: spawn.yaw, pitch: -0.02 };
