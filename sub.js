@@ -6,8 +6,8 @@
    (opens a YouTube video that never autoplays), the sub in a bottle, the
    captain's log (opens the chart of every note), a compass, a lamp, coffee.
 
-   This is the front door of the site (/). Hatches: west to the arcade, east
-   to the tavern, and a ladder up through the ceiling to /now. The chart on
+   This is the front door of the site (/). Hatches: west to the arcade and
+   the river town (old Japan, by moonlight), east to the tavern, and a ladder up through the ceiling to /now. The chart on
    the back wall (or the Chart button) opens a plain list of every note.
 
    Things to play with: the sonar (ping), the fire-control desk (torpedo), the
@@ -21,7 +21,7 @@
    gazetteVideo: a YouTube video id for the newspaper, or '' for "coming soon".
    notes: [{ title, href, topic, status, tags: [] }] from /garden.json.
    chart: { open(), isOpen(), onToggle } the page's plain-HTML list of notes.
-   from: 'arcade' | 'pub' | 'now' | '' puts you next to the hatch you came through. */
+   from: 'arcade' | 'japan' | 'pub' | 'now' | '' puts you next to the hatch you came through. */
 
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -622,6 +622,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
       </div>
       <nav class="sub-sr" aria-label="Hatches and notes">
         <a href="/games/">Hatch to the arcade</a>
+        <a href="/japan/">Hatch to the river town</a>
         <a href="/media/">Hatch to the tavern</a>
         <a href="/now/">Ladder up to /now</a>
         <button type="button" data-act="paper">Read the Junpei Gazette (a video from the captain)</button>
@@ -923,7 +924,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     tag(spy, { id: 'spyglass', spyglass: true });
   }
 
-  /* ---- Hatches: arcade (west), tavern (east) ---- */
+  /* ---- Hatches: arcade and river town (west), tavern (east) ---- */
   const hatches = [];
   function hatch({ side, z, label, href, signText, signColor, signFont }) {
     const g = new THREE.Group();
@@ -944,6 +945,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     return data;
   }
   hatch({ side: -1, z: 0, label: 'ARCADE', href: '/games/', signText: 'ARCADE', signColor: '#ff3ec8', signFont: `bold 120px ${MONO}` });
+  hatch({ side: -1, z: 2, label: 'RIVER TOWN', href: '/japan/', signText: 'RIVER TOWN', signColor: '#ff7a4a', signFont: `bold 104px ${SERIF}` });
   hatch({ side: 1, z: 0, label: 'TAVERN', href: '/media/', signText: 'THE SQUEEZEBOX', signColor: '#f4d26b', signFont: `bold 96px ${SERIF}` });
 
   /* ---- Ladder up to the garden (south-east) ---- */
@@ -1504,6 +1506,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
   /* ---- Player ---- */
   const spawn = {
     arcade: { x: ROOM.minX + 1.2, z: 0, yaw: -Math.PI / 2 + 0.5 },
+    japan: { x: ROOM.minX + 1.2, z: 2, yaw: -Math.PI / 2 + 0.5 },
     pub: { x: ROOM.maxX - 1.2, z: 0, yaw: Math.PI / 2 - 0.5 },
     now: { x: 2.7, z: ROOM.maxZ - 1.4, yaw: 0 },
   }[from] || { x: -1.5, z: 4.5, yaw: -0.24 };
