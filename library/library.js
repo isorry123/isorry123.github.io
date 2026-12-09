@@ -484,12 +484,12 @@ export function startLibrary({ root, essays = [], onExit }) {
   }
   // A rolling library ladder on the port shelves.
   {
-    const g = new THREE.Group(); g.position.set(ROOM.minX + SHELF_D + 0.28, 0, -1.4); g.rotation.z = -0.22; scene.add(g);
+    const g = new THREE.Group(); g.position.set(ROOM.minX + SHELF_D + 0.55, 0, -1.4); g.rotation.z = 0.2; scene.add(g);
     for (const dz of [-0.22, 0.22]) addBox(0.04, 2.6, 0.05, M.wood, 0, 1.3, dz, g);
     for (let y = 0.3; y < 2.5; y += 0.32) addBox(0.05, 0.03, 0.44, M.wood, 0, y, 0, g);
     addBox(0.03, 0.03, 4.0, M.brass, ROOM.minX + SHELF_D + 0.03, 2.48, -1.4);   // the rail it runs on
     tag(g, { id: 'ladder', ladder: true });
-    block(ROOM.minX + SHELF_D, ROOM.minX + SHELF_D + 0.55, -1.7, -1.1);
+    block(ROOM.minX + SHELF_D, ROOM.minX + SHELF_D + 0.75, -1.7, -1.1);
   }
 
   /* ---- The essay desk by the door: every essay, face up ---- */
@@ -694,7 +694,7 @@ export function startLibrary({ root, essays = [], onExit }) {
     block(-0.28, 0.28, ROOM.minZ + 1.45, ROOM.minZ + 2.05);
   }
   const globe = new THREE.Group(); globe.position.set(0, 0.57, ROOM.minZ + 1.75); scene.add(globe);
-  let globeSpin = 0;
+  let globeSpin = 0, globeBall = null;
   {
     addCyl(0.06, 0.08, 0.03, M.brass, 0, 0.015, 0, globe, 16);
     addCyl(0.008, 0.008, 0.08, M.brass, 0, 0.06, 0, globe, 6);
@@ -706,7 +706,7 @@ export function startLibrary({ root, essays = [], onExit }) {
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 16), new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.6 }));
     ball.position.y = 0.22; ball.rotation.z = 0.4; globe.add(ball);
     const mer = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.006, 6, 32, Math.PI * 1.2), M.brass); mer.position.y = 0.22; mer.rotation.z = 0.4 - 0.6; globe.add(mer);
-    globe.userData.ball = ball;
+    globeBall = ball; // tag() below replaces userData, so keep the ball here
     tag(globe, { id: 'globe', globe: true });
   }
 
@@ -987,7 +987,7 @@ export function startLibrary({ root, essays = [], onExit }) {
       b.cur = (b.cur || 0) + (want - (b.cur || 0)) * Math.min(1, dt * 10);
       b.book.position.y = b.base.y + b.cur;
     }
-    if (globeSpin > 0) { globe.userData.ball.rotation.y += globeSpin * dt; globeSpin = Math.max(0, globeSpin - dt * 3); }
+    if (globeSpin > 0) { globeBall.rotation.y += globeSpin * dt; globeSpin = Math.max(0, globeSpin - dt * 3); }
     if (hatchSpin > 0) { hatchWheel.rotation.z += dt * 9; hatchSpin -= dt; }
     if ((clockTimer -= dt) <= 0) { clockTimer = 10; tex.clock.userData.draw(new Date()); }
     for (const l of ceilingLamps) l.intensity = 7 * (0.97 + Math.sin(t * 3 + l.position.z) * 0.015);

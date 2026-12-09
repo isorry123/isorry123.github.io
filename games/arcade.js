@@ -545,7 +545,7 @@ function makeCabinet(game, i) {
   g.add(body);
 
   // Neon edge strips tracing the side profile, on both sides.
-  const stripMat = new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(1.6) });
+  const stripMat = new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(1.15) });
   cab.stripMat = stripMat;
   for (const side of [-1, 1]) {
     for (let k = 0; k < PROFILE.length; k++) {
@@ -607,7 +607,7 @@ function makeCabinet(game, i) {
 
   // Colored pool of light on the floor in front.
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.8), new THREE.MeshBasicMaterial({
-    map: A.glow, color: col, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false,
+    map: A.glow, color: col, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false,
   }));
   pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.006, 0.6);
   g.add(pool);
@@ -1078,7 +1078,7 @@ export function startArcade({ root, games, onExit }) {
 
   const floorTex = floorTexture(); floorTex.repeat.set(HALF_W, LEN / 2);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2, LEN),
-    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.22, metalness: 0.6, color: 0xb8b0d0 }));
+    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.5, metalness: 0.3, color: 0xb8b0d0 }));
   floor.rotation.x = -Math.PI / 2; floor.position.z = zMid; scene.add(floor);
 
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2, LEN), new THREE.MeshStandardMaterial({ color: 0x07060b, roughness: 0.9 }));
@@ -1386,7 +1386,7 @@ export function startArcade({ root, games, onExit }) {
   /* ---- Post-processing: bloom makes the neon glow ---- */
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), touchFirst ? 0.6 : 0.7, 0.45, 0.62);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), touchFirst ? 0.45 : 0.5, 0.4, 0.7);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 

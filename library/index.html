@@ -29,6 +29,13 @@
     .lib-list a { font-weight: 700; }
     .lib-list p { margin: 0.2rem 0 0; color: var(--text-muted); }
     body.lib-open { overflow: hidden; }
+    /* In the library: the CRT grain and scanlines are softer, so the room reads clearly. */
+    body.lib-open::before { opacity: 0.08; }
+    body.lib-open::after {
+      background:
+        repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0.1) 3px),
+        radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.45) 100%);
+    }
     #lib-root {
       position: fixed; inset: 0; z-index: 50; background: #0d0804;
       touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;

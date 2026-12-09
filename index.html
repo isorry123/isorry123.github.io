@@ -32,6 +32,13 @@
     html, body { height: 100%; }
     body { overflow: hidden; background: #03141c; }
     body.plain { overflow: auto; }
+    /* Aboard: the CRT grain and scanlines are softer, so the room reads clearly. */
+    body:not(.plain)::before { opacity: 0.08; }
+    body:not(.plain)::after {
+      background:
+        repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0.1) 3px),
+        radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.45) 100%);
+    }
     #sub-root {
       position: fixed; inset: 0; background: #03141c;
       touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
