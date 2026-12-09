@@ -108,6 +108,41 @@
       position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 2rem; text-align: center;
       font-family: Georgia, serif; color: #ffd9a8; letter-spacing: 0.15em;
     }
+    /* The logbook on the training yacht */
+    .rt-log {
+      position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 1rem;
+      background: rgba(4, 8, 20, 0.55); touch-action: auto; user-select: text; -webkit-user-select: text;
+    }
+    .rt-log[hidden] { display: none; }
+    .rt-log-book {
+      width: min(900px, 100%); max-height: calc(100dvh - 2rem); display: grid; grid-template-rows: 1fr auto; gap: 0.75rem;
+      padding: 0.7rem; border-radius: 10px; background: #4a2614;
+      background-image: linear-gradient(90deg, rgba(0,0,0,0.25), transparent 6%, transparent 94%, rgba(0,0,0,0.25));
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), inset 0 0 0 2px rgba(255, 210, 150, 0.15);
+      animation: rt-log-open 0.45s ease-out;
+    }
+    @keyframes rt-log-open { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
+    @media (prefers-reduced-motion: reduce) { .rt-log-book { animation: none; } }
+    .rt-log-pages { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); min-height: 0; overflow: auto; border-radius: 4px; }
+    .rt-log-page {
+      position: relative; padding: clamp(1.2rem, 4vw, 2.4rem) clamp(1.1rem, 4vw, 2.2rem) 2.4rem; min-height: min(440px, 60dvh);
+      color: #3b2a1a; font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; line-height: 1.6;
+      background-color: #e9dcb8;
+      background-image:
+        radial-gradient(ellipse at 20% 15%, rgba(140, 100, 40, 0.18), transparent 45%),
+        radial-gradient(ellipse at 80% 90%, rgba(120, 80, 30, 0.22), transparent 50%),
+        repeating-linear-gradient(180deg, transparent 0 1.55rem, rgba(70, 90, 130, 0.16) 1.55rem calc(1.55rem + 1px));
+    }
+    .rt-log-page + .rt-log-page { box-shadow: inset 14px 0 18px -12px rgba(60, 35, 10, 0.55); }
+    .rt-log-page:first-child:not(:only-child) { box-shadow: inset -14px 0 18px -12px rgba(60, 35, 10, 0.55); }
+    .rt-log-page h3 { margin: 0 0 0.8rem; font-family: Georgia, "Times New Roman", serif; font-size: 1.45rem; font-style: italic; font-weight: 400; color: #2a1c10; text-shadow: none; letter-spacing: 0; text-transform: none; }
+    .rt-log-page p { margin: 0 0 0.9rem; }
+    .rt-log-kicker { font-variant: small-caps; letter-spacing: 0.2em; color: #7a4a22; margin-bottom: 0.2rem !important; }
+    .rt-log-sub { font-style: italic; color: #6a5236; }
+    .rt-log-sketch { display: block; width: min(240px, 80%); margin: 1rem auto 0; color: #4a5a7a; opacity: 0.85; }
+    .rt-log-num { position: absolute; bottom: 0.8rem; left: 0; right: 0; text-align: center; font-size: 0.8rem; color: #8a6a44; }
+    .rt-log-nav { font-family: var(--font-mono); display: flex; justify-content: center; gap: 0.6rem; }
+    .rt-log-nav .rt-btn:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
     @media (max-width: 640px) {
       .rt-title { display: none; }
       .rt-btn { padding: 0.5rem 0.65rem; font-size: 0.8rem; }
@@ -142,8 +177,9 @@
         <h2>What&rsquo;s here</h2>
         <ul>
           <li>A street along the river, lit by red paper lanterns, with a tea stall and a cat</li>
-          <li>Fishing boats: one with a lantern on the bow, one with a sail, one tied up at the steps</li>
+          <li>Fishing boats: one with a lantern on the bow, one tied up at the steps</li>
           <li>A red arched bridge over to the far bank, a torii gate, a five-storey pagoda under the cherry trees, and a temple bell you can ring</li>
+          <li>A jetty out to a little training yacht. Step aboard and read the logbook from the captain&rsquo;s sailing lessons in Japan</li>
           <li>A notice board by the hatch, waiting for something to go on it</li>
         </ul>
       </article>
