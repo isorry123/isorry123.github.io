@@ -1,4 +1,4 @@
-/* The river town: a street in old Japan on a moonlit night, built in three.js.
+/* Nihon: a riverside street in old Japan on a moonlit night, built in three.js.
    Through the hatch next to the arcade on the USS Junpei you come out of a
    brass hatch in a plaster wall at the south end of a street. Wooden houses
    line the right-hand side, a paper lantern at every door; strings of red
@@ -429,16 +429,18 @@ class TownAudio {
   }
   bell() {
     if (!this.on) return;
-    const c = this.ctx, t = c.currentTime + 0.02, out = this.out(0.22, -0.3);
-    for (const [m, a, d] of [[1, 1, 9], [1.004, 0.7, 9], [2.0, 0.4, 6], [2.76, 0.35, 4.5], [5.4, 0.15, 2.5], [8.9, 0.06, 1.2]]) {
-      const o = c.createOscillator(); o.frequency.value = 98 * m;
+    const c = this.ctx, t = c.currentTime + 0.02, out = this.out(0.5, -0.2);
+    // A low hum most speakers can't play, then the partials that carry: a
+    // big bronze bell is mostly heard in its overtones.
+    for (const [m, a, d] of [[1, 0.5, 9], [2.0, 0.9, 8], [2.004, 0.7, 8], [2.76, 0.6, 6], [4.1, 0.45, 4.5], [5.4, 0.3, 3], [8.9, 0.12, 1.5]]) {
+      const o = c.createOscillator(); o.frequency.value = 110 * m;
       const g = c.createGain();
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(a, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
       o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.1);
     }
     const thud = c.createBufferSource(); thud.buffer = this.noise;
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300;
-    const tg = c.createGain(); tg.gain.setValueAtTime(1.2, t); tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+    const tg = c.createGain(); tg.gain.setValueAtTime(0.8, t); tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
     thud.connect(lp).connect(tg).connect(out); thud.start(t, 0, 0.3);
   }
   meow() {
@@ -485,11 +487,11 @@ export function startRiverTown({ root, onExit }) {
   const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); return id; };
 
   root.innerHTML = `
-    <canvas class="rt-canvas" aria-label="3D old-Japan river town at night. A street of wooden houses with paper lanterns runs along a river with fishing boats. A red arched bridge crosses to a torii gate, a five-storey pagoda under cherry trees, and a temple bell."></canvas>
+    <canvas class="rt-canvas" aria-label="Nihon: a 3D old-Japan river street at night. A street of wooden houses with paper lanterns runs along a river with fishing boats. A red arched bridge crosses to a torii gate, a five-storey pagoda under cherry trees, and a temple bell."></canvas>
     <div class="rt-hud">
       <div class="rt-top">
         <button type="button" class="rt-btn" data-act="exit">&#9875; To the sub</button>
-        <span class="rt-title">THE RIVER TOWN</span>
+        <span class="rt-title">日本 &middot; NIHON</span>
         <span class="rt-top-right">
           <button type="button" class="rt-btn" data-act="sound" aria-pressed="false">&#128263; Sound off</button>
         </span>
@@ -807,7 +809,7 @@ export function startRiverTown({ root, onExit }) {
         const [ng, nc] = NOREN[Math.floor(seed * 97) % NOREN.length];
         const nr = addPlane(bw * 0.92, 0.75, norenMat(ng, nc), -0.08, h1 - 0.62, z, -Math.PI / 2, g);
         noren.push({ m: nr, phase: seed * 10 + i });
-        if (lamp) lantern(-0.75, h1 - 0.25, z + bw * 0.55, { glyph: GLYPHS[Math.floor(seed * 31) % GLYPHS.length], light, parent: g });
+        if (lamp) lantern(-0.75, h1 - 0.25, THREE.MathUtils.clamp(z + bw * 0.4, -width / 2 + 0.4, width / 2 - 0.4), { glyph: GLYPHS[Math.floor(seed * 31) % GLYPHS.length], light, parent: g });
       }
     }
     // The little roof over the ground floor, out over the street.
@@ -910,7 +912,13 @@ export function startRiverTown({ root, onExit }) {
     hatchWheel = wheel;
     tag(hatchGroup, { id: 'hatch', hatch: true });
     // A lantern each side of the hatch.
-    for (const dx of [-1.2, 1.2]) lantern(HATCH.x + dx, 2.3, HATCH.z - 0.35, { glyph: '潤', paper: '#efe2c4', light: dx < 0 });
+    for (const dx of [-1.2, 1.2]) {
+      lantern(HATCH.x + dx, 2.3, HATCH.z - 0.35, { glyph: '潤', paper: '#efe2c4', light: dx < 0 });
+      // An iron bracket out from the wall to hang it from.
+      rod(new THREE.Vector3(HATCH.x + dx, 2.75, HATCH.z), new THREE.Vector3(HATCH.x + dx, 2.75, HATCH.z - 0.38), 0.02, M.black);
+      rod(new THREE.Vector3(HATCH.x + dx, 2.45, HATCH.z), new THREE.Vector3(HATCH.x + dx, 2.75, HATCH.z - 0.3), 0.012, M.black);
+      addCyl(0.006, 0.006, 0.18, M.black, HATCH.x + dx, 2.66, HATCH.z - 0.35, scene, 4);
+    }
   }
 
   /* ---- The notice board, waiting for something to go on it ---- */
@@ -1300,7 +1308,7 @@ export function startRiverTown({ root, onExit }) {
   still(folk('robe', 'bun'), 5.35, -3.0, -0.82, 'chat');
   still(folk('jacket', 'topknot', { top: 0x6a2a24 }), 4.6, -2.3, 2.32, 'chat');
   still(folk('robe', 'topknot', { top: 0x1e1e26 }), -22.2, -27.3, Math.PI, 'pray');
-  still(folk('robe', 'bun', { top: 0x4a2a4e, hold: 'cup' }), STALL.x + 0.85, STALL.z + 0.5, -Math.PI / 2, 'drink');
+  still(folk('robe', 'bun', { top: 0x4a2a4e, hold: 'cup' }), STALL.x + 0.85, STALL.z + 0.95, -Math.PI / 2 - 0.3, 'drink');
 
   /* ---- Resize ---- */
   function resize() {
@@ -1506,9 +1514,10 @@ export function startRiverTown({ root, onExit }) {
   function ringBell() {
     if (clock.elapsedTime - bellAt < 2.5) return;
     bellAt = clock.elapsedTime;
+    if (!audio.on) toggleSound();
     logSwing = 1;
     later(() => { bellSwing = 1; audio.bell(); }, 260);
-    flashHint(audio.on ? 'BONNNng&hellip;' : 'BONNNng&hellip; (turn sound on up top to hear it)', 3200);
+    flashHint('BONNNng&hellip;', 3200);
   }
 
   function sitDown() {
@@ -1520,7 +1529,10 @@ export function startRiverTown({ root, onExit }) {
   function standUp() {
     if (mode !== 'sit') return;
     mode = 'walk';
-    player.x = STALL.x + 0.85; player.z = STALL.z;
+    // Step off the bench to the first clear spot beside it.
+    for (const [dx, dz] of [[0.95, -0.4], [0.95, -1.1], [1.3, 0], [0.95, 1.4], [-0.75, 0], [1.6, -1.6]]) {
+      if (!blocked(STALL.x + dx, STALL.z + dz, 0)) { player.x = STALL.x + dx; player.z = STALL.z + dz; break; }
+    }
   }
 
   let leaving = false;
@@ -1557,8 +1569,11 @@ export function startRiverTown({ root, onExit }) {
         right.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
         step.set(0, 0, 0).addScaledVector(right, mx).addScaledVector(fwd, -mz).normalize().multiplyScalar(speed * dt);
         const bx = player.x, bz = player.z;
-        if (!blocked(player.x + step.x, player.z, player.y)) player.x += step.x;
-        if (!blocked(player.x, player.z + step.z, player.y)) player.z += step.z;
+        // If something ever ends up overlapping you, let you walk out of it.
+        const stuck = blocked(player.x, player.z, player.y);
+        const free = (x, z) => stuck ? groundAt(x, z) !== null : !blocked(x, z, player.y);
+        if (free(player.x + step.x, player.z)) player.x += step.x;
+        if (free(player.x, player.z + step.z)) player.z += step.z;
         player.y = groundAt(player.x, player.z) ?? player.y;
         bob += Math.hypot(player.x - bx, player.z - bz) * 6.5;
       }

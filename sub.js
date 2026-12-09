@@ -7,7 +7,7 @@
    captain's log (opens the chart of every note), a compass, a lamp, coffee.
 
    This is the front door of the site (/). Hatches: west to the arcade and
-   the river town (old Japan, by moonlight), east to the tavern, and a ladder up through the ceiling to /now. The chart on
+   Nihon (old Japan, by moonlight), east to the tavern, and a ladder up through the ceiling to /now. The chart on
    the back wall (or the Chart button) opens a plain list of every note.
 
    Things to play with: the sonar (ping), the fire-control desk (torpedo), the
@@ -623,7 +623,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
       </div>
       <nav class="sub-sr" aria-label="Hatches and notes">
         <a href="/games/">Hatch to the arcade</a>
-        <a href="/japan/">Hatch to the river town</a>
+        <a href="/japan/">Hatch to Nihon</a>
         <a href="/media/">Hatch to the tavern</a>
         <a href="/now/">Ladder up to /now</a>
         <button type="button" data-act="paper">Read the Junpei Gazette (a video from the captain)</button>
@@ -925,9 +925,9 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     tag(spy, { id: 'spyglass', spyglass: true });
   }
 
-  /* ---- Hatches: arcade and river town (west), tavern (east) ---- */
+  /* ---- Hatches: arcade and Nihon (west), tavern (east) ---- */
   const hatches = [];
-  function hatch({ side, z, label, href, signText, signColor, signFont }) {
+  function hatch({ side, z, label, name, href, signText, signColor, signFont }) {
     const g = new THREE.Group();
     g.position.set(side * (ROOM.maxX - 0.01), 0, z);
     g.rotation.y = -side * Math.PI / 2;
@@ -939,14 +939,14 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     const wh = wheel(0.2, 0.022, M.brass, 3); wh.position.set(0, 1.08, 0.1); g.add(wh);
     for (const y of [0.45, 1.8]) addBox(0.12, 0.06, 0.06, M.iron, 0.5, y, 0.05, g); // hinges
     const sign = addPlane(1.05, 0.2, new THREE.MeshBasicMaterial({ map: signTexture(signText, { color: signColor, font: signFont }), toneMapped: false }), 0, 2.26, 0.05, 0, g);
-    const data = { id: 'hatch-' + label, hatch: true, label, href, wheel: wh };
+    const data = { id: 'hatch-' + label, hatch: true, label, href, wheel: wh, place: name || 'the ' + label.toLowerCase() };
     tag(g, data);
     hatches.push(data);
     void sign;
     return data;
   }
   hatch({ side: -1, z: 0, label: 'ARCADE', href: '/games/', signText: 'ARCADE', signColor: '#ff3ec8', signFont: `bold 120px ${MONO}` });
-  hatch({ side: -1, z: 2, label: 'RIVER TOWN', href: '/japan/', signText: 'RIVER TOWN', signColor: '#ff7a4a', signFont: `bold 104px ${SERIF}` });
+  hatch({ side: -1, z: 2, label: 'NIHON', name: 'Nihon', href: '/japan/', signText: '日本 NIHON', signColor: '#ff7a4a', signFont: `bold 104px ${SERIF}` });
   hatch({ side: 1, z: 0, label: 'TAVERN', href: '/media/', signText: 'THE SQUEEZEBOX', signColor: '#f4d26b', signFont: `bold 96px ${SERIF}` });
 
   /* ---- Ladder up to the garden (south-east) ---- */
@@ -1514,7 +1514,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     if (leaving) return;
     leaving = true;
     audio.hatch();
-    flashHint(d.ladder ? 'Climbing topside to /now&hellip;' : `Opening the hatch to the ${d.label.toLowerCase()}&hellip;`, 3000);
+    flashHint(d.ladder ? 'Climbing topside to /now&hellip;' : `Opening the hatch to ${d.place}&hellip;`, 3000);
     const spinUntil = performance.now() + 650;
     spinning = d.wheel ? { wheel: d.wheel, until: spinUntil } : null;
     later(() => { mouse.unlock(); location.href = d.href; }, 700);
@@ -1730,7 +1730,7 @@ export function startSub({ root, notes = [], from = '', chart, gazetteVideo = ''
     if (d.lamp) return `<b>Oil lamp</b> &middot; ${verb} to turn it ${knick.lamp.on ? 'down' : 'up'}`;
     if (d.mug) return `<b>Coffee</b> &middot; ${verb} to take a sip`;
     if (d.spyglass) return `<b>Spyglass</b> &middot; ${verb} to have a look`;
-    if (d.hatch) return `<b>Hatch to the ${d.label.toLowerCase()}</b> &middot; ${verb} to go through`;
+    if (d.hatch) return `<b>Hatch to ${d.place}</b> &middot; ${verb} to go through`;
     if (d.ladder) return `<b>Ladder topside</b> &middot; ${verb} to climb up to /now`;
     if (d.sonar) return `<b>Sonar</b> &middot; ${verb} to ping${touchFirst ? '' : ' (or press P)'}`;
     if (d.fire) return `<b>Fire control</b> &middot; ${tubeState === 'ready' ? `${verb} to fire a torpedo${touchFirst ? '' : ' (or press F)'}` : 'tube 1 is busy'}`;
