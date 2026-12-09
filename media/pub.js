@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
 import { pointerLook } from '/assets/pointer-look.js';
+import { createCrowd, GREETINGS } from '/assets/people.js';
 
 const EYE = 1.6;
 const SERIF = 'Georgia, "Times New Roman", serif';
@@ -617,6 +618,54 @@ export function startPub({ root, videoId, playlistId, onExit }) {
   const exitSign = addPlane(0.9, 0.22, new THREE.MeshBasicMaterial({ map: exitTexture() }), 0, 2.45, SZ - 0.03, Math.PI);
   exitSign.userData.exit = true;
 
+  /* ---- Regulars (the figures come from /assets/people.js) ---- */
+  const folks = [];
+  const crowd = createCrowd({ THREE, scene, shadows: false, getPlayer: () => player, tag: o => folks.push(o) });
+  const any = a => a[Math.floor(Math.random() * a.length)];
+  const TOPS = [0x2a4a3a, 0x6a2a24, 0x2a3a6a, 0x8a6a4a, 0x3a3a42, 0xc8b89a, 0x5a2a3a, 0x2f5a6a, 0xa8402a, 0x4a5a2a];
+  const BOTTOMS = [0x24242c, 0x2a3a5a, 0x3a2e24, 0x4a4a52];
+  const pal = (more = {}) => ({ style: 'shirt', top: any(TOPS), bottom: any(BOTTOMS), ...more });
+  const keepClear = (x, z, r = 0.25) => block(x - r, x + r, z - r, z + r);
+  // Behind the bar.
+  crowd.walker(pal({ top: 0xe8e2d4, apron: 0x1a1a1e, hair: 'short', beard: true }), [[6.0, -3.6, 4, -Math.PI / 2], [6.0, -0.6, 3, Math.PI / 2], [6.0, 2.4, 4, -Math.PI / 2]], 0.8);
+  // On the stools, facing the bar.
+  const STOOL_Y = 0.815, stoolZ = i => BAR.minZ + 0.6 + i * 1.1;
+  crowd.sitter(pal({ hold: 'mug', hat: 'flat', hair: 'short' }), 4.05, stoolZ(0), Math.PI / 2, STOOL_Y, 'drink');
+  crowd.sitter(pal({ hair: 'long' }), 4.05, stoolZ(2), Math.PI / 2, STOOL_Y, 'lean');
+  crowd.sitter(pal({ hold: 'mug', hair: 'bald', beard: true }), 4.05, stoolZ(4), Math.PI / 2 - 0.3, STOOL_Y, 'drink');
+  crowd.sitter(pal({ hair: 'ponytail' }), 4.05, stoolZ(5), Math.PI / 2 + 0.5, STOOL_Y, 'chat');
+  crowd.sitter(pal({ hold: 'mug', hat: 'beanie', hair: 'short' }), 4.05, stoolZ(7), Math.PI / 2, STOOL_Y, 'drink');
+  crowd.stander(pal({ hold: 'mug', hair: 'short', glasses: true }), 4.1, stoolZ(3) - 0.55, Math.PI / 2 + 0.6, 'drink'); keepClear(4.1, stoolZ(3) - 0.55);
+  // In the booths, across the table from each other.
+  const BX = ROOM.minX + 0.55, BENCH_Y = 0.52;
+  crowd.sitter(pal({ hold: 'mug' }), BX, BOOTHS[0] - 0.85, 0, BENCH_Y, 'drink');
+  crowd.sitter(pal({ hair: 'bun' }), BX, BOOTHS[0] + 0.85, Math.PI, BENCH_Y, 'chat');
+  crowd.sitter(pal({ hair: 'long' }), BX, BOOTHS[1] - 0.85, 0, BENCH_Y, 'chat');
+  crowd.sitter(pal({ hold: 'mug', beard: true, hair: 'short' }), BX, BOOTHS[1] + 0.85, Math.PI, BENCH_Y, 'drink');
+  crowd.sitter(pal({ hold: 'mug', hat: 'flat' }), BX, BOOTHS[2] + 0.85, Math.PI, BENCH_Y, 'drink');
+  // Round the tables: a seat k is at angle (k / 4) * 2π + π/4 from the middle.
+  function atTable(i, k, look, mood) {
+    const [x, z] = TABLES[i], a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+    crowd.sitter(look, x + Math.sin(a) * 0.8, z + Math.cos(a) * 0.8, a + Math.PI, 0.49, mood);
+  }
+  atTable(0, 1, pal({ hair: 'ponytail' }), 'clap');
+  atTable(0, 2, pal({ hold: 'mug', hair: 'short' }), 'drink');
+  atTable(2, 0, pal({ hold: 'mug' }), 'drink');
+  atTable(2, 1, pal({ hair: 'bun' }), 'chat');
+  atTable(2, 3, pal({ hat: 'cap', hair: 'short' }), 'chat');
+  atTable(3, 2, pal({ hold: 'mug', beard: true }), 'drink');
+  atTable(3, 3, pal({ hair: 'long' }), 'chat');
+  atTable(4, 0, pal({ hold: 'mug', glasses: true, hair: 'bald' }), 'drink');
+  // Dancing in front of the stage, someone cheering the band.
+  crowd.stander(pal({ hair: 'long' }), -1.6, -6.6, Math.PI + 0.2, 'dance'); keepClear(-1.6, -6.6);
+  crowd.stander(pal({ hair: 'short' }), -0.8, -6.3, Math.PI - 0.3, 'dance'); keepClear(-0.8, -6.3);
+  crowd.stander(pal({ hold: 'mug', hat: 'flat' }), 1.6, -6.4, Math.PI, 'cheer'); keepClear(1.6, -6.4);
+  // Warming up by the fire, and a darts player sizing up the board.
+  crowd.stander(pal({ hold: 'mug', hair: 'short' }), FX + 0.3, SZ - 1.3, 0.1, 'watch'); keepClear(FX + 0.3, SZ - 1.3);
+  crowd.stander(pal({ hair: 'ponytail' }), 3.4, SZ - 2.2, 0, 'watch'); keepClear(3.4, SZ - 2.2);
+  // A server doing the rounds of the tables.
+  crowd.walker(pal({ top: 0x1a1a1e, apron: 0xe8e2d4, hair: 'bun', hold: 'mug' }), [[3.4, 4.5, 2, null], [2.2, 2.4, 0], [-0.8, 2.4, 3, -Math.PI / 2], [-0.8, -1.8, 0], [2.5, -1.8, 3, Math.PI], [3.4, -5.6, 3, null]], 0.9);
+
   /* ---- Piano accordion on table two ---- */
   const accordion = (() => {
     const g = new THREE.Group();
@@ -779,7 +828,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
     const r = 0.28;
     if (x < ROOM.minX + r || x > ROOM.maxX - r || z < ROOM.minZ + r || z > ROOM.maxZ - r) return true;
     for (const b of obstacles) if (x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) return true;
-    return false;
+    return crowd.blocks(x, z);
   }
   function placeCamera() {
     camera.position.set(player.x, EYE + Math.sin(bob) * (reduceMotion ? 0 : 0.022), player.z);
@@ -879,7 +928,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
   /* ---- Looking at and using things ---- */
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  function targets() { return [...frames, accordion.group, screenMesh, door, exitSign]; }
+  function targets() { return [...frames, accordion.group, screenMesh, door, exitSign, ...folks]; }
   function hitAt(x, y) {
     ray.setFromCamera(ndc.set(x, y), camera);
     ray.far = 14;
@@ -901,6 +950,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
     if (d.accordion) return `<b>Piano accordion</b> &middot; ${verb} to play a jig`;
     if (d.screen) return hasVideo ? `<b>The stage</b> &middot; ${verb} to ${ytState.muted ? 'unmute' : 'mute'}${playlistId ? (touchFirst ? ' &middot; &#9197; button up top skips a song' : ' &middot; <b>N</b> skips to the next song') : ''}` : '';
     if (d.exit) return `<b>Front door</b> &middot; ${verb} to head back to the submarine`;
+    if (d.person) return `<b>One of the regulars</b> &middot; ${verb} to say hello`;
     return '';
   }
   function use(d = hovered) {
@@ -911,6 +961,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
       if (dur) { squeezeUntil = performance.now() + dur * 1000; flashHint('&#127925; A wee jig in D'); }
     } else if (d.screen) toggleMute();
     else if (d.exit) { mouse.unlock(); onExit(); }
+    else if (d.person) { crowd.greet(d); flashHint(`${GREETINGS.pub[Math.floor(Math.random() * GREETINGS.pub.length)]} They raise a glass.`, 3000); }
   }
 
   let hintTimer = 0;
@@ -968,14 +1019,16 @@ export function startPub({ root, videoId, playlistId, onExit }) {
       placeCamera();
 
       const next = hitAt(0, 0);
-      const key = next && (next.photo?.src || (next.accordion && 'acc') || (next.screen && 'screen') || (next.exit && 'exit'));
-      const prevKey = hovered && (hovered.photo?.src || (hovered.accordion && 'acc') || (hovered.screen && 'screen') || (hovered.exit && 'exit'));
+      const key = next && (next.person && next.id || next.photo?.src || (next.accordion && 'acc') || (next.screen && 'screen') || (next.exit && 'exit'));
+      const prevKey = hovered && (hovered.person && hovered.id || hovered.photo?.src || (hovered.accordion && 'acc') || (hovered.screen && 'screen') || (hovered.exit && 'exit'));
       if (key !== prevKey) {
         hovered = next;
         const html = describe(hovered);
         hint.innerHTML = html; hint.hidden = !html;
       }
     }
+
+    crowd.update(dt, t);
 
     // The accordion breathes while it plays.
     const squeezing = performance.now() < squeezeUntil;
@@ -1006,6 +1059,9 @@ export function startPub({ root, videoId, playlistId, onExit }) {
   });
   frame();
 
+  // ?debug exposes the scene for poking at from the console.
+  if (new URLSearchParams(location.search).has('debug')) window.__pub = { scene, camera, player, crowd };
+
   return function stop() {
     mouse.unlock();
     ac.abort();
@@ -1019,6 +1075,7 @@ export function startPub({ root, videoId, playlistId, onExit }) {
     });
     Object.values(tex).forEach(t => t.dispose());
     disposables.forEach(d => d.dispose());
+    crowd.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
     root.innerHTML = '';

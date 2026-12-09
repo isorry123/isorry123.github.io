@@ -23,6 +23,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { pointerLook } from '/assets/pointer-look.js';
+import { createCrowd, GREETINGS } from '/assets/people.js';
 
 const EYE = 1.6;
 const SOUND_KEY = 'rivertown-sound';
@@ -1276,198 +1277,30 @@ export function startRiverTown({ root, onExit }) {
     return { pts, seeds, pos };
   })();
 
-  /* ---- Townsfolk ----
-     Low-poly people built like the fisherman: a robe or a short jacket,
-     arms and legs on pivots so they swing as they walk, a head that turns
-     to look at you, and now and then a hat, an umbrella or a hand lantern.
-     Each walks a route of stops; at a stop they wait, sometimes facing a
-     doorway or the pagoda, sometimes bowing. They stop for you if you're
-     in the way, and bow if you click them. */
-  const people = [];
-  const SKIN = [0xe8c4a0, 0xd9b08a, 0xc89a74];
+  /* ---- Townsfolk (the figures come from /assets/people.js) ---- */
+  const crowd = createCrowd({ THREE, scene, shadows, getPlayer: () => player, groundAt: (x, z) => groundAt(x, z), tag: o => targets.push(o) });
+  disposables.push({ dispose: crowd.dispose });
   const ROBES = [0x2a3a6a, 0x3a5a8a, 0x8fa8c8, 0xc8c0b0, 0x4a2a4e, 0x8a6a2a, 0x3a5a4a, 0x1e1e26, 0x5a6a7a, 0x7a3a4a, 0x2f6a6a];
   const OBIS = [0xd8b04a, 0xb8382a, 0xe8e0d0, 0x3a6a8a, 0x9a4a6a];
   const any = a => a[Math.floor(Math.random() * a.length)];
-  const matCache = new Map();
-  const solid = c => { if (!matCache.has(c)) matCache.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 })); return matCache.get(c); };
-
-  function person({ style = 'robe', robe = any(ROBES), obi = any(OBIS), hair = 'bun', hat = false, umbrella = false, lamp = false, pole = false, light = false, scale = 1 } = {}) {
-    const root = new THREE.Group(); root.scale.setScalar(scale); scene.add(root);
-    const skin = solid(any(SKIN)), cloth = solid(robe), dark = solid(0x16141a), sash = solid(obi);
-    const hipY = 0.82;
-    // Legs: pivots at the hip, a sandal on each foot.
-    const legs = [-1, 1].map(s => {
-      const leg = new THREE.Group(); leg.position.set(s * 0.08, hipY, 0); root.add(leg);
-      addCyl(0.05, 0.045, 0.74, style === 'robe' ? skin : dark, 0, -0.39, 0, leg, 6);
-      addBox(0.09, 0.05, 0.2, solid(0x4a3020), 0, -0.79, 0.03, leg);
-      return leg;
-    });
-    // A long robe falls over the legs; a jacket stops at the thigh.
-    if (style === 'robe') addCyl(0.2, 0.27, 0.74, cloth, 0, hipY - 0.37 + 0.02, 0, root, 10);
-    // Upper body on its own pivot, so it can bow.
-    const torso = new THREE.Group(); torso.position.y = hipY; root.add(torso);
-    addCyl(0.17, 0.2, style === 'robe' ? 0.6 : 0.62, cloth, 0, 0.3, 0, torso, 10);
-    if (style !== 'robe') addCyl(0.21, 0.23, 0.22, cloth, 0, -0.06, 0, torso, 10); // jacket skirt
-    addCyl(0.205, 0.205, 0.12, sash, 0, 0.1, 0, torso, 10);                        // obi
-    // A white collar in a V.
-    const collar = addBox(0.03, 0.22, 0.02, solid(0xe8e0d0), 0.04, 0.48, 0.17, torso); collar.rotation.z = 0.5;
-    const collar2 = addBox(0.03, 0.22, 0.02, solid(0xe8e0d0), -0.04, 0.48, 0.17, torso); collar2.rotation.z = -0.5;
-    const head = new THREE.Group(); head.position.y = 0.66; torso.add(head);
-    const face = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12), skin); face.position.y = 0.06; face.scale.set(0.95, 1.08, 1); head.add(cast(face));
-    const hairMat = solid(0x0c0b0e);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
-    cap.position.set(0, 0.08, -0.01); cap.rotation.x = -0.25; head.add(cap);
-    if (hair === 'bun') {
-      const bun = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), hairMat); bun.position.set(0, 0.2, -0.04); bun.scale.set(1.3, 0.8, 1); head.add(bun);
-      const pin = rod(new THREE.Vector3(-0.13, 0.22, -0.05), new THREE.Vector3(0.13, 0.19, -0.03), 0.006, solid(0xd8b04a), head, 4); void pin;
-    } else if (hair === 'topknot') {
-      const knot = addCyl(0.02, 0.02, 0.12, hairMat, 0, 0.2, 0.0, head, 6); knot.rotation.x = Math.PI / 2;
-    }
-    if (hat) {
-      const kasa = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.18, 16), M.straw); kasa.position.y = 0.23; head.add(cast(kasa));
-    }
-    // Arms: pivots at the shoulders, wide kimono sleeves.
-    const arms = [-1, 1].map(s => {
-      const arm = new THREE.Group(); arm.position.set(s * 0.21, 0.54, 0); torso.add(arm);
-      addCyl(0.055, 0.085, 0.42, cloth, 0, -0.21, 0, arm, 8);
-      if (style === 'robe') addBox(0.03, 0.26, 0.2, cloth, s * 0.03, -0.3, -0.02, arm); // hanging sleeve
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), skin); hand.position.y = -0.46; arm.add(hand);
-      return arm;
-    });
-    // Props held in the right hand.
-    const hold = { arm: null, rx: 0 };
-    if (umbrella) {
-      hold.arm = arms[1]; hold.rx = -1.2;
-      const u = new THREE.Group(); u.position.y = -0.46; arms[1].add(u); u.rotation.x = 1.2; // keep it upright when the arm is raised
-      addCyl(0.01, 0.01, 1.0, M.darkWood, 0, 0.45, 0, u, 4);
-      const colors = [0xb8301e, 0x2a3a6a, 0xd8b04a, 0x5a2a4a];
-      const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.28, 18, 1, true), new THREE.MeshStandardMaterial({ color: any(colors), side: THREE.DoubleSide, roughness: 0.8 }));
-      canopy.position.y = 0.95; u.add(cast(canopy));
-      addCyl(0.03, 0.03, 0.05, M.darkWood, 0, 1.1, 0, u, 6);
-    } else if (lamp) {
-      hold.arm = arms[1]; hold.rx = -0.5;
-      const stick = new THREE.Group(); stick.position.y = -0.46; arms[1].add(stick); stick.rotation.x = 0.5;
-      rod(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.05, 0.4), 0.008, M.darkWood, stick, 4);
-      lantern(0, -0.14, 0.4, { parent: stick, scale: 0.55, light, glyph: '' });
-    } else if (pole) {
-      // A carrying pole across the shoulders with a bucket at each end.
-      hold.arm = arms[1]; hold.rx = -0.4;
-      const p = addBox(1.5, 0.04, 0.04, M.darkWood, 0, 0.6, 0, torso); void p;
-      for (const s of [-1, 1]) {
-        addCyl(0.004, 0.004, 0.45, M.rope, s * 0.7, 0.38, 0, torso, 3);
-        addCyl(0.13, 0.11, 0.22, M.wood, s * 0.7, 0.1, 0, torso, 10);
-      }
-    }
-    const data = { id: 'person-' + people.length, person: true };
-    tag(root, data);
-    const p = { root, torso, head, legs, arms, hold, style, data, phase: rnd(0, 10), x: 0, z: 0, yaw: 0, bow: 0, bowT: 0, look: 0, sit: false };
-    people.push(p);
-    return p;
-  }
-
-  /* A route: stops [x, z, wait seconds, face yaw or null, 'bow'?]. Walks the
-     stops in order, then back again. */
-  function walker(opts, stops, speed = 1.0) {
-    const p = person(opts);
-    p.route = { stops, i: 0, dir: 1, wait: rnd(0, 2), speed: speed * rnd(0.9, 1.1) };
-    const s = stops[Math.floor(Math.random() * stops.length)];
-    p.route.i = stops.indexOf(s);
-    p.x = s[0]; p.z = s[1];
-    return p;
-  }
-  function stander(opts, x, z, yaw, mood = 'idle') {
-    const p = person(opts);
-    p.x = x; p.z = z; p.yaw = yaw; p.mood = mood;
-    obstacles.push({ x, z, r: 0.3 });
-    return p;
-  }
-
+  const folk = (style, hair, more = {}) => ({ style, hair, top: any(ROBES), bottom: 0x16141a, sash: any(OBIS), hairColor: 0x0c0b0e, skin: any([0xe8c4a0, 0xd9b08a, 0xc89a74]), ...more });
+  const handLamp = light => parent => lantern(0, 0, 0, { parent, scale: 0.55, light });
   // Up and down the street.
-  walker({ style: 'robe', hair: 'bun', umbrella: true }, [[3.4, 11, 3, null], [3.4, -6, 0], [4.9, -20, 4, Math.PI / 2], [3.4, -40, 3, null]], 0.9);
-  walker({ style: 'jacket', hair: 'topknot', hat: true }, [[3.9, -39, 2, null], [3.9, 10.5, 3, null]], 1.25);
-  walker({ style: 'robe', hair: 'topknot', lamp: true, light: true }, [[3.1, 8, 2, null], [3.1, -30, 2, null]], 1.0);
-  walker({ style: 'robe', hair: 'bun' }, [[4.6, 6, 5, Math.PI / 2], [2.4, 1, 0], [2.4, -25, 0], [5.0, -33, 6, Math.PI / 2]], 0.85);
-  walker({ style: 'jacket', hair: 'topknot', pole: true }, [[1.8, -1, 1, null], [1.8, -40, 2, null]], 1.1);
+  crowd.walker(folk('robe', 'bun', { hold: 'umbrella' }), [[3.4, 11, 3, null], [3.4, -6, 0], [4.9, -20, 4, Math.PI / 2], [3.4, -40, 3, null]], 0.9);
+  crowd.walker(folk('jacket', 'topknot', { hat: 'kasa' }), [[3.9, -39, 2, null], [3.9, 10.5, 3, null]], 1.25);
+  crowd.walker(folk('robe', 'topknot', { hold: 'lamp', lamp: handLamp(true) }), [[3.1, 8, 2, null], [3.1, -30, 2, null]], 1.0);
+  crowd.walker(folk('robe', 'bun'), [[4.6, 6, 5, Math.PI / 2], [2.4, 1, 0], [2.4, -25, 0], [5.0, -33, 6, Math.PI / 2]], 0.85);
+  crowd.walker(folk('jacket', 'topknot', { hold: 'pole' }), [[1.8, -1, 1, null], [1.8, -40, 2, null]], 1.1);
   // Over the bridge to the pagoda and back.
-  walker({ style: 'robe', hair: 'bun', lamp: true, light: true }, [[2.6, -12, 2, null], [2.2, -18, 0], [0.3, -18, 0], [-16.8, -18, 0], [-19.6, -18, 0], [-21.2, -23.5, 0], [-23.5, -27.4, 6, Math.PI, 'bow']], 0.9);
-  walker({ style: 'jacket', hair: 'topknot', hat: true }, [[-18.8, -2, 3, null], [-18.8, -40, 3, null]], 1.05);
-  // Standing about: two neighbours chatting in a doorway, someone praying
-  // at the pagoda, someone at the tea stall.
-  stander({ style: 'robe', hair: 'bun' }, 5.35, -3.0, -0.82, 'chat');
-  stander({ style: 'jacket', hair: 'topknot', robe: 0x6a2a24 }, 4.6, -2.3, 2.32, 'chat');
-  stander({ style: 'robe', hair: 'topknot', robe: 0x1e1e26 }, -22.2, -27.3, Math.PI, 'pray');
-  {
-    const tea = person({ style: 'robe', hair: 'bun', robe: 0x4a2a4e });
-    tea.x = STALL.x + 0.85; tea.z = STALL.z + 0.5; tea.yaw = -Math.PI / 2; tea.mood = 'tea';
-    obstacles.push({ x: tea.x, z: tea.z, r: 0.3 });
-  }
-
-  function updatePeople(dt, t) {
-    for (const p of people) {
-      let moving = false;
-      const r = p.route;
-      if (r && p.bowT <= 0) {
-        const s = r.stops[r.i];
-        if (r.wait > 0) {
-          r.wait -= dt;
-          if (s[3] != null) p.yaw = turnTo(p.yaw, s[3], dt * 3);
-          if (s[4] === 'bow' && r.wait > 1 && r.wait < 2.6) p.bow = Math.min(1, p.bow + dt * 2);
-          if (r.wait <= 0) {
-            if (r.i + r.dir >= r.stops.length || r.i + r.dir < 0) r.dir *= -1;
-            r.i += r.dir;
-          }
-        } else {
-          const dx = s[0] - p.x, dz = s[1] - p.z, d = Math.hypot(dx, dz);
-          if (d < 0.08) { r.wait = s[2] || 0.0001; }
-          else {
-            // Wait for the player if they're standing right in the way.
-            const px = player.x - p.x, pz = player.z - p.z, pd = Math.hypot(px, pz);
-            const ahead = pd < 0.9 && (px * dx + pz * dz) / (pd * d + 1e-6) > 0.4;
-            p.yaw = turnTo(p.yaw, Math.atan2(dx, dz), dt * 6);
-            if (!ahead) {
-              const step = Math.min(d, r.speed * dt);
-              p.x += (dx / d) * step; p.z += (dz / d) * step;
-              moving = true;
-            }
-          }
-        }
-      }
-      // Walk cycle.
-      if (moving) p.phase += dt * (r.speed * 5.2);
-      const k = moving ? 1 : 0;
-      p.walk = (p.walk ?? 0) + (k - (p.walk ?? 0)) * Math.min(1, dt * 8);
-      const sw = Math.sin(p.phase) * p.walk;
-      const legAmp = p.style === 'robe' ? 0.32 : 0.55;
-      if (p.sit) {
-        p.legs.forEach(l => { l.rotation.x = -1.45; });
-      } else {
-        p.legs[0].rotation.x = sw * legAmp; p.legs[1].rotation.x = -sw * legAmp;
-      }
-      p.arms[0].rotation.x = -sw * 0.4;
-      if (p.hold.arm) p.hold.arm.rotation.x = p.hold.rx + sw * 0.05; else p.arms[1].rotation.x = sw * 0.4;
-      // Moods for people standing still.
-      if (p.mood === 'chat' && !p.hold.arm) { p.arms[1].rotation.x = -0.5 - Math.max(0, Math.sin(t * 1.3 + p.phase)) * 0.5; p.head.rotation.z = Math.sin(t * 0.9 + p.phase) * 0.08; }
-      if (p.mood === 'pray') { p.arms.forEach((a, i) => { a.rotation.x = -1.1; a.rotation.z = (i ? 1 : -1) * 0.55; }); p.bow = 0.25 + Math.max(0, Math.sin(t * 0.4 + p.phase)) * 0.5; }
-      if (p.mood === 'tea') { const lift = Math.max(0, Math.sin(t * 0.5 + p.phase)); p.arms[1].rotation.x = -0.6 - lift * 1.1; p.arms[0].rotation.x = -0.6; }
-      // Bowing back when clicked.
-      if (p.bowT > 0) { p.bowT -= dt; p.bow = Math.min(1, p.bow + dt * 3); }
-      else if (p.mood !== 'pray' && !(r && r.wait > 1 && r.stops[r.i][4] === 'bow')) p.bow = Math.max(0, p.bow - dt * 2);
-      p.torso.rotation.x = p.bow * 0.6;
-      // Look at the player when they're close.
-      const lx = player.x - p.x, lz = player.z - p.z, ld = Math.hypot(lx, lz);
-      let want = 0;
-      if (ld < 3.2 && ld > 0.01) want = THREE.MathUtils.clamp(wrapAngle(Math.atan2(lx, lz) - p.yaw), -1.0, 1.0);
-      p.look += (want - p.look) * Math.min(1, dt * 3);
-      p.head.rotation.y = p.look;
-      // Place it: on the ground, the bridge, or the bench.
-      const gy = p.sit ? 0.06 : (groundAt(p.x, p.z) ?? 0);
-      p.root.position.set(p.x, gy + Math.abs(sw) * 0.025, p.z);
-      p.root.rotation.y = p.yaw;
-    }
-  }
-  const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
-  const turnTo = (a, b, k) => a + wrapAngle(b - a) * Math.min(1, k);
-  const GREETINGS = ['&ldquo;Konbanwa.&rdquo; Good evening', '&ldquo;Lovely moon tonight.&rdquo;', '&ldquo;Have you tried the tea stall?&rdquo;', '&ldquo;The bell across the river is very old.&rdquo;', '&ldquo;Mind the cat. She owns this street.&rdquo;', '&ldquo;You came through the round brass door? Strange.&rdquo;'];
+  crowd.walker(folk('robe', 'bun', { hold: 'lamp', lamp: handLamp(true) }), [[2.6, -12, 2, null], [2.2, -18, 0], [0.3, -18, 0], [-16.8, -18, 0], [-19.6, -18, 0], [-21.2, -23.5, 0], [-23.5, -27.4, 6, Math.PI, 'bow']], 0.9);
+  crowd.walker(folk('jacket', 'topknot', { hat: 'kasa' }), [[-18.8, -2, 3, null], [-18.8, -40, 3, null]], 1.05);
+  // Standing about: neighbours chatting in a doorway, someone praying at
+  // the pagoda, someone with a cup at the tea stall.
+  const still = (look, x, z, yaw, mood) => { crowd.stander(look, x, z, yaw, mood); obstacles.push({ x, z, r: 0.3 }); };
+  still(folk('robe', 'bun'), 5.35, -3.0, -0.82, 'chat');
+  still(folk('jacket', 'topknot', { top: 0x6a2a24 }), 4.6, -2.3, 2.32, 'chat');
+  still(folk('robe', 'topknot', { top: 0x1e1e26 }), -22.2, -27.3, Math.PI, 'pray');
+  still(folk('robe', 'bun', { top: 0x4a2a4e, hold: 'cup' }), STALL.x + 0.85, STALL.z + 0.5, -Math.PI / 2, 'drink');
 
   /* ---- Resize ---- */
   function resize() {
@@ -1496,7 +1329,7 @@ export function startRiverTown({ root, onExit }) {
     const r = 0.28;
     const gy = groundAt(x, z);
     if (gy === null || Math.abs(gy - fromY) > 0.45) return true;
-    for (const p of people) if (p.route && Math.hypot(x - p.x, z - p.z) < 0.5) return true;
+    if (crowd.blocks(x, z)) return true;
     for (const o of obstacles) {
       if (o.r != null) { if (Math.hypot(x - o.x, z - o.z) < o.r + r) return true; }
       else if (x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r) return true;
@@ -1656,9 +1489,8 @@ export function startRiverTown({ root, onExit }) {
     else if (d.pagoda) flashHint('The doors are shut. Five roofs, one each for earth, water, fire, wind and sky', 4000);
     else if (d.fisherman) flashHint('The fisherman lifts his hat. He&rsquo;s been out since sundown and caught nothing yet', 3800);
     else if (d.person) {
-      const p = people.find(q => q.data === d);
-      if (p) { p.bowT = 1.4; p.look = 0; }
-      flashHint(`${GREETINGS[Math.floor(Math.random() * GREETINGS.length)]}. They bow.`, 3200);
+      crowd.greet(d);
+      flashHint(`${GREETINGS.town[Math.floor(Math.random() * GREETINGS.town.length)]}. They bow.`, 3200);
     }
     else if (d.moored) flashHint('A yakatabune, tied up for the night. The lantern is still lit for whoever comes back for it', 3800);
   }
@@ -1737,7 +1569,7 @@ export function startRiverTown({ root, onExit }) {
     if (sitBlend < 0.001) sitBlend = 0;
     placeCamera(dt);
 
-    updatePeople(dt, t);
+    crowd.update(dt, t);
     const next = hitAt(0, 0);
     if ((next?.id) !== (hovered?.id)) {
       hovered = next;
@@ -1811,7 +1643,7 @@ export function startRiverTown({ root, onExit }) {
   frame();
 
   // ?debug exposes the scene for poking at from the console.
-  if (new URLSearchParams(location.search).has('debug')) window.__town = { scene, camera, player, ringBell, sitDown, THREE, people };
+  if (new URLSearchParams(location.search).has('debug')) window.__town = { scene, camera, player, ringBell, sitDown, THREE, crowd };
 
   return function stop() {
     mouse.unlock();
