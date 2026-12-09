@@ -150,8 +150,12 @@
     }
     @media (max-width: 560px) {
       .pub-title { display: none; }
-      .pub-btn { padding: 0.5rem 0.65rem; font-size: 0.8rem; }
+      .pub-btn { padding: 0.5rem 0.65rem; font-size: 0.8rem; white-space: nowrap; }
+      .pub-btn kbd { display: none; }
+      .pub-top { align-items: flex-start; }
+      .pub-top-right { flex-wrap: wrap; justify-content: flex-end; }
     }
+    @media (pointer: coarse) { .pub-btn kbd { display: none; } }
   </style>
 </head>
 <body>
