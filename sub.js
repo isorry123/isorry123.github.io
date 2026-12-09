@@ -2,8 +2,9 @@
    A riveted brass-and-verdigris control room parked on the sea floor. The
    front wall is one big round window onto the ocean floor (kelp, rocks, the
    ruins of a drowned city, fish, now and then something much bigger). The
-   spinning garden from the homepage floats over the plotting table in the
-   middle of the room, and every node on it opens its note.
+   captain's table in the middle holds a few knick-knacks: the Junpei Gazette
+   (opens a YouTube video that never autoplays), the sub in a bottle, the
+   captain's log (opens the chart of every note), a compass, a lamp, coffee.
 
    This is the front door of the site (/). Hatches: west to the arcade, east
    to the tavern, and a ladder up through the ceiling to /now. The chart on
@@ -16,7 +17,8 @@
    Sound is synthesized with Web Audio and stays off until you tap the sound
    button (it remembers your choice, like the arcade).
 
-   Usage: startSub({ root, notes, from, chart }) -> returns a stop() function.
+   Usage: startSub({ root, notes, from, chart, gazetteVideo }) -> returns a stop() function.
+   gazetteVideo: a YouTube video id for the newspaper, or '' for "coming soon".
    notes: [{ title, href, topic, status, tags: [] }] from /garden.json.
    chart: { open(), isOpen(), onToggle } the page's plain-HTML list of notes.
    from: 'arcade' | 'pub' | 'now' | '' puts you next to the hatch you came through. */
@@ -52,7 +54,6 @@ const TOPIC_COLORS = {
   writing: 0xffb020, craft: 0xff5a2a, recipes: 0x9dff3a, books: 0x2aa8ff, firearms: 0xb8b0c8,
   music: 0xb04bff, navy: 0x3d6bff, game: 0x3df2ff, tech: 0x39ff88,
 };
-const STAGE_SIZE = { seedling: 0.22, budding: 0.32, evergreen: 0.44 };
 const SPEEDS = [
   { label: 'ALL STOP', v: 0 },
   { label: 'AHEAD SLOW', v: 1.1 },
@@ -297,6 +298,67 @@ function rayTexture() {
   return texture(c);
 }
 
+function newspaperTexture() {
+  const c = canvas(1024, 740), g = c.getContext('2d');
+  g.fillStyle = '#ece4cf'; g.fillRect(0, 0, 1024, 740);
+  for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(110,90,50,${rnd(0, 0.06)})`; g.fillRect(rnd(0, 1024), rnd(0, 740), rnd(1, 3), rnd(1, 3)); }
+  g.fillStyle = '#1a1712'; g.textAlign = 'center';
+  g.font = `bold 92px ${SERIF}`; g.fillText('The Junpei Gazette', 512, 100);
+  g.fillRect(40, 122, 944, 4); g.fillRect(40, 160, 944, 2);
+  g.font = `italic 22px ${SERIF}`; g.fillText('Printed aboard the ' + SUB_NAME + '  ·  somewhere on the ocean floor  ·  one penny', 512, 148);
+  g.font = `bold 46px ${SERIF}`; g.fillText('CAPTAIN EXPLAINS WHAT WE\u2019RE ABOUT', 512, 232);
+  g.font = `italic 28px ${SERIF}`; g.fillText('Exclusive film inside  ·  tap the paper to watch', 512, 276);
+  // The "photo": a film still with a play button.
+  g.fillStyle = '#2a2620'; g.fillRect(300, 310, 424, 250);
+  g.fillStyle = '#3d382f'; for (let y = 316; y < 556; y += 6) g.fillRect(306, y, 412, 2);
+  g.fillStyle = '#ece4cf'; g.beginPath(); g.arc(512, 435, 52, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#2a2620'; g.beginPath(); g.moveTo(494, 405); g.lineTo(494, 465); g.lineTo(546, 435); g.closePath(); g.fill();
+  // Columns of tiny "text".
+  g.fillStyle = 'rgba(30,26,20,0.55)';
+  for (const [x0, x1] of [[40, 280], [744, 984]]) {
+    for (let y = 320; y < 700; y += 13) g.fillRect(x0, y, (x1 - x0) * rnd(0.75, 1), 5);
+  }
+  for (let y = 590; y < 700; y += 13) g.fillRect(300, y, 424 * rnd(0.75, 1), 5);
+  g.font = `bold 22px ${SERIF}`; g.fillStyle = '#1a1712';
+  g.textAlign = 'left'; g.fillText('SEA SERPENT SPOTTED', 40, 306); g.fillText('ORGAN RECITAL TONIGHT', 744, 306);
+  return texture(c);
+}
+
+function logbookTexture() {
+  const c = canvas(512, 360), g = c.getContext('2d');
+  g.fillStyle = '#efe5c8'; g.fillRect(0, 0, 512, 360);
+  g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(246, 0, 20, 360);
+  g.strokeStyle = 'rgba(60,90,140,0.35)'; g.lineWidth = 1;
+  for (let y = 70; y < 350; y += 18) { g.beginPath(); g.moveTo(14, y); g.lineTo(238, y); g.moveTo(274, y); g.lineTo(498, y); g.stroke(); }
+  g.fillStyle = '#2c2210'; g.textAlign = 'center';
+  g.font = `italic bold 30px ${SERIF}`; g.fillText("Captain's Log", 128, 46);
+  g.font = `italic 22px ${SERIF}`; g.fillText('every note aboard', 384, 46);
+  g.strokeStyle = 'rgba(30,30,60,0.7)'; g.lineWidth = 1.6;
+  for (const x0 of [18, 278]) for (let y = 66; y < 340; y += 18) {
+    g.beginPath(); let x = x0; g.moveTo(x, y);
+    const end = x0 + rnd(150, 215);
+    while (x < end) { x += rnd(3, 7); g.lineTo(x, y - rnd(0, 6)); }
+    g.stroke();
+  }
+  return texture(c);
+}
+
+function compassTexture() {
+  const c = canvas(256, 256), g = c.getContext('2d');
+  g.fillStyle = '#efe6cf'; g.beginPath(); g.arc(128, 128, 128, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#2a2014'; g.lineWidth = 2; g.beginPath(); g.arc(128, 128, 110, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#2a2014'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `bold 34px ${SERIF}`;
+  [['N', 0], ['E', 1], ['S', 2], ['W', 3]].forEach(([l, i]) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 2;
+    g.fillText(l, 128 + Math.cos(a) * 88, 128 + Math.sin(a) * 88);
+  });
+  for (let i = 0; i < 32; i++) {
+    const a = (i / 32) * Math.PI * 2;
+    g.beginPath(); g.moveTo(128 + Math.cos(a) * 110, 128 + Math.sin(a) * 110); g.lineTo(128 + Math.cos(a) * (i % 4 ? 102 : 96), 128 + Math.sin(a) * (i % 4 ? 102 : 96)); g.stroke();
+  }
+  return texture(c);
+}
+
 /* -------------------------------------------------------------------------
    Sound: all synthesized, nothing to download.
    ------------------------------------------------------------------------- */
@@ -455,6 +517,18 @@ class SubAudio {
     n.gn.gain.setValueAtTime(0.9, t); n.gn.gain.exponentialRampToValueAtTime(0.001, t + 0.2); n.gn.connect(this.master);
     this.tone('square', freq, t, 0.12, 0.08);
   }
+  clink() {
+    if (!this.on) return;
+    const t = this.ctx.currentTime;
+    this.tone('sine', 2350, t, 0.5, 0.06); this.tone('sine', 3720, t, 0.3, 0.025);
+  }
+  rustle() {
+    if (!this.on) return;
+    const t = this.ctx.currentTime;
+    const n = this.noise(0.45, 3200, 0.6, 'highpass');
+    n.gn.gain.setValueAtTime(0, t); n.gn.gain.linearRampToValueAtTime(0.25, t + 0.06); n.gn.gain.linearRampToValueAtTime(0.08, t + 0.2); n.gn.gain.linearRampToValueAtTime(0, t + 0.45);
+    n.gn.connect(this.master);
+  }
   hatch() {
     if (!this.on) return;
     const t = this.ctx.currentTime;
@@ -507,7 +581,7 @@ class SubAudio {
 /* -------------------------------------------------------------------------
    Main
    ------------------------------------------------------------------------- */
-export function startSub({ root, notes = [], from = '', chart }) {
+export function startSub({ root, notes = [], from = '', chart, gazetteVideo = '' }) {
   const ac = new AbortController();
   const on = (el, ev, fn, opt = {}) => el.addEventListener(ev, fn, { ...opt, signal: ac.signal });
   const touchFirst = matchMedia('(pointer: coarse)').matches;
@@ -518,7 +592,7 @@ export function startSub({ root, notes = [], from = '', chart }) {
   const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
   root.innerHTML = `
-    <canvas class="sub-canvas" aria-label="3D submarine control room. A big round window looks out over the ocean floor. The spinning garden floats over the table in the middle. Hatches lead to the arcade and the tavern, and a ladder goes up to the garden."></canvas>
+    <canvas class="sub-canvas" aria-label="3D submarine control room. A big round window looks out over the ocean floor. The captain's table in the middle holds a newspaper with a video from the captain, a submarine in a bottle and the captain's log. Hatches lead to the arcade and the tavern, and a ladder goes up to /now."></canvas>
     <div class="sub-hud">
       <div class="sub-top">
         <button type="button" class="sub-btn" data-act="chart" title="Every note, game and tool (C)">&#128506; Chart${touchFirst ? '' : ' <kbd>C</kbd>'}</button>
@@ -536,10 +610,21 @@ export function startSub({ root, notes = [], from = '', chart }) {
       <div class="sub-crosshair" hidden></div>
       <div class="sub-resume" hidden><b>Click to come aboard</b><span>WASD to walk &middot; mouse to look &middot; the Chart button lists every note</span></div>
       <div class="sub-stick" hidden><div class="sub-knob"></div></div>
+      <div class="sub-paper" hidden role="dialog" aria-modal="true" aria-labelledby="sub-paper-head">
+        <article class="sub-paper-sheet">
+          <p class="sub-paper-mast">The Junpei Gazette</p>
+          <p class="sub-paper-date">Printed aboard the ${SUB_NAME} &middot; somewhere on the ocean floor &middot; one penny</p>
+          <h2 id="sub-paper-head">Captain explains what we&rsquo;re about</h2>
+          <div class="sub-paper-video"></div>
+          <p class="sub-paper-lede">What this place is, what we&rsquo;re building down here, and why the front door is a submarine. Straight from the captain.</p>
+          <button type="button" class="sub-btn" data-act="closepaper">Fold it up &amp; go back aboard</button>
+        </article>
+      </div>
       <nav class="sub-sr" aria-label="Hatches and notes">
         <a href="/games/">Hatch to the arcade</a>
         <a href="/media/">Hatch to the tavern</a>
         <a href="/now/">Ladder up to /now</a>
+        <button type="button" data-act="paper">Read the Junpei Gazette (a video from the captain)</button>
         ${notes.map(n => `<a href="${esc(n.href)}">${esc(n.title)}</a>`).join('')}
       </nav>
     </div>`;
@@ -736,54 +821,106 @@ export function startSub({ root, notes = [], from = '', chart }) {
     plaque.userData.plaque = true;
   }
 
-  /* ---- Plotting table with the spinning garden ---- */
-  const HOLO = { x: 0, z: 0.6, y: 1.55, s: 0.3 };
-  addCyl(0.62, 0.7, 0.1, M.iron, HOLO.x, 0.05, HOLO.z, scene, 32);
-  addCyl(0.38, 0.5, 0.8, M.brass, HOLO.x, 0.5, HOLO.z, scene, 32);
-  addCyl(0.66, 0.6, 0.08, M.brass, HOLO.x, 0.94, HOLO.z, scene, 40);
-  const lens = addCyl(0.58, 0.58, 0.02, new THREE.MeshBasicMaterial({ color: 0x3df2ff, transparent: true, opacity: 0.3, toneMapped: false }), HOLO.x, 0.99, HOLO.z, scene, 40);
-  const beam = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.95, 0.56, 1.3, 40, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0x3df2ff, transparent: true, opacity: 0.012, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
-  );
-  beam.position.set(HOLO.x, 1.65, HOLO.z); scene.add(beam);
-  block(-0.75, 0.75, HOLO.z - 0.75, HOLO.z + 0.75);
-
-  const holo = new THREE.Group();
-  holo.position.set(HOLO.x, HOLO.y, HOLO.z); holo.scale.setScalar(HOLO.s); scene.add(holo);
-  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.05, 1), new THREE.MeshBasicMaterial({ color: 0xff3ec8, wireframe: true, transparent: true, opacity: 0.45 }));
-  holo.add(core);
-  const holoNodes = [];
+  /* ---- The captain's table, with a few knick-knacks ---- */
+  const TABLE = { x: 0, z: 0.6, y: 0.78, w: 1.9, d: 1.1 };
+  const knick = {};
   {
-    const list = notes.length ? notes : Array.from({ length: 12 }, (_, i) => ({ title: 'A note still growing', href: '/', topic: Object.keys(TOPIC_COLORS)[i % 9], status: 'seedling', tags: [] }));
-    const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
-    list.forEach((n, i) => {
-      const phi = Math.acos(1 - (2 * (i + 0.5)) / list.length);
-      const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-      const size = STAGE_SIZE[n.status] || 0.25;
-      const col = TOPIC_COLORS[n.topic] || 0xb8b0c8;
-      const mesh = new THREE.Mesh(
-        n.status === 'evergreen' ? new THREE.OctahedronGeometry(size, 1) : new THREE.IcosahedronGeometry(size, 0),
-        new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.9, roughness: 0.35, metalness: 0.3, flatShading: true }),
-      );
-      mesh.position.setFromSphericalCoords(3, phi, theta);
-      // A bigger invisible ball around each node, so it's easy to aim at.
-      mesh.add(new THREE.Mesh(new THREE.SphereGeometry(0.62, 8, 6), proxyMat));
-      holo.add(mesh);
-      const data = { id: 'note' + i, note: n, mesh };
-      tag(mesh, data);
-      holoNodes.push(mesh);
-    });
-    const lineMat = new THREE.LineBasicMaterial({ color: 0x3df2ff, transparent: true, opacity: 0.3 });
-    holoNodes.forEach((a, i) => {
-      holo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), a.position]), lineMat));
-      for (let j = i + 1; j < holoNodes.length; j++) {
-        const b = holoNodes[j];
-        if (a.userData.hit.note.tags?.some(t => b.userData.hit.note.tags?.includes(t))) {
-          holo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a.position, b.position]), lineMat));
-        }
-      }
-    });
+    const top = TABLE.y;
+    addBox(TABLE.w, 0.06, TABLE.d, M.wood, TABLE.x, top - 0.03, TABLE.z);
+    addBox(TABLE.w - 0.24, 0.005, TABLE.d - 0.24, new THREE.MeshStandardMaterial({ color: 0x1f4a32, roughness: 0.85 }), TABLE.x, top + 0.002, TABLE.z);
+    for (const [w, d, x, z] of [[TABLE.w + 0.02, 0.03, 0, TABLE.d / 2], [TABLE.w + 0.02, 0.03, 0, -TABLE.d / 2], [0.03, TABLE.d, TABLE.w / 2, 0], [0.03, TABLE.d, -TABLE.w / 2, 0]]) {
+      addBox(w, 0.035, d, M.brass, TABLE.x + x, top - 0.045, TABLE.z + z);
+    }
+    addBox(TABLE.w - 0.2, 0.12, TABLE.d - 0.2, M.wood, TABLE.x, top - 0.12, TABLE.z); // apron
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const lx = TABLE.x + sx * (TABLE.w / 2 - 0.12), lz = TABLE.z + sz * (TABLE.d / 2 - 0.12);
+      addCyl(0.04, 0.03, top - 0.06, M.wood, lx, (top - 0.06) / 2, lz, scene, 10);
+      addCyl(0.055, 0.055, 0.08, M.wood, lx, top * 0.35, lz, scene, 10);
+      addCyl(0.035, 0.035, 0.03, M.brass, lx, 0.015, lz, scene, 10);
+    }
+    block(TABLE.x - TABLE.w / 2 - 0.05, TABLE.x + TABLE.w / 2 + 0.05, TABLE.z - TABLE.d / 2 - 0.05, TABLE.z + TABLE.d / 2 + 0.05);
+
+    // The Junpei Gazette, with a video in it.
+    const paper = new THREE.Group(); paper.position.set(-0.28, top + 0.008, TABLE.z + 0.26); paper.rotation.y = 0.12; scene.add(paper);
+    const under = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.36), new THREE.MeshStandardMaterial({ color: 0xb8b09c, roughness: 0.95 }));
+    under.rotation.set(-Math.PI / 2, 0, 0.18); under.position.set(0.04, -0.003, -0.03); paper.add(under);
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.36), new THREE.MeshStandardMaterial({ map: newspaperTexture(), color: 0xc9c0a8, roughness: 0.95 }));
+    front.rotation.x = -Math.PI / 2; paper.add(front);
+    tag(paper, { id: 'paper', paper: true });
+
+    // A little USS Junpei in a bottle, on a wooden cradle.
+    const bottle = new THREE.Group(); bottle.position.set(0.42, top + 0.12, TABLE.z - 0.05); bottle.rotation.y = -0.35; scene.add(bottle);
+    for (const x of [-0.11, 0.11]) addBox(0.04, 0.06, 0.16, M.wood, x, -0.085, 0, bottle);
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xbfe8d0, transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.3, 24, 1, true), glassMat); body.rotation.z = Math.PI / 2; bottle.add(body);
+    const butt = new THREE.Mesh(new THREE.CircleGeometry(0.075, 24), glassMat); butt.rotation.y = -Math.PI / 2; butt.position.x = -0.15; bottle.add(butt);
+    const shoulder = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.075, 0.07, 24, 1, true), glassMat); shoulder.rotation.z = -Math.PI / 2; shoulder.position.x = 0.185; bottle.add(shoulder);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.07, 16, 1, true), glassMat); neck.rotation.z = Math.PI / 2; neck.position.x = 0.255; bottle.add(neck);
+    const cork = addCyl(0.024, 0.021, 0.04, new THREE.MeshStandardMaterial({ color: 0x9a7650, roughness: 0.95 }), 0.3, 0, 0, bottle, 12); cork.rotation.z = Math.PI / 2;
+    const putty = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.26, 20, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x2a6f9a, roughness: 0.6 }));
+    putty.rotation.set(0, 0, Math.PI / 2); putty.rotation.x = Math.PI / 2; putty.position.set(0, -0.035, 0); putty.scale.set(1, 1, 0.45); bottle.add(putty);
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0x2e3a3c, metalness: 0.5, roughness: 0.4 });
+    const mini = new THREE.Group(); mini.position.set(-0.01, -0.012, 0); bottle.add(mini);
+    const miniHull = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.15, 6, 12), hullMat); miniHull.rotation.z = Math.PI / 2; mini.add(miniHull);
+    addBox(0.04, 0.03, 0.012, hullMat, 0.02, 0.03, 0, mini); // sail
+    addBox(0.016, 0.002, 0.04, hullMat, 0.025, 0.035, 0, mini); // fairwater planes
+    addBox(0.004, 0.03, 0.004, M.brass, 0.015, 0.058, 0, mini); // periscope
+    const tailFin = addBox(0.02, 0.03, 0.002, hullMat, -0.095, 0, 0, mini); void tailFin;
+    knick.bottle = bottle;
+    tag(bottle, { id: 'bottle', bottle: true });
+
+    // The captain's log: opens the chart of every note.
+    const book = new THREE.Group(); book.position.set(-0.66, top + 0.012, TABLE.z - 0.08); book.rotation.y = 0.3; scene.add(book);
+    addBox(0.44, 0.02, 0.3, new THREE.MeshStandardMaterial({ color: 0x5a1a14, roughness: 0.6 }), 0, 0, 0, book);
+    const logTex = logbookTexture();
+    for (const side of [-1, 1]) {
+      const page = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.28), new THREE.MeshStandardMaterial({ map: logTex, color: 0xd0c6aa, roughness: 0.95 }));
+      page.rotation.set(-Math.PI / 2, side * 0.08, 0); page.position.set(side * 0.105, 0.018, 0);
+      page.material.map = logTex.clone(); page.material.map.needsUpdate = true;
+      page.material.map.repeat.set(0.5, 1); page.material.map.offset.set(side < 0 ? 0 : 0.5, 0);
+      book.add(page);
+    }
+    addBox(0.005, 0.003, 0.26, new THREE.MeshStandardMaterial({ color: 0x9b2a1a }), 0.02, 0.03, 0.02, book); // ribbon
+    tag(book, { id: 'logbook', logbook: true });
+
+    // Brass compass.
+    const compass = new THREE.Group(); compass.position.set(-0.3, top, TABLE.z - 0.3); scene.add(compass);
+    addCyl(0.075, 0.08, 0.035, M.brass, 0, 0.0175, 0, compass, 28);
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.066, 28), new THREE.MeshStandardMaterial({ map: compassTexture(), roughness: 0.6 }));
+    face.rotation.x = -Math.PI / 2; face.position.y = 0.036; compass.add(face);
+    const needle = new THREE.Group(); needle.position.y = 0.04; compass.add(needle);
+    addBox(0.008, 0.003, 0.1, new THREE.MeshStandardMaterial({ color: 0x9b2a1a }), 0, 0, -0.025, needle);
+    addBox(0.008, 0.003, 0.05, M.black, 0, 0, 0.025, needle);
+    const glassTop = new THREE.Mesh(new THREE.CircleGeometry(0.068, 28), glassMat); glassTop.rotation.x = -Math.PI / 2; glassTop.position.y = 0.045; compass.add(glassTop);
+    knick.needle = needle;
+    tag(compass, { id: 'compass', compass: true });
+
+    // Oil lamp with a real (small) flame of light.
+    const lamp = new THREE.Group(); lamp.position.set(0.05, top, TABLE.z - 0.38); scene.add(lamp);
+    addCyl(0.06, 0.075, 0.03, M.brass, 0, 0.015, 0, lamp, 20);
+    addCyl(0.055, 0.04, 0.08, M.brass, 0, 0.07, 0, lamp, 20);
+    const chimney = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0.55, toneMapped: false }));
+    chimney.scale.set(1, 1.6, 1); chimney.position.y = 0.17; lamp.add(chimney);
+    addCyl(0.025, 0.035, 0.08, glassMat, 0, 0.27, 0, lamp, 14);
+    const lampLight = new THREE.PointLight(0xffb060, 0.7, 2.2, 2); lampLight.position.y = 0.2; lamp.add(lampLight);
+    knick.lamp = { chimney, light: lampLight, on: true };
+    tag(lamp, { id: 'lamp', lamp: true });
+
+    // Coffee, gone cold.
+    const mug = new THREE.Group(); mug.position.set(0.72, top, TABLE.z + 0.3); scene.add(mug);
+    addCyl(0.04, 0.036, 0.09, new THREE.MeshStandardMaterial({ color: 0xe9e4d8, roughness: 0.4 }), 0, 0.045, 0, mug, 18);
+    addCyl(0.036, 0.036, 0.002, new THREE.MeshStandardMaterial({ color: 0x2a160a, roughness: 0.1 }), 0, 0.08, 0, mug, 18);
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.007, 6, 14, Math.PI), new THREE.MeshStandardMaterial({ color: 0xe9e4d8, roughness: 0.4 }));
+    handle.rotation.z = -Math.PI / 2; handle.position.set(0.04, 0.045, 0); mug.add(handle);
+    tag(mug, { id: 'mug', mug: true });
+
+    // Spyglass.
+    const spy = new THREE.Group(); spy.position.set(0.2, top + 0.03, TABLE.z + 0.36); spy.rotation.y = 0.5; scene.add(spy);
+    for (const [r, len, x] of [[0.028, 0.16, -0.1], [0.023, 0.14, 0.04], [0.018, 0.12, 0.16]]) {
+      const c = addCyl(r, r, len, M.brass, x, 0, 0, spy, 14); c.rotation.z = Math.PI / 2;
+    }
+    const leather = addCyl(0.03, 0.03, 0.08, new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.8 }), -0.12, 0, 0, spy, 14); leather.rotation.z = Math.PI / 2;
+    tag(spy, { id: 'spyglass', spyglass: true });
   }
 
   /* ---- Hatches: arcade (west), tavern (east) ---- */
@@ -1347,7 +1484,7 @@ export function startSub({ root, notes = [], from = '', chart }) {
     spinning = d.wheel ? { wheel: d.wheel, until: spinUntil } : null;
     later(() => { mouse.unlock(); location.href = d.href; }, 700);
   }
-  let spinning = null, shake = 0;
+  let spinning = null, shake = 0, bottleRock = 0, compassSpin = 0, paperOpen = false;
 
   /* ---- Resize ---- */
   function resize() {
@@ -1401,7 +1538,7 @@ export function startSub({ root, notes = [], from = '', chart }) {
   });
   function syncLockUi() {
     crosshair.hidden = !mouse.locked;
-    resumeEl.hidden = !(mouse.supported && !mouse.locked) || leaving || !!chart?.isOpen();
+    resumeEl.hidden = !(mouse.supported && !mouse.locked) || leaving || !!chart?.isOpen() || paperOpen;
   }
   syncLockUi();
   function openChart() {
@@ -1413,7 +1550,42 @@ export function startSub({ root, notes = [], from = '', chart }) {
   }
   if (chart) chart.onToggle = () => { keys.clear(); syncLockUi(); };
 
+  /* ---- The newspaper: a YouTube video, only loaded when you open it, never autoplayed ---- */
+  const paperEl = $('.sub-paper'), paperVideo = $('.sub-paper-video');
+  function openPaper() {
+    if (paperOpen) return;
+    paperOpen = true;
+    keys.clear(); move.x = move.y = 0; stickEl.hidden = true;
+    mouse.unlock();
+    if (gazetteVideo) {
+      const q = new URLSearchParams({ autoplay: 0, rel: 0, playsinline: 1, modestbranding: 1 });
+      paperVideo.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(gazetteVideo)}?${q}" title="The captain explains what we're about" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+    } else {
+      paperVideo.innerHTML = '<div class="sub-paper-soon"><b>&#9654;</b><span>Film still developing. The captain&rsquo;s video is coming soon.</span></div>';
+    }
+    paperEl.hidden = false; hint.hidden = true;
+    audio.rustle();
+    syncLockUi();
+    paperEl.querySelector('[data-act="closepaper"]').focus({ preventScroll: true });
+  }
+  function closePaper() {
+    if (!paperOpen) return;
+    paperOpen = false;
+    paperVideo.innerHTML = ''; // stops the video
+    paperEl.hidden = true;
+    audio.rustle();
+    syncLockUi();
+  }
+  on(paperEl, 'click', e => { if (e.target === paperEl) closePaper(); });
+  function toggleLamp() {
+    const l = knick.lamp; l.on = !l.on;
+    l.light.intensity = l.on ? 0.7 : 0; l.chimney.material.opacity = l.on ? 0.5 : 0.08;
+    audio.clunk(220);
+    flashHint(l.on ? 'Lamp up' : 'Lamp down');
+  }
+
   on(window, 'keydown', e => {
+    if (paperOpen) { if (e.key === 'Escape') { e.preventDefault(); closePaper(); } return; }
     if (chart?.isOpen() || e.target.closest?.('input, textarea, select')) return;
     if (e.target.closest?.('a, button') && (e.key === 'Enter' || e.key === ' ')) return;
     const k = e.key.toLowerCase();
@@ -1483,6 +1655,8 @@ export function startSub({ root, notes = [], from = '', chart }) {
   $('.sub-hud').addEventListener('click', e => {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'chart') openChart();
+    else if (act === 'paper') openPaper();
+    else if (act === 'closepaper') closePaper();
     else if (act === 'sound') toggleSound();
     else if (act === 'ping') ping();
     else if (act === 'fire') fire();
@@ -1502,7 +1676,7 @@ export function startSub({ root, notes = [], from = '', chart }) {
     if (!hit) return null;
     const d = hit.object.userData.hit;
     if (!d) return null;
-    if (hit.distance > (d.note ? 4.2 : d.chart ? 4 : 3.4)) return null;
+    if (hit.distance > (d.chart ? 4 : d.paper || d.logbook || d.bottle ? 3.6 : 3.4)) return null;
     return d;
   }
   const blockers = []; // walls etc. don't block on purpose: everything targetable is in plain sight
@@ -1513,7 +1687,13 @@ export function startSub({ root, notes = [], from = '', chart }) {
   function describe(d) {
     const verb = touchFirst ? 'tap' : 'click or E';
     if (!d) return '';
-    if (d.note) return `<b>${esc(d.note.title)}</b> &middot; ${esc(d.note.status || 'seedling')} &middot; ${verb} to open the note`;
+    if (d.paper) return `<b>The Junpei Gazette</b> &middot; ${verb} to read it (there's a video from the captain)`;
+    if (d.bottle) return `<b>The USS Junpei, in a bottle</b> &middot; ${verb} to give it a nudge`;
+    if (d.logbook) return `<b>Captain's log</b> &middot; ${verb} to read every note, game and tool`;
+    if (d.compass) return `<b>Compass</b> &middot; ${verb} to tap the glass`;
+    if (d.lamp) return `<b>Oil lamp</b> &middot; ${verb} to turn it ${knick.lamp.on ? 'down' : 'up'}`;
+    if (d.mug) return `<b>Coffee</b> &middot; ${verb} to take a sip`;
+    if (d.spyglass) return `<b>Spyglass</b> &middot; ${verb} to have a look`;
     if (d.hatch) return `<b>Hatch to the ${d.label.toLowerCase()}</b> &middot; ${verb} to go through`;
     if (d.ladder) return `<b>Ladder topside</b> &middot; ${verb} to climb up to /now`;
     if (d.sonar) return `<b>Sonar</b> &middot; ${verb} to ping${touchFirst ? '' : ' (or press P)'}`;
@@ -1528,7 +1708,13 @@ export function startSub({ root, notes = [], from = '', chart }) {
   }
   function use(d = hovered) {
     if (!d || leaving) return;
-    if (d.note) { mouse.unlock(); location.href = d.note.href; }
+    if (d.paper) openPaper();
+    else if (d.logbook) openChart();
+    else if (d.bottle) { bottleRock = 1.2; audio.clink(); flashHint('A tiny USS Junpei, built on a long patrol. Nobody knows how it got in there'); }
+    else if (d.compass) { compassSpin = 1.2; audio.clink(); flashHint('The needle swings and settles: north is the big window'); }
+    else if (d.lamp) { toggleLamp(); }
+    else if (d.mug) { flashHint('Cold. Very navy coffee'); }
+    else if (d.spyglass) { flashHint('Not much use down here. Try the periscope'); }
     else if (d.hatch || d.ladder) goThrough(d);
     else if (d.sonar) ping();
     else if (d.fire) fire();
@@ -1589,21 +1775,20 @@ export function startSub({ root, notes = [], from = '', chart }) {
     if (!touchFirst || mouse.locked) {
       const next = hitAt(0, 0);
       if ((next && next.id) !== (hovered && hovered.id)) {
-        if (hovered?.mesh) { hovered.mesh.scale.setScalar(1); hovered.mesh.material.emissiveIntensity = 0.9; }
         hovered = next;
-        if (hovered?.mesh) { hovered.mesh.scale.setScalar(1.4); hovered.mesh.material.emissiveIntensity = 1.8; }
         const html = describe(hovered);
         hint.innerHTML = html; hint.hidden = !html;
       }
     }
 
-    // The garden spins.
-    if (!reduceMotion) {
-      holo.rotation.y += dt * 0.25;
-      holoNodes.forEach((n, i) => { n.rotation.y += dt * 0.5; n.rotation.x += dt * 0.25 * (i % 2 ? -1 : 1); });
-      core.rotation.x += dt * 0.08;
+    // Knick-knacks: the bottle rocks when touched, the compass settles on north, the lamp flickers.
+    if (bottleRock > 0) { bottleRock = Math.max(0, bottleRock - dt); knick.bottle.rotation.x = Math.sin(bottleRock * 14) * bottleRock * 0.25; }
+    compassSpin *= Math.pow(0.25, dt);
+    knick.needle.rotation.y = compassSpin * Math.sin(t * 9);
+    if (knick.lamp.on) {
+      const fl = reduceMotion ? 1 : 0.9 + Math.sin(t * 13) * 0.05 + Math.random() * 0.06;
+      knick.lamp.light.intensity = 0.7 * fl; knick.lamp.chimney.material.opacity = 0.5 * fl;
     }
-    lens.material.opacity = 0.28 + Math.sin(t * 2) * 0.06;
 
     // The sub creeps forward: the sea floor slides toward the window.
     speed += (SPEEDS[speedIdx].v - speed) * Math.min(1, dt * 0.6);

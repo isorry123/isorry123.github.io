@@ -2,7 +2,7 @@ The site is a set of rooms. The front door (`/`) is a submarine control room on
 the ocean floor; hatches lead to the arcade and the pub, and a ladder goes up to `/now`.
 
 **To plant a new note, game or tool, add an entry to `garden.json`.** The submarine's
-spinning garden, its wall chart, the plain list (Chart button / screen readers / no-WebGL),
+wall chart and captain's log, the plain list (Chart button / screen readers / no-WebGL),
 and the arcade cabinets (anything tagged `game`) all read from it.
 
 ```text
@@ -27,6 +27,9 @@ and the arcade cabinets (anything tagged `game`) all read from it.
     ├── images/                 # Photos (the pub hangs three of these at random)
     └── files/
 ```
+
+**The captain's video:** paste its YouTube id into `GAZETTE_VIDEO` near the bottom of `index.html`.
+It plays in the newspaper on the captain's table (and in the chart), and never autoplays.
 
 Old homepage links still work: `/?tag=linocut`, `/?q=…`, `/#garden` and `/#workbench`
 open the chart, filtered where it makes sense.
