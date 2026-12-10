@@ -13,6 +13,9 @@
    read the notice board (what's new aboard), cross the bridge, and walk out
    along the jetty to board the little training yacht, where the captain's
    logbook from his sailing lessons in Japan is waiting on the seat.
+   Halfway up the street, one house has become a pachinko parlor (月影,
+   Tsukikage) with a playable machine inside (/japan/pachinko.js), and an old
+   family photograph on a shelf by its door.
 
    Built like the arcade, the pub and the island: pointer-lock WASD on a
    computer, thumbs on a phone, sound off until you turn it on.
@@ -26,6 +29,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { pointerLook } from '/assets/pointer-look.js';
 import { createCrowd, GREETINGS } from '/assets/people.js';
+import * as Q from '/assets/quests.js';
 
 const EYE = 1.6;
 const SOUND_KEY = 'rivertown-sound';
@@ -43,6 +47,7 @@ const JETTY = { minX: -4.4, maxX: 0.5, minZ: -34.6, maxZ: -33.2 }; // out to the
 const YACHT = { x: -5.4, z: -34.7 };
 const HATCH = { x: 3, z: 14 };
 const STALL = { x: 1.6, z: 3.5 };
+const PARLOR = { z: -8, w: 6.4 };    // the pachinko parlor, on the street side
 const PAGODA = { x: -23.5, z: -31 };
 const BELFRY = { x: -22, z: -8 };
 const MOON_DIR = new THREE.Vector3(-0.42, 0.3, -0.86).normalize();
@@ -335,6 +340,59 @@ function noticeTexture(items = []) {
   g.fillStyle = '#f2e2c4'; g.font = `bold ${Math.round(sr * 1.1)}px ${JP}`; g.textBaseline = 'middle'; g.fillText('潤', sx, sy + 1);
   return texture(c);
 }
+/* The pachinko parlor's signs: a long board over the door ('wide') and a
+   tall blade hung out over the street ('tall'). Neon-bright on lacquer. */
+function signTexture(kind) {
+  const wide = kind === 'wide', c = wide ? canvas(1024, 160) : canvas(128, 400), g = c.getContext('2d');
+  g.fillStyle = '#140608'; g.fillRect(0, 0, c.width, c.height);
+  g.strokeStyle = '#e8b84a'; g.lineWidth = 6; g.strokeRect(8, 8, c.width - 16, c.height - 16);
+  // A row of bulbs round the edge.
+  g.fillStyle = '#ffe6a0';
+  const step = 22;
+  for (let x = 22; x < c.width - 14; x += step) { g.beginPath(); g.arc(x, 20, 4, 0, Math.PI * 2); g.arc(x, c.height - 20, 4, 0, Math.PI * 2); g.fill(); }
+  for (let y = 22 + step; y < c.height - 22; y += step) { g.beginPath(); g.arc(20, y, 4, 0, Math.PI * 2); g.arc(c.width - 20, y, 4, 0, Math.PI * 2); g.fill(); }
+  const neon = (text, x, y, size, color, glow) => {
+    g.font = `900 ${size}px ${JP}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = glow; g.shadowBlur = size * 0.35; g.fillStyle = color;
+    g.fillText(text, x, y); g.shadowBlur = 0;
+  };
+  if (wide) {
+    neon('月影', 210, 82, 92, '#ffe6b0', '#ff9a4a');
+    neon('パチンコ', 640, 82, 96, '#ff6a9a', '#ff2a6a');
+  } else {
+    [...'パチンコ'].forEach((ch, i) => neon(ch, 64, 70 + i * 86, 74, i % 2 ? '#ffe14a' : '#ff6a9a', '#ff2a6a'));
+  }
+  return texture(c);
+}
+/* An old sepia photograph: a family outside a parlor, long ago. */
+function photoTexture() {
+  const c = canvas(256, 220), g = c.getContext('2d');
+  g.fillStyle = '#efe6d2'; g.fillRect(0, 0, 256, 220);           // the white border
+  const sep = g.createLinearGradient(0, 14, 0, 206);
+  sep.addColorStop(0, '#c8a878'); sep.addColorStop(1, '#8a6a44');
+  g.fillStyle = sep; g.fillRect(14, 14, 228, 192);
+  // A shopfront behind them, with a sign.
+  g.fillStyle = '#5a4028'; g.fillRect(14, 40, 228, 110);
+  g.fillStyle = '#3a2614'; for (let x = 24; x < 240; x += 34) g.fillRect(x, 70, 24, 80);
+  g.fillStyle = '#d8c09a'; g.fillRect(70, 46, 116, 20);
+  g.fillStyle = '#3a2614'; g.font = `bold 15px ${JP}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('パチンコ', 128, 57);
+  // The family, standing in a row: tall, short, tall, with a child in front.
+  const person = (x, h, w, dark = '#2a1c10') => {
+    g.fillStyle = dark;
+    g.beginPath(); g.moveTo(x - w / 2, 196); g.lineTo(x - w * 0.32, 196 - h * 0.78); g.lineTo(x + w * 0.32, 196 - h * 0.78); g.lineTo(x + w / 2, 196); g.fill();
+    g.beginPath(); g.arc(x, 196 - h * 0.86, w * 0.2, 0, Math.PI * 2); g.fill();
+  };
+  [[48, 120, 34], [86, 128, 36, '#3a2818'], [126, 112, 34], [166, 124, 36, '#3a2818'], [206, 116, 34]].forEach(p => person(...p));
+  person(106, 70, 24, '#4a3420'); person(148, 64, 22, '#4a3420');
+  // Age: scratches, spots, and a dark vignette.
+  g.strokeStyle = 'rgba(240,225,195,0.35)'; g.lineWidth = 1;
+  for (let i = 0; i < 14; i++) { const x = 14 + Math.random() * 228; g.beginPath(); g.moveTo(x, 14 + Math.random() * 60); g.lineTo(x + rnd(-6, 6), 120 + Math.random() * 86); g.stroke(); }
+  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(60,40,20,${Math.random() * 0.3})`; g.fillRect(14 + Math.random() * 226, 14 + Math.random() * 190, 2, 2); }
+  const v = g.createRadialGradient(128, 110, 40, 128, 110, 150);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(40,24,8,0.6)');
+  g.fillStyle = v; g.fillRect(14, 14, 228, 192);
+  return texture(c);
+}
 function hatchTexture() {
   const c = canvas(256, 256), g = c.getContext('2d');
   const gr = g.createRadialGradient(100, 90, 10, 128, 128, 130);
@@ -583,6 +641,14 @@ export function startRiverTown({ root, onExit, notes = [] }) {
         <button type="button" class="rt-btn" data-notice="close">Back to the street</button>
       </div>
     </div>
+    <div class="rt-notice rt-relic" role="dialog" aria-modal="true" aria-label="An old family photograph" hidden>
+      <div class="rt-notice-sheet">
+        <p class="rt-notice-jp" lang="ja">家族</p>
+        <h3>An old photograph by the parlor door</h3>
+        <p class="rt-relic-text">My grandparents, and their parents, and their parents, going back eight generations, were in the yakuza. They would have operated pachinko parlors and other black-market businesses like this one. They were even credited with helping Japan rebuild after World War II, because the government itself was in turmoil.</p>
+        <button type="button" class="rt-btn" data-relic="close">Back to the street</button>
+      </div>
+    </div>
     <div class="rt-log" role="dialog" aria-modal="true" aria-label="The captain's logbook" hidden>
       <div class="rt-log-book">
         <div class="rt-log-pages"></div>
@@ -596,7 +662,7 @@ export function startRiverTown({ root, onExit, notes = [] }) {
   const $ = s => root.querySelector(s);
   const cv = $('.rt-canvas'), hint = $('.rt-hint'), help = $('.rt-help');
   const crosshair = $('.rt-crosshair'), resumeEl = $('.rt-resume');
-  const stickEl = $('.rt-stick'), knob = $('.rt-knob'), soundBtn = $('[data-act="sound"]'), logEl = $('.rt-log'), noticeEl = $('.rt-notice');
+  const stickEl = $('.rt-stick'), knob = $('.rt-knob'), soundBtn = $('[data-act="sound"]'), logEl = $('.rt-log'), noticeEl = $('.rt-notice'), relicEl = $('.rt-relic');
   later(() => help.classList.add('fade'), 9000);
 
   /* ---- Renderer ---- */
@@ -885,20 +951,20 @@ export function startRiverTown({ root, onExit, notes = [] }) {
   const NOREN = [['ゆ', '#1f2d5a'], ['茶', '#5a2a1f'], ['宿', '#1f3a2f'], ['酒', '#2a2244'], ['花', '#1f2d5a']];
   /* One machiya. Built facing -x with its front at x = 0; the group is placed
      and turned. Two storeys unless low. */
-  function house(gx, gz, width, ry, { low = false, doorBay = 1, seed = Math.random(), lamp = true, light = false } = {}) {
+  function house(gx, gz, width, ry, { low = false, doorBay = 1, seed = Math.random(), lamp = true, light = false, sign = null, allLit = false } = {}) {
     const g = new THREE.Group(); g.position.set(gx, 0, gz); g.rotation.y = ry; scene.add(g);
     const depth = 6.5, h1 = 2.7, h2 = 2.0, set = 0.7;
     addBox(depth, h1, width - 0.1, M.darkWood, depth / 2 + 0.02, h1 / 2, 0, g);
     const nb = Math.max(2, Math.round(width / 1.8)), bw = (width - 0.1) / nb;
     for (let i = 0; i < nb; i++) {
-      const kind = i === doorBay ? 'door' : (Math.sin(seed * 50 + i * 7.1) > -0.35 ? 'lit' : 'dim');
+      const kind = i === doorBay ? 'door' : (allLit || Math.sin(seed * 50 + i * 7.1) > -0.35 ? 'lit' : 'dim');
       const z = -width / 2 + 0.05 + bw * (i + 0.5);
       addPlane(bw, h1, M.bay[kind], -0.005, h1 / 2, z, -Math.PI / 2, g);
       if (kind === 'door') {
-        const [ng, nc] = NOREN[Math.floor(seed * 97) % NOREN.length];
+        const [ng, nc] = sign ? sign.noren : NOREN[Math.floor(seed * 97) % NOREN.length];
         const nr = addPlane(bw * 0.92, 0.75, norenMat(ng, nc), -0.08, h1 - 0.62, z, -Math.PI / 2, g);
         noren.push({ m: nr, phase: seed * 10 + i });
-        if (lamp) lantern(-0.75, h1 - 0.25, THREE.MathUtils.clamp(z + bw * 0.4, -width / 2 + 0.4, width / 2 - 0.4), { glyph: GLYPHS[Math.floor(seed * 31) % GLYPHS.length], light, parent: g });
+        if (lamp) lantern(-0.75, h1 - 0.25, THREE.MathUtils.clamp(z + bw * 0.4, -width / 2 + 0.4, width / 2 - 0.4), { glyph: sign ? sign.glyph : GLYPHS[Math.floor(seed * 31) % GLYPHS.length], light, parent: g });
       }
     }
     // The little roof over the ground floor, out over the street.
@@ -909,7 +975,7 @@ export function startRiverTown({ root, onExit, notes = [] }) {
       const nb2 = Math.max(2, Math.round(width / 2.2)), bw2 = (width - 0.1) / nb2;
       for (let i = 0; i < nb2; i++) {
         const v = Math.sin(seed * 31 + i * 3.3);
-        const kind = v > 0.2 ? 'lit' : v > -0.4 ? 'mushiko' : 'dark';
+        const kind = allLit || v > 0.2 ? 'lit' : v > -0.4 ? 'mushiko' : 'dark';
         addPlane(bw2, h2, M.upper[kind], set - 0.005, h1 + h2 / 2, -width / 2 + 0.05 + bw2 * (i + 0.5), -Math.PI / 2, g);
       }
       eaveY = h1 + h2;
@@ -934,11 +1000,21 @@ export function startRiverTown({ root, onExit, notes = [] }) {
     return g;
   }
   const noren = [];
+  let parlorHouse;
   {
     // The street side: from the end wall north into the mist.
-    let z = 13.9, i = 0;
+    let z = 13.9, i = 0, parlorDone = false;
+    const parlorTop = PARLOR.z + PARLOR.w / 2;
     while (z > -96) {
       const w = rnd(4.2, 6.2);
+      // Halfway to the bridge, the pachinko parlor takes the next plot.
+      if (!parlorDone && z - w < parlorTop) {
+        const gap = z - parlorTop - 0.15;
+        if (gap > 2.4) house(HOUSE_X, z - gap / 2, gap, 0, { low: true, seed: Math.random(), lamp: false });
+        parlorHouse = house(HOUSE_X, PARLOR.z, PARLOR.w, 0, { doorBay: 1, seed: 0.42, light: true, allLit: true, sign: { noren: ['玉', '#9a1020'], glyph: '玉' } });
+        z = PARLOR.z - PARLOR.w / 2 - 0.15; parlorDone = true; i++;
+        continue;
+      }
       const cz = z - w / 2;
       house(HOUSE_X, cz, w, 0, { low: i % 4 === 2, doorBay: Math.floor(rnd(0, 2.99)), seed: Math.random(), light: i % 2 === 0 && cz > -45 && cz < 10 });
       z -= w + 0.15; i++;
@@ -1008,6 +1084,53 @@ export function startRiverTown({ root, onExit, notes = [] }) {
       rod(new THREE.Vector3(HATCH.x + dx, 2.45, HATCH.z), new THREE.Vector3(HATCH.x + dx, 2.75, HATCH.z - 0.3), 0.012, M.black);
       addCyl(0.006, 0.006, 0.18, M.black, HATCH.x + dx, 2.66, HATCH.z - 0.35, scene, 4);
     }
+  }
+
+  /* ---- The pachinko parlor: signs, bulbs, and a photograph by the door ---- */
+  const parlorBulbs = [];
+  {
+    tag(parlorHouse, { id: 'parlor', parlor: true });
+    const front = HOUSE_X + 0.7 - 0.03, top = PARLOR.z + PARLOR.w / 2, bottom = PARLOR.z - PARLOR.w / 2;
+    // A long signboard across the upper storey.
+    const board = signTexture('wide'); disposables.push(board);
+    const wide = addPlane(PARLOR.w - 0.6, 1.0, new THREE.MeshStandardMaterial({ map: board, emissive: 0xffffff, emissiveMap: board, emissiveIntensity: 0.9, roughness: 0.7 }), front - 0.02, 3.75, PARLOR.z, -Math.PI / 2);
+    tag(wide, { id: 'parlor', parlor: true });
+    // A tall sign hung out over the street, readable from both ways along it.
+    const tall = signTexture('tall'); disposables.push(tall);
+    const tallMat = new THREE.MeshStandardMaterial({ map: tall, emissive: 0xffffff, emissiveMap: tall, emissiveIntensity: 1.1, roughness: 0.7, side: THREE.DoubleSide });
+    const blade = addPlane(0.56, 1.76, tallMat, HOUSE_X - 0.75, 4.1, top - 0.35, 0);
+    rod(new THREE.Vector3(HOUSE_X + 0.7, 5.04, top - 0.35), new THREE.Vector3(HOUSE_X - 1.1, 5.04, top - 0.35), 0.025, M.black);
+    rod(new THREE.Vector3(HOUSE_X + 0.7, 3.22, top - 0.35), new THREE.Vector3(HOUSE_X - 0.4, 3.22, top - 0.35), 0.025, M.black);
+    tag(blade, { id: 'parlor', parlor: true });
+    // Bulbs along the eave of the little roof, chasing.
+    const bulbMats = [0, 1, 2].map(() => new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffc860, emissiveIntensity: 2, roughness: 0.4 }));
+    const bulbGeo = new THREE.SphereGeometry(0.045, 8, 6);
+    let k = 0;
+    for (let z = top - 0.2; z > bottom + 0.1; z -= 0.3, k++) {
+      const b = new THREE.Mesh(bulbGeo, bulbMats[k % 3]); b.position.set(HOUSE_X - 1.0, 2.72, z); scene.add(b);
+    }
+    parlorBulbs.push(...bulbMats);
+    // Pink-and-gold light spilling onto the street.
+    const glow = new THREE.PointLight(0xff6a9a, 7, 10, 1.6); glow.position.set(HOUSE_X - 1.6, 2.3, PARLOR.z); scene.add(glow);
+    parlorBulbs.glow = glow;
+
+    // The family photograph: a little wooden shelf on the wall by the door,
+    // a framed sepia photo, an incense holder and a candle.
+    const shelf = new THREE.Group(); shelf.position.set(HOUSE_X - 0.02, 0, bottom + 0.75); shelf.rotation.y = -Math.PI / 2; scene.add(shelf);
+    addBox(0.7, 0.05, 0.28, M.wood, 0, 1.3, 0.14, shelf);               // the shelf
+    for (const sx of [-0.28, 0.28]) addBox(0.04, 0.2, 0.22, M.darkWood, sx, 1.19, 0.12, shelf); // brackets
+    slab(-0.42, 1.72, 0, 1.86, 0.3, M.tile, shelf, 0.15, 0.04); slab(0, 1.86, 0.42, 1.72, 0.3, M.tile, shelf, 0.15, 0.04); // a tiny roof
+    const photo = photoTexture(); disposables.push(photo);
+    addBox(0.34, 0.3, 0.025, M.black, 0, 1.49, 0.1, shelf).rotation.x = -0.12;
+    const pic = addPlane(0.28, 0.24, new THREE.MeshStandardMaterial({ map: photo, roughness: 0.8, emissive: 0xffffff, emissiveMap: photo, emissiveIntensity: 0.55 }), 0, 1.49, 0.115, 0, shelf);
+    pic.rotation.x = -0.12;
+    addCyl(0.025, 0.03, 0.06, M.brass, 0.24, 1.355, 0.16, shelf, 8);    // incense holder
+    addCyl(0.004, 0.004, 0.14, M.black, 0.24, 1.43, 0.16, shelf, 3);
+    addCyl(0.02, 0.02, 0.08, new THREE.MeshStandardMaterial({ color: 0xf4ecd8, roughness: 0.6 }), -0.24, 1.365, 0.16, shelf, 8); // candle
+    const flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.glow, color: 0xffb060, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    flame.scale.set(0.08, 0.12, 1); flame.position.set(-0.24, 1.44, 0.16); shelf.add(flame);
+    parlorBulbs.flame = flame;
+    tag(shelf, { id: 'relic', relic: true });
   }
 
   /* ---- The notice board: what's new aboard ---- */
@@ -1531,6 +1654,11 @@ export function startRiverTown({ root, onExit, notes = [] }) {
   const MOVE_KEYS = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'];
   on(window, 'keydown', e => {
     const k = e.key.toLowerCase();
+    if (parlorOpen) return; // the machine has the keyboard
+    if (!relicEl.hidden) {
+      if (k === 'escape' || k === 'e' || k === 'enter') { e.preventDefault(); closeRelic(); }
+      return;
+    }
     if (!noticeEl.hidden) {
       if (k === 'escape' || k === 'e') { e.preventDefault(); closeNotice(); }
       return;
@@ -1614,7 +1742,7 @@ export function startRiverTown({ root, onExit, notes = [] }) {
   /* ---- Looking at and using things ---- */
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  const FAR_REACH = { pagoda: 12, person: 4, fisherman: 14, sailer: 30, logbook: 4, yakatabune: 6, bell: 5, gate: 5 };
+  const FAR_REACH = { parlor: 6, pagoda: 12, person: 4, fisherman: 14, sailer: 30, logbook: 4, yakatabune: 6, bell: 5, gate: 5 };
   function hitAt(x, y) {
     ray.setFromCamera(ndc.set(x, y), camera);
     ray.far = 30;
@@ -1633,6 +1761,8 @@ export function startRiverTown({ root, onExit, notes = [] }) {
     if (!d) return '';
     if (d.hatch) return `<b>Hatch to the USS Junpei</b> &middot; ${verb} to go back aboard`;
     if (d.notice) return `<b>Notice board</b> &middot; ${verb} to read it`;
+    if (d.parlor) return `<b>Pachinko parlor</b> &middot; ${verb} to go in and play`;
+    if (d.relic) return `<b>An old family photograph</b> &middot; ${verb} to look closer`;
     if (d.bench) return mode === 'sit' ? '' : `<b>Tea stall</b> &middot; ${verb} to sit down`;
     if (d.cat) return `<b>A cat</b> &middot; ${verb} to say hello`;
     if (d.bell) return `<b>Temple bell</b> &middot; ${verb} to ring it`;
@@ -1651,6 +1781,8 @@ export function startRiverTown({ root, onExit, notes = [] }) {
     if (!d) return;
     if (d.hatch) goBelow();
     else if (d.notice) { if (newest.length) openNotice(); else flashHint('&ldquo;This town is new. The captain hasn&rsquo;t decided what goes on this board yet. <b>Check back soon.</b>&rdquo;', 4500); }
+    else if (d.parlor) openParlor();
+    else if (d.relic) openRelic();
     else if (d.bench) sitDown();
     else if (d.cat) { audio.meow(); catPet = 1.2; flashHint('Mrrp. The cat blinks at you slowly. That means it likes you', 3200); }
     else if (d.bell) ringBell();
@@ -1778,6 +1910,48 @@ export function startRiverTown({ root, onExit, notes = [] }) {
   on(noticeEl, 'click', e => { if (e.target.closest('[data-notice="close"]') || e.target === noticeEl) closeNotice(); });
   on(noticeEl, 'pointerdown', e => e.stopPropagation());
 
+  function openRelic() {
+    mouse.unlock(); keys.clear();
+    relicEl.hidden = false; hint.hidden = true;
+    relicEl.querySelector('button')?.focus({ preventScroll: true });
+  }
+  function closeRelic() { relicEl.hidden = true; }
+  on(relicEl, 'click', e => { if (e.target.closest('[data-relic="close"]') || e.target === relicEl) closeRelic(); });
+  on(relicEl, 'pointerdown', e => e.stopPropagation());
+
+  /* ---- The pachinko parlor ---- */
+  let parlorOpen = false, closeParlor = null;
+  async function openParlor() {
+    if (parlorOpen) return;
+    parlorOpen = true;
+    mouse.unlock(); keys.clear(); move.x = move.y = 0; stickEl.hidden = true; hint.hidden = true;
+    const townSound = audio.on;
+    if (townSound) audio.disable(); // the parlor is loud enough on its own
+    flashHint('The doors slide open. Smoke, bells, and a thousand steel balls&hellip;', 2000);
+    try {
+      const { openPachinko } = await import('/japan/pachinko.js');
+      if (!parlorOpen) return;
+      closeParlor = openPachinko({
+        host: root, sound: townSound,
+        onJackpot() {
+          const r = Q.complete('pachinko');
+          return r && { title: r.quest.title, xp: r.xp, rank: r.rankUp?.name };
+        },
+        onClose({ won, jackpots }) {
+          parlorOpen = false; closeParlor = null;
+          if (townSound) audio.enable();
+          clock.getDelta();
+          flashHint(jackpots ? `Back out into the night, ears ringing. <b>${jackpots} jackpot${jackpots > 1 ? 's' : ''}</b>` : won ? `Back out into the night. You won <b>${won} balls</b>, and left them for the next player` : 'Back out into the night. The machine keeps your balls, as they do', 4200);
+        },
+      });
+    } catch (err) {
+      console.error('The pachinko machine failed to load:', err);
+      parlorOpen = false;
+      if (townSound) audio.enable();
+      flashHint('The parlor is closed tonight. <b>Try again in a moment</b>', 3200);
+    }
+  }
+
   let leaving = false;
   function goBelow() {
     if (leaving) return;
@@ -1797,6 +1971,7 @@ export function startRiverTown({ root, onExit, notes = [] }) {
   function frame() {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+    if (parlorOpen && closeParlor) return; // the machine covers the street: don't draw it
 
     if (mode === 'walk') {
       let mx = move.x, mz = move.y;
@@ -1851,6 +2026,9 @@ export function startRiverTown({ root, onExit, notes = [] }) {
       drifter.position.z = -50 + k;
       drifter.rotation.y = dz < 60 ? -Math.PI / 2 + Math.sin(t * 0.3) * 0.05 : Math.PI / 2;
       for (const w of willows) w.crown.rotation.z = Math.sin(t * 0.7 + w.phase) * 0.04;
+      parlorBulbs.forEach((m, i) => { m.emissiveIntensity = (Math.floor(t * 4) % 3) === i ? 3.2 : 0.5; });
+      parlorBulbs.glow.intensity = 6.5 + Math.sin(t * 3.1) * 0.8;
+      parlorBulbs.flame.scale.y = 0.12 + Math.sin(t * 13) * 0.015;
       for (const n of noren) n.m.rotation.x = Math.sin(t * 1.4 + n.phase) * 0.06;
       for (const c of clouds) {
         c.userData.a += c.userData.drift * dt;
@@ -1910,9 +2088,10 @@ export function startRiverTown({ root, onExit, notes = [] }) {
   frame();
 
   // ?debug exposes the scene for poking at from the console.
-  if (new URLSearchParams(location.search).has('debug')) window.__town = { scene, camera, player, ringBell, sitDown, board, openLog, THREE, crowd };
+  if (new URLSearchParams(location.search).has('debug')) window.__town = { scene, camera, player, ringBell, sitDown, board, openLog, openParlor, openRelic, THREE, crowd };
 
   return function stop() {
+    closeParlor?.();
     mouse.unlock();
     ac.abort();
     cancelAnimationFrame(raf);
