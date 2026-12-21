@@ -134,6 +134,19 @@
       ]
     },
     {
+      "title": "Paper Stage",
+      "href": "/paper-stage/",
+      "topic": "tech",
+      "status": "seedling",
+      "date": "2026-12-21",
+      "excerpt": "A visual novel maker for the iPad, just getting started. For now it's one small scene: two characters at a shrine gate.",
+      "tags": [
+        "tool",
+        "code",
+        "visual-novel"
+      ]
+    },
+    {
       "title": "Lemonade Game",
       "href": "/games/lemonade.html",
       "topic": "game",
