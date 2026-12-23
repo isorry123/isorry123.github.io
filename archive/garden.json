@@ -1,0 +1,214 @@
+{
+  "_readme": "The one list of notes, games and tools. The submarine (/), its chart, the arcade (/archive/games/) and the island's book (/archive/now/) all read from this file. now.text is the one-line summary; now.letter is what the book on the island says, one paragraph per entry. Add an entry here to plant a new note. topic: writing, craft, recipes, books, firearms, music, navy, game or tech. status: seedling, budding or evergreen. Anything tagged game shows up as an arcade cabinet. Essays: write the essay as Markdown in /essays/<slug>.md, then add an entry here with \"essay\": \"<slug>\" and href \"/archive/read/?e=<slug>\". It opens on the reading page and gets a book in the library (/archive/library/). \"draft\": true marks one that's still being written. \"object\": \"town\" puts it on the model town in the library instead of a shelf.",
+  "now": {
+    "updated": "2026-12-08",
+    "text": "At a crossroads: my corporate network engineering job is ending, and I hope to return to active duty as an IT engineer. Meanwhile: accordion, video games, walking the dog, dates with my wife, and building this site with AI.",
+    "letter": [
+      "Hello, thank you for finding this book. I am at a crossroads in my life. My corporate job as a network engineer is coming to an end, and I hope to return to active duty as an information technology engineer.",
+      "I spend most of my days playing accordion, playing video games, walking my dog, taking my wife out on dates, and most recently - using AI to create this website.",
+      "This website is a ‘mind garden’ which is an unstructured blog. But I’ve taken that mind garden and reimagined it.",
+      "I think what I am building here is what the internet may return to - fully interactive websites built custom by anyone with a vision.",
+      "So enjoy your stay, and please click around if you haven’t checked out the ship."
+    ]
+  },
+  "notes": [
+    {
+      "title": "What is a Digital Garden",
+      "href": "/archive/read/?e=what-is-a-digital-garden",
+      "topic": "writing",
+      "status": "seedling",
+      "date": "2026-12-01",
+      "excerpt": "A blog, but without all of the optimizations that make blogs feel tedious.",
+      "tags": [
+        "writing",
+        "notes",
+        "essay"
+      ],
+      "essay": "what-is-a-digital-garden"
+    },
+    {
+      "title": "Missing Middle Housing",
+      "href": "/archive/read/?e=missing-middle-housing",
+      "essay": "missing-middle-housing",
+      "topic": "writing",
+      "status": "seedling",
+      "date": "2026-12-09",
+      "draft": true,
+      "object": "town",
+      "excerpt": "Duplexes, triplexes and courtyard flats: the homes between a house and a tower. Still being written.",
+      "tags": [
+        "writing",
+        "housing",
+        "essay"
+      ]
+    },
+    {
+      "title": "Simple Jig Registration for Two-Color Linocuts",
+      "href": "/archive/notes/two-color-linocut-registration.html",
+      "topic": "craft",
+      "status": "budding",
+      "date": "2026-11-22",
+      "excerpt": "Notes on cutting a cardboard corner jig for aligning red and green oil-based inks on 3.5×5 cards.",
+      "tags": [
+        "craft",
+        "printmaking"
+      ],
+      "draft": true
+    },
+    {
+      "title": "Cast-Iron Bulgogi & Quick-Pickled Cabbage",
+      "href": "/archive/notes/cast-iron-bulgogi-bowl.html",
+      "topic": "recipes",
+      "status": "evergreen",
+      "date": "2026-10-08",
+      "excerpt": "High-heat sear ratios, marinade measurements, and a 20-minute vinegar brine for weeknight bowls.",
+      "tags": [
+        "recipes",
+        "cast-iron"
+      ],
+      "draft": true
+    },
+    {
+      "title": "Narrative History Shelf & Commonplace Notes",
+      "href": "/archive/notes/narrative-history-shelf.html",
+      "topic": "books",
+      "status": "seedling",
+      "date": "2026-11-10",
+      "excerpt": "Running takeaways from histories of irregular warfare, regional folklore, and 20th-century reporting.",
+      "tags": [
+        "books",
+        "history"
+      ],
+      "draft": true
+    },
+    {
+      "title": "PCC Optics & 25-Yard Zero Ballistic Notes",
+      "href": "/archive/notes/range-notes-optics-zero.html",
+      "topic": "firearms",
+      "status": "budding",
+      "date": "2026-09-19",
+      "excerpt": "Holdover comparisons, dot height trade-offs, and maintenance checklists after range sessions.",
+      "tags": [
+        "firearms",
+        "gear"
+      ],
+      "draft": true
+    },
+    {
+      "title": "Accordion Folk Lead Sheets & Bass Patterns",
+      "href": "/archive/notes/stradella-bass-folk-repertoire.html",
+      "topic": "music",
+      "status": "seedling",
+      "date": "2026-11-28",
+      "excerpt": "Simplified chord-and-melody lead sheets for French waltzes, Italian folk tunes, and sea shanties.",
+      "tags": [
+        "music",
+        "accordion"
+      ],
+      "draft": true
+    },
+    {
+      "title": "Submarine Game",
+      "href": "/archive/tuswc/",
+      "topic": "navy",
+      "status": "seedling",
+      "date": "2026-11-28",
+      "excerpt": "Simplified submarine hunting game.",
+      "tags": [
+        "navy",
+        "game",
+        "code"
+      ]
+    },
+    {
+      "title": "Watchbill Maker",
+      "href": "/watchbill-maker/",
+      "topic": "navy",
+      "status": "seedling",
+      "date": "2026-12-08",
+      "excerpt": "Build a fair watchbill: underway watches, or monthly 24-hour duty and shift bills. Rotates mids and weekends, balances hours, enforces rest. Runs entirely in your browser.",
+      "tags": [
+        "navy",
+        "tool",
+        "code"
+      ]
+    },
+    {
+      "title": "Paper Stage",
+      "href": "/paper-stage/",
+      "topic": "tech",
+      "status": "seedling",
+      "date": "2026-12-21",
+      "excerpt": "A visual novel maker for the iPad, just getting started. For now it's one small scene: two characters at a shrine gate.",
+      "tags": [
+        "tool",
+        "code",
+        "visual-novel"
+      ]
+    },
+    {
+      "title": "Lemonade Game",
+      "href": "/archive/games/lemonade.html",
+      "topic": "game",
+      "status": "seedling",
+      "date": "2026-11-28",
+      "excerpt": "3D lemonade stand tycoon. Tweak the recipe, read the weather, pick a location, and buy upgrades.",
+      "tags": [
+        "game",
+        "code"
+      ]
+    },
+    {
+      "title": "Starsector: Frontier",
+      "href": "/archive/games/starsector-frontier.html",
+      "topic": "game",
+      "status": "seedling",
+      "date": "2026-12-07",
+      "excerpt": "Sci-fi tile-placement strategy. Chart hyperlanes, build orbital stations, and claim sectors of deep space.",
+      "tags": [
+        "game",
+        "code",
+        "strategy"
+      ]
+    },
+    {
+      "title": "Highland Coin Hunt",
+      "href": "/archive/games/highland-coin-hunt.html",
+      "topic": "game",
+      "status": "seedling",
+      "date": "2026-12-07",
+      "excerpt": "Procedural low-poly platformer in WebGL2. Climb to the summit, grab the coins, and reroll the seed for a new course.",
+      "tags": [
+        "game",
+        "code",
+        "3d"
+      ]
+    },
+    {
+      "title": "Crown & Dragon Slots",
+      "href": "/archive/games/crown-and-dragon-slots.html",
+      "topic": "game",
+      "status": "seedling",
+      "date": "2026-12-07",
+      "excerpt": "A medieval royal slot machine with a torchlit cabinet. Play money only.",
+      "tags": [
+        "game",
+        "code",
+        "arcade"
+      ]
+    },
+    {
+      "title": "Cozy Idle Village",
+      "href": "/archive/games/cozy-idle-village.html",
+      "topic": "game",
+      "status": "seedling",
+      "date": "2026-12-07",
+      "excerpt": "3D idle prototype. Watch Oakridge Hollow grow as villagers farm, build, and defend the watchtower.",
+      "tags": [
+        "game",
+        "code",
+        "3d"
+      ]
+    }
+  ]
+}
