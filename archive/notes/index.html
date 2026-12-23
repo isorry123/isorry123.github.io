@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notes — Spencer&rsquo;s Blogscape</title>
+  <meta name="description" content="Every essay, note, game and tool in Spencer's Blogscape, as one plain list." />
+  <link rel="stylesheet" href="/archive/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪗</text></svg>" />
+  <style>
+    .breadcrumb { font-family: var(--font-mono); font-size: 0.82rem; margin-bottom: 1rem; color: var(--text-muted); }
+    .breadcrumb a { text-decoration: none; }
+    .notes-search {
+      width: 100%; padding: 0.7rem 0.9rem; margin: 0 0 1.5rem; font: inherit;
+      background: var(--bg-subtle); color: var(--text-ink); border: 1px solid var(--border-hairline); border-radius: var(--radius-md);
+    }
+    .notes-group h2 { font-size: 1rem; letter-spacing: 0.12em; text-transform: uppercase; margin: 2rem 0 0.8rem; }
+    .notes-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+    .notes-list li { padding: 0.9rem 1rem; background: var(--bg-card); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); }
+    .notes-list a { font-weight: 600; }
+    .notes-list .soon { font-weight: 600; color: var(--text-muted); }
+    .notes-list p { margin: 0.3rem 0 0; color: var(--text-muted); font-size: 0.92rem; }
+    .stage { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-left: 0.5rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/archive/">&larr; Back to the submarine</a> &nbsp;&middot;&nbsp;
+      <a href="/archive/library/">the library</a> &nbsp;&middot;&nbsp;
+      <a href="/archive/now/">/now</a>
+    </nav>
+
+    <header class="site-header">
+      <h1>Notes</h1>
+      <p class="site-tagline">Everything in the garden as one plain list: essays, notes, games and tools. Same as the chart on the sub&rsquo;s wall.</p>
+    </header>
+
+    <main>
+      <input type="search" class="notes-search" id="q" placeholder="Search titles, blurbs and tags&hellip;" aria-label="Search the notes" />
+      <div id="list"><p>Reading the garden&hellip;</p></div>
+    </main>
+
+    <footer class="site-footer">
+      <a href="/archive/">&larr; Back to the submarine</a>
+      <span><a href="/archive/garden.json">garden.json</a></span>
+    </footer>
+  </div>
+
+  <script type="module">
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const GROUPS = [['_essay', 'Essays'], ['tech', 'Tech & labs'], ['navy', 'Navy'], ['game', 'Games'], ['music', 'Music'], ['craft', 'Linocuts & craft'],
+      ['writing', 'Writing'], ['books', 'Books'], ['recipes', 'Recipes'], ['firearms', 'Firearms & gear'], ['_other', 'Everything else']];
+    let notes = [];
+    try { const r = await fetch('/archive/garden.json', { cache: 'no-cache' }); if (r.ok) notes = (await r.json()).notes || []; } catch (e) {}
+    const known = new Set(GROUPS.map(g => g[0]));
+    const q = document.getElementById('q'), list = document.getElementById('list');
+    const params = new URLSearchParams(location.search);
+    if (params.get('tag')) q.value = '#' + params.get('tag');
+    function render() {
+      const term = q.value.trim().toLowerCase().replace(/^#/, '');
+      const hit = n => !term || [n.title, n.excerpt, n.topic, ...(n.tags || [])].join(' ').toLowerCase().includes(term);
+      const html = GROUPS.map(([key, label]) => {
+        const items = notes.filter(n => (key === '_essay' ? n.essay : !n.essay && (key === '_other' ? !known.has(n.topic) : n.topic === key)) && hit(n));
+        if (!items.length) return '';
+        return `<section class="notes-group"><h2>${esc(label)}</h2><ul class="notes-list">${items.map(n => {
+          const href = n.essay ? `/archive/read/?e=${encodeURIComponent(n.essay)}&from=/archive/library/` : n.href;
+          const title = n.draft && !n.essay ? `<span class="soon">${esc(n.title)}</span>` : `<a href="${esc(href)}">${esc(n.title)}</a>`;
+          const stage = n.draft ? (n.essay ? 'in the works' : 'not written yet') : (n.status || '');
+          return `<li>${title}<span class="stage">${esc(stage)}</span>${n.excerpt ? `<p>${esc(n.excerpt)}</p>` : ''}</li>`;
+        }).join('')}</ul></section>`;
+      }).join('');
+      list.innerHTML = html || `<p>Nothing matches &ldquo;${esc(q.value)}&rdquo;.</p>`;
+    }
+    q.addEventListener('input', render);
+    render();
+  </script>
+</body>
+</html>
