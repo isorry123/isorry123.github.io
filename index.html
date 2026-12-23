@@ -109,6 +109,10 @@
       <img src="/images/stage.webp" loading="lazy" alt="An accordion on a wooden stool in front of a red curtain, with a microphone, a music stand and a white sailor hat on the amp">
     </picture>
     <a class="button back" href="#room">Back to the room</a>
+    <!-- The accordion playlist. To change it, paste the id after "list=" in the YouTube playlist link. -->
+    <div class="screen" data-playlist="PLYerliu6wNII">
+      <noscript><a href="https://www.youtube.com/playlist?list=PLYerliu6wNII">Watch the accordion playlist on YouTube</a></noscript>
+    </div>
     <nav class="places" aria-label="Around the pub"><a href="#shelf">Games</a><a href="#photos">Photos</a><a href="#stage" aria-current="true">The stage</a></nav>
   </section>
 
@@ -127,8 +131,24 @@
       const link = e.target.closest('a[href^="#"]');
       if (link && !link.closest('.view')) opener = link;
     });
+    // The playlist starts muted when you walk up to the stage, loops, and stops when you leave.
+    const screen = document.querySelector('.screen');
+    function playStage(on) {
+      if (on === !!screen.querySelector('iframe')) return;
+      if (!on) return screen.replaceChildren();
+      const player = document.createElement('iframe');
+      const autoplay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
+      player.title = 'Accordion playlist';
+      player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      player.referrerPolicy = 'strict-origin-when-cross-origin';
+      player.src = 'https://www.youtube-nocookie.com/embed/videoseries?' + new URLSearchParams({
+        list: screen.dataset.playlist, autoplay, mute: autoplay, loop: 1, playsinline: 1, rel: 0,
+      });
+      screen.replaceChildren(player);
+    }
     function sync() {
       const open = views.find(v => '#' + v.id === location.hash);
+      playStage(open?.id === 'stage');
       page.forEach(el => { el.inert = !!open; });
       if (open) open.querySelector('.back').focus({ preventScroll: true });
       else if (opener) { opener.focus({ preventScroll: true }); opener = null; }

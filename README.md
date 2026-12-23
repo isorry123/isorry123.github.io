@@ -20,6 +20,11 @@ nothing moves except the fire. There's no build step.
 2. To put its box on the shelf, add it to the shelf in `render/pub.js` next to Kugishi and render the pictures again
    (see `render/README.md`).
 
+## The accordion playlist
+
+The stage close-up plays a YouTube playlist, muted until someone turns the sound on. To change it, edit
+`data-playlist` in `index.html`.
+
 ## The old site
 
 It still runs at `/archive/`, but nothing on the homepage links to it. Links to old pages, such as

@@ -5,6 +5,7 @@ const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const fire = rect => ({ n: 28, T: 2.4, t0: 3.1, aa: 2, rect });
 // p: camera position, t: what it looks at, e: exposure, dq and vpl: light quality, focus and ap: lens blur.
+// The stage pictures leave the curtain above the accordion clear for the video (.screen in pub.css).
 // loop.rect is where the fire sits in the picture; .fire in pub.css lays the sheet over the same spot.
 const views = {
   'pub': { w: 2160, h: 1350, p: [-0.45, 1.55, 6.5], t: [0.25, 1.3, 0], fov: 55, dq: 1.2, vpl: 72, e: 1.6, loop: fire([870, 750, 270, 225]), sheet: 'fire' },
@@ -13,8 +14,8 @@ const views = {
   'shelf-tall': { w: 1080, h: 1920, p: [-2.5, 1.55, 2.1], t: [-2.66, 1.3, 0.3], fov: 75, dq: 1, vpl: 48, e: 1.5, focus: 2, ap: 0.003 },
   'photos': { w: 1800, h: 1125, p: [-0.05, 1.95, 2.6], t: [-0.05, 1.93, 0], fov: 38, dq: 1, vpl: 56, e: 1.4, focus: 2.2, ap: 0.003 },
   'photos-tall': { w: 1080, h: 1920, p: [-0.05, 1.8, 3.3], t: [-0.05, 1.62, 0], fov: 70, dq: 1, vpl: 56, e: 1.4, focus: 2.9, ap: 0.003 },
-  'stage': { w: 1800, h: 1125, p: [1.62, 1.5, 2.6], t: [2.1, 1.17, 0.8], fov: 38, dq: 1, vpl: 56, e: 1.45, focus: 1.8, ap: 0.003 },
-  'stage-tall': { w: 1080, h: 1920, p: [1.7, 1.5, 2.7], t: [2.1, 1.1, 0.8], fov: 58, dq: 1, vpl: 56, e: 1.45, focus: 1.9, ap: 0.003 },
+  'stage': { w: 1800, h: 1125, p: [1.62, 1.5, 2.6], t: [2.1, 1.485, 0.8], fov: 52, dq: 1, vpl: 56, e: 1.45, focus: 1.8, ap: 0.003 },
+  'stage-tall': { w: 1080, h: 1920, p: [1.7, 1.5, 2.7], t: [2.1, 1.38, 0.8], fov: 58, dq: 1, vpl: 56, e: 1.45, focus: 1.9, ap: 0.003 },
   'table': { w: 1800, h: 1125, p: [-1.68, 1.75, 4.35], t: [-1.74, 0.82, 2.95], fov: 40, dq: 1, vpl: 56, e: 1.4, focus: 1.6, ap: 0.004 },
 };
 const types = { '.js': 'text/javascript', '.webp': 'image/webp', '.woff2': 'font/woff2' };

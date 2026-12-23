@@ -217,10 +217,34 @@ export async function build(){
  /* a worn hearth rug */
  {const t=T.canvasTex(1024,640,c=>{c.fillStyle='#75655a';c.fillRect(0,0,1024,640);const b=(y,h,col)=>{c.fillStyle=col;c.fillRect(0,y,1024,h)};for(const[y,h,col]of[[40,30,'#3f5449'],[84,10,'#c4b28c'],[108,44,'#7d3f35'],[166,10,'#c4b28c'],[464,10,'#c4b28c'],[488,44,'#7d3f35'],[546,10,'#c4b28c'],[570,30,'#3f5449']])b(y,h,col);for(let i=0;i<60000;i++){c.fillStyle=R()<.5?'rgba(20,12,8,.12)':'rgba(240,225,200,.10)';c.fillRect(R()*1024,R()*640,3,2)}});const wv=T.weave(0xffffff,0xffffff,{kind:'tweed',n:60});add(new THREE.PlaneGeometry(1.9,1.15),S({map:t,normalMap:wv.normalMap,roughness:.97,envMapIntensity:.3}),-.15,.013,1.75,scene,{r:[-PI/2,0,.05],cast:false});}
  const pint=G.pint;
- // the dog, asleep by the fire
- {const g=group(-.12,.018,1.7,-.3),E=sdf,fur=S({...T.pbr(256,256,(u,v)=>{const f=T.fbm(u*50,v*12,50,12,3),w=T.fbm(u*3,v*3,3,3,3),k=.6+f*.5+w*.35;return[.60*k,.31*k,.13*k,f*2,.85]}),normalScale:nrm(.7)}),dk=S({color:0x17100c,roughness:.35});
-  add(mesh([E.cone(V(-.2,.115,0),V(.14,.12,.0),.112,.118),E.ell(V(-.22,.1,.06),.13,.1,.11),E.cone(V(-.22,.05,.13),V(-.06,.03,.2),.05,.03),E.cone(V(.14,.13,.0),V(.31,.13,.03),.085,.062),E.cone(V(.17,.05,.07),V(.4,.028,.13),.045,.026),E.cone(V(.17,.05,-.03),V(.42,.028,.0),.045,.026),E.cone(V(.4,.028,.13),V(.46,.026,.14),.03,.026),E.cone(V(.42,.028,0),V(.48,.026,.01),.03,.026),E.cone(V(-.3,.06,-.02),V(-.44,.025,.12),.028,.018),E.cone(V(-.44,.025,.12),V(-.34,.022,.25),.018,.01)],{k:.06,h:.009,mod:(d,x,y,z)=>Math.max(d+(T.fbm((x+z)*40+60,y*40+60,4096,4096,2)-.5)*.004,-y)}),fur,0,0,0,g);
-  add(mesh([E.ell(V(.35,.125,.045),.075,.062,.064),E.cone(V(.4,.105,.055),V(.48,.082,.07),.041,.027),E.ell(V(.34,.115,.112),.034,.052,.014),E.ell(V(.335,.12,-.02),.034,.05,.014)],{k:.022,h:.0055}),fur,0,0,0,g);sph(.013,dk,.506,.09,.075,g);for(const z of[.09,.012])tube([[.398,.139,z],[.408,.135,z+(z>.05?.005:-.005)],[.418,.136,z]],.0018,dk,g,{n:6,rs:5});add(new THREE.TorusGeometry(.079,.008,10,40),S({color:0x2f5573,roughness:.6}),.215,.13,.012,g,{r:[0,PI/2-.15,0]});}
+ // the dog, asleep by the fire: a lean red hound mix lying with chin on paws. x runs nose-ward, z toward the room.
+ {const g=group(-.13,.018,1.72,-.42),{cone,ell}=sdf,K=(k,...p)=>(p.forEach(q=>{q.k=k}),p);
+  const turn=(y,z=0,x=0)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z));
+  const body=[ell(V(.1,.158,-.01),.2,.142,.122),...K(.07,ell(V(-.13,.142,-.01),.18,.108,.105),ell(V(-.3,.135,-.005),.125,.118,.115),cone(V(.18,.19,0),V(.33,.185,.02),.098,.07)),
+   ...K(.035,ell(V(.415,.152,.03),.072,.062,.063)),...K(.03,cone(V(.45,.13,.034),V(.53,.107,.041),.046,.034),ell(V(.44,.115,.032),.055,.034,.045)),...K(.012,ell(V(.545,.12,.042),.018,.014,.021)),
+   // near haunch, shank folded back under it, long hind foot
+   ...K(.03,ell(V(-.255,.122,.085),.135,.108,.062,turn(0,.25))),...K(.045,cone(V(-.155,.085,.125),V(-.31,.04,.15),.042,.024)),...K(.014,cone(V(-.31,.036,.152),V(-.13,.026,.178),.024,.022)),...K(.016,ell(V(-.095,.027,.183),.042,.026,.03)),
+   // forelegs: shoulder to elbow, then flat along the rug
+   ...K(.035,cone(V(.2,.15,.075),V(.12,.06,.125),.062,.042)),...K(.016,cone(V(.12,.045,.128),V(.42,.032,.105),.038,.025)),...K(.014,ell(V(.465,.031,.1),.047,.029,.034)),
+   ...K(.02,cone(V(.2,.12,-.08),V(.16,.045,-.1),.055,.04),cone(V(.16,.045,-.1),V(.47,.032,-.035),.036,.025)),...K(.014,ell(V(.515,.031,-.028),.045,.029,.033))];
+  // toes
+  for(const[x,z,a]of[[.497,.098,-.08],[.547,-.024,.15],[-.066,.186,.1]])for(let i=-1.5;i<2;i++){const s=i*.0155;body.push(...K(.005,ell(V(x+Math.sin(a)*s+.004-Math.abs(i)*.005,.023,z+s),.017,.0165,.0088)))}
+  // tail, curled round on the rug
+  {const t=[[-.4,.1,.0,.026],[-.48,.05,.02,.022],[-.53,.026,.08,.019],[-.52,.022,.16,.016],[-.45,.019,.225,.013],[-.36,.016,.25,.009]];for(let i=0;i<5;i++)body.push(...K(.02,cone(V(...t[i]),V(...t[i+1]),t[i][3],t[i+1][3])))}
+  const ears=[1,-1].map(s=>{const q=turn(s*.12,.18,s*-.3),e=ell(V(.392,.145,.03+s*.071),.033,.055,.0095,q);return[e,...K(.014,ell(V(.4,.182,.03+s*.05),.034,.013,.026,turn(0,0,s*.75)))]});
+  const tan=new THREE.Color(.33,.125,.038),pale=new THREE.Color(.5,.26,.12),dark=new THREE.Color(.05,.024,.014),c=new THREE.Color();
+  const fur=S({...T.pbr(256,256,(u,v)=>{const f=T.fbm(u*18,v*70,18,70,3),k=.86+f*.28;return[k,k,k,f*1.4,.88]}),normalScale:nrm(.35),vertexColors:true});
+  const coat=(q,shade)=>{const p=q.attributes.position,n=q.attributes.normal,u=q.attributes.uv,a=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);u.setXY(i,(y-z)*2.4,x*2.4);shade(c.copy(tan),x,y,z,n.getY(i));c.toArray(a,i*3)}q.setAttribute('color',new THREE.BufferAttribute(a,3));return q};
+  const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+  const bm=add(coat(mesh(body,{h:.006,mod:(d,x,y,z)=>Math.max(d,-y)}),(c,x,y,z,ny)=>{c.multiplyScalar(1.02-.22*sm(.4,1,ny)*(x<.33?1:0));c.lerp(pale,.5*sm(.07,.015,y)*(x>.42||z>.15&&x>-.14&&x<0?1:.25));if(x>.4&&y>.062)c.lerp(dark,.72*sm(.47,.55,x))}),fur,0,0,0,g);
+  for(const e of ears)add(coat(mesh(e,{k:.014,h:.0045}),(c,x,y)=>c.lerp(dark,.3+.35*sm(.17,.1,y))),fur,0,0,0,g);
+  // nose, closed eyes and mouth, laid on the surface
+  const ink=S({color:0x120c0a,roughness:.45}),wet=S({color:0x14100f,roughness:.22});{const n=sph(.0165,wet,.562,.125,.043,g);n.scale.set(.8,.78,1.12)}
+  bm.updateWorldMatrix(true,false);const rc=new THREE.Raycaster(),skin=(x,y,s)=>{const o=bm.localToWorld(V(x,y,.03+s*.3)),d=V(0,0,-s).transformDirection(bm.matrixWorld);rc.set(o,d);const h=rc.intersectObject(bm)[0];return h?bm.worldToLocal(h.point).add(V(0,0,s*.0008)).toArray():null};
+  const line=(pts,s,r)=>{const p=pts.map(([x,y])=>skin(x,y,s)).filter(Boolean);if(p.length>2)tube(p,r,ink,g,{n:24,rs:6})};
+  for(const s of[1,-1]){line([[.446,.163],[.452,.157],[.46,.1545],[.468,.156],[.474,.16]],s,.0021);line([[.556,.1],[.545,.092],[.525,.09],[.5,.093],[.48,.1]],s,.0014)}
+  // collar and tag
+  {const a=V(.302,.182,.017),d=V(1,-.16,.13).normalize();const r=add(new THREE.TorusGeometry(.0775,.008,10,48),S({color:0x24303c,roughness:.7}),...a.toArray(),g);r.quaternion.setFromUnitVectors(V(0,0,1),d);r.scale.set(1,1,1.6);const t=cyl(.014,.014,.003,M.brass,.318,.12,.072,g,{r:[PI/2-.3,0,.2]});t.castShadow=false}}
  function chairAt(x,z,ry){const c=group(x,0,z,ry);box(.42,.035,.4,M.oak,0,.45,0,c,{rad:.016,seg:4});for(const[a,b]of[[-.17,.16],[.17,.16],[-.17,-.16],[.17,-.16]])cyl(.016,.012,.45,M.oak,a*1.06,.225,b*1.06,c,{r:[-b*.3,0,a*.3],seg:14});for(const y of[.16,.24])for(const s of[-1,1])cyl(.008,.008,.34,M.oak,s*.18,y,0,c,{r:[PI/2,0,0],seg:8});for(const s of[-1,1])cyl(.013,.016,.5,M.oak,s*.18,.69,-.205,c,{r:[-.12,0,0],seg:12});box(.42,.09,.022,M.oak,0,.9,-.235,c,{rad:.01,r:[-.12,0,0]});box(.36,.045,.016,M.oak,0,.74,-.212,c,{rad:.007,r:[-.12,0,0]});box(.36,.035,.016,M.oak,0,.6,-.195,c,{rad:.007,r:[-.12,0,0]});return c}
  function table(x,z,r,th=.75){const g=group(x,0,z);const t=cyl(r,r,.032,M.oak,0,th-.016,0,g,{seg:72});{const p=t.geometry.attributes.position,u=t.geometry.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i)*1.1,p.getZ(i)*1.1)}add(new THREE.TorusGeometry(r-.001,.0155,12,80),M.oak,0,th-.016,0,g,{r:[PI/2,0,0]});lathe([[0,0],[.05,0],[.04,.04],[.026,.1],[.026,.55],[.05,.62],[.09,.65],[0,.65]],M.iron,0,.07,0,g);for(let i=0;i<4;i++){const a=i*PI/2+.6;tube([[0,.15,0],[Math.cos(a)*.13,.12,Math.sin(a)*.13],[Math.cos(a)*r*.6,.025,Math.sin(a)*r*.6]],.02,M.iron,g,{n:16})}return g}
 

@@ -68,6 +68,11 @@ footer.wrap { margin-top: 44px; padding-top: 30px; padding-bottom: 40px; color: 
 .view > img, .view picture img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .view .back { position: absolute; top: max(24px, env(safe-area-inset-top)); left: 32px; background: #19120de6; color: #f0dcae; box-shadow: none; }
 .view .back:hover { background: #33241a; }
+/* The stage: the video hangs on the curtain, in the space the picture leaves above the accordion. */
+#stage picture img { object-position: 50% 100%; }
+.screen noscript a { display: block; padding: 20px; }
+.screen { --room: calc(100svh - .43 * max(100vh, 62.5vw) - 48px); position: absolute; top: 24px; left: 50%; transform: translateX(-50%); width: max(260px, min(var(--room) * 16 / 9, 100vw - 440px, 52vw)); aspect-ratio: 16 / 9; background: #080605; border: 6px solid #3b2415; border-radius: 3px; box-shadow: 0 0 0 1px #120b07, 0 14px 34px #000a; }
+.screen iframe { display: block; min-height: 0; width: 100%; height: 100%; border: 0; }
 .places { position: absolute; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; padding: 2px; border-radius: 3px; background: var(--green); box-shadow: inset 0 0 0 2px var(--brass), 0 5px 14px #0008; }
 .places a { padding: 12px 24px 13px; color: #ece6d2; text-decoration: none; white-space: nowrap; }
 .places a:hover { background: #2a5443; }
@@ -77,6 +82,9 @@ footer.wrap { margin-top: 44px; padding-top: 30px; padding-bottom: 40px; color: 
 .card p { margin-bottom: 18px; }
 .card .button { padding: 10px 16px 11px; }
 
+@media (max-aspect-ratio: 1/1) {
+  .screen { top: max(84px, calc(env(safe-area-inset-top) + 68px)); width: min(100vw - 32px, (100svh - .5 * max(100vh, 177.8vw) - 100px) * 16 / 9); }
+}
 @media (max-width: 760px) {
   .wrap { padding: 0 20px; }
   h2 { font-size: 33px; }
