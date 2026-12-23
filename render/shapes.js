@@ -1,4 +1,5 @@
 // Sculpted shapes: smooth-blended distance fields, meshed once at load. The dog is made of these.
+import * as THREE from 'three';
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),PI=Math.PI;
 const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25},smax=(a,b,k)=>-smin(-a,-b,k);
 const cone=(a,b,r1,r2=r1)=>{const bx=b.x-a.x,by=b.y-a.y,bz=b.z-a.z,L=bx*bx+by*by+bz*bz||1e-9;const f=(x,y,z)=>{const px=x-a.x,py=y-a.y,pz=z-a.z;let h=(px*bx+py*by+pz*bz)/L;h=h<0?0:h>1?1:h;const dx=px-bx*h,dy=py-by*h,dz=pz-bz*h;return Math.sqrt(dx*dx+dy*dy+dz*dz)-(r1+(r2-r1)*h)};const R=Math.max(r1,r2);f.b=[Math.min(a.x,b.x)-R,Math.min(a.y,b.y)-R,Math.min(a.z,b.z)-R,Math.max(a.x,b.x)+R,Math.max(a.y,b.y)+R,Math.max(a.z,b.z)+R];return f};
