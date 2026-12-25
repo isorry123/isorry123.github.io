@@ -79,8 +79,8 @@ footer.wrap { margin-top: 44px; padding-top: 30px; padding-bottom: 40px; color: 
 .places a[aria-current] { background: var(--brass); color: #23130a; font-weight: 700; }
 .card { position: absolute; right: 48px; bottom: 112px; width: 400px; padding: 22px 26px 26px; border-radius: 4px; background: #19120df5; }
 .card h2 { margin-bottom: 8px; font-size: 31px; }
-.card p { margin-bottom: 18px; }
 .card .button { padding: 10px 16px 11px; }
+.card .buttons + h2 { margin-top: 22px; }
 
 @media (max-aspect-ratio: 1/1) {
   .screen { top: max(84px, calc(env(safe-area-inset-top) + 68px)); width: min(100vw - 32px, (100svh - .5 * max(100vh, 177.8vw) - 100px) * 16 / 9); }
@@ -107,16 +107,14 @@ footer.wrap { margin-top: 44px; padding-top: 30px; padding-bottom: 40px; color: 
   .view .back { left: 16px; top: max(16px, env(safe-area-inset-top)); }
   .places a { padding: 12px 18px 13px; }
   .card { right: 16px; left: 16px; bottom: 96px; width: auto; padding: 18px 20px 20px; }
-  .card h2 { font-size: 27px; }
+  .card h2 { font-size: 25px; }
+  .card .buttons + h2 { margin-top: 16px; }
 }
 @media (max-height: 520px) {
-  .card { bottom: 20px; right: 20px; width: 350px; }
+  .card { bottom: 20px; left: auto; right: 20px; width: 350px; max-height: calc(100% - 40px); overflow: auto; }
   .places { left: 20px; transform: none; bottom: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .fire, .view:target { animation: none; }
-}
-@media (max-width: 760px) and (max-height: 640px) {
-  .card p { display: none; }
 }

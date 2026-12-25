@@ -123,7 +123,7 @@ export async function build(){
   for(const y of[ys[1]-.04,ys[2]-.04,h-.09]){box(w-.14,.01,.012,glow(0xffe0b4,1.6),0,y,d-.07,g,{cast:false});for(const x of[-.7,0,.7])lamps.push({p:V(-2.72+x,y-.012,.05+d-.055),t:V(-2.72+x,y-.5,.05+d-.2),a:1.25,I:.62,c:0xffc27a,j:.3,jx:1,n:1,flux:.35})}
   // boxes. cover art drawn from the games' own screenshots
   await document.fonts.load('60px Goudy');await document.fonts.load('60px AlegB');
-  const pics={};for(const k of['kugishi'])pics[k]=await img('/images/'+k+'.webp');
+  const pics={};for(const k of['bokuto','kugishi'])pics[k]=await img('/images/'+k+'.webp');
   const cover=(q,s,p,{bg,ink,title,sub,crop=[0,0,1,1],style})=>{q.fillStyle=bg;q.fillRect(0,0,s,s);const im=pics[p];
    const put=(x,y,w,h)=>{let[a,b,c,d]=crop;let sx=a*im.width,sy=b*im.height,sw=c*im.width,sh=d*im.height;const r=w/h;if(sw/sh>r){const n=sh*r;sx+=(sw-n)/2;sw=n}else{const n=sw/r;sy+=(sh-n)/2;sh=n}q.drawImage(im,sx,sy,sw,sh,x,y,w,h)};
    const fit=(t,y,max,sz,f='Goudy')=>{do{q.font=`${sz}px ${f}`;sz-=2}while(q.measureText(t).width>max);q.textAlign='center';q.fillText(t,s/2,y);return sz};
@@ -135,7 +135,8 @@ export async function build(){
    const p=group(x,y,z,ry,g),b=group(0,0,0,0,p);b.rotation.x=tilt;const body=add(new RoundedBoxGeometry(sz,sz,th,3,.005),pl,0,sz/2,-th/2,b);add(new THREE.PlaneGeometry(sz*.985,sz*.985),mm(c),0,sz/2,.0006,b,{cast:false});const e=add(new THREE.PlaneGeometry(sz*.97,th*.9),mm(sp),0,sz+.0006,-th/2,b,{r:[-PI/2,0,0],cast:false});for(const s of[-1,1]){const q=add(new THREE.PlaneGeometry(sz*.97,th*.9),mm(sp),s*(sz/2+.0006),sz/2,-th/2,b,{cast:false});q.rotation.set(0,s*PI/2,0);q.rotateZ(PI/2)}
    box(sz+.004,sz+.004,.0025,S({color:0x120a06,roughness:.8}),0,sz/2,-th*.55,b,{rad:.001});return p};
   const flat=(o,w,hh,dd,x,y,z,ry=0,par=g)=>{const p=group(x,y,z,ry,par);add(new RoundedBoxGeometry(w,hh,dd,3,.005),S({color:new THREE.Color(o.bg),roughness:.5}),0,hh/2,0,p);if(o.title){const t=T.canvasTex(1024,Math.round(1024*hh/w),(q,a,b)=>spine(q,a,b,o));add(new THREE.PlaneGeometry(w*.985,hh*.9),S({map:t,roughness:.4}),0,hh/2,dd/2+.0006,p,{cast:false})}else{for(const s of[.32,-.32])box(w*.985,.004,.001,M.gilt,0,hh/2+s*hh,dd/2+.0006,p,{rad:.0004,cast:false})}box(w+.003,.0025,dd+.003,S({color:0x140b07}),0,hh*.42,0,p,{rad:.001});return p};
-  const A={kug:{p:'kugishi',bg:'#5c0f14',ink:'#ffd98a',title:'KUGISHI',sub:'YAKUZA TYCOON',style:'full',crop:[.17,0,.66,1]},
+  const A={bok:{p:'bokuto',bg:'#a8221a',ink:'#fff0d0',title:'BOKUTO',sub:'JAPAN, 1987',style:'full',crop:[.575,0,.425,1]},
+   kug:{p:'kugishi',bg:'#5c0f14',ink:'#ffd98a',title:'KUGISHI',sub:'YAKUZA TYCOON',style:'full',crop:[.17,0,.66,1]},
    lem:{p:'lemonade',bg:'#f3c62d',ink:'#3a2408',title:'Lemonade',sub:'A STAND TO CALL YOUR OWN',style:'band',crop:[.05,.2,.8,.75]},
    high:{p:'highland',bg:'#1f4a5e',ink:'#f1e7c6',title:'Highland Coin Hunt',sub:'CLIMB. GRAB. REROLL.',style:'frame',crop:[0,.1,.75,.9]},
    crown:{p:'crown',bg:'#20140c',ink:'#e8b64a',title:'Crown & Dragon',sub:'A GAME OF CHANCE',style:'band',crop:[.1,.28,.78,.72]},
@@ -143,7 +144,7 @@ export async function build(){
    star:{p:'star',bg:'#0a1030',ink:'#7fe0ff',title:'Starsector',sub:'FRONTIER',style:'stars'},
    sub:{p:'sub',bg:'#0b2a3a',ink:'#d7ecd9',title:'Submarine',sub:'NORTH ATLANTIC',style:'full',crop:[0,.05,.7,.95]}};
   const [a,b,c]=ys,zf=.27;const C=bg=>({bg});
-  game(A.kug,.475,.0,b,zf+.03,0,-.09,.085);lamps.push({p:V(-2.72,2.02,.62),t:V(-2.72,1.55,.3),a:.62,I:2,c:0xffead0,j:.03,n:2,flux:.3});
+  for(const[o,x,I]of[[A.bok,-.16,1.1],[A.kug,.37,1.8]]){game(o,.475,x,b,zf+.03,0,-.09,.085);lamps.push({p:V(-2.72+x,2.02,.62),t:V(-2.72+x,1.55,.3),a:.62,I,c:0xffead0,j:.03,n:2,flux:.3})}
   const st=(x,y,L)=>{let q=y;for(const[o,w,hh,r]of L){flat(o,w,hh,.28,x,q,.19,r||0);q+=hh+.001}return q};
   const spn=(x,y,L)=>{let q=x;for(const[bg,w,hh]of L){const p=group(q+w/2,y,.2,0,g);add(new RoundedBoxGeometry(w*.96,hh,.27,3,.005),S({color:new THREE.Color(bg),roughness:.65}),0,hh/2,0,p);for(const s of[.12,.84])box(w*.9,.006,.001,M.cream,0,hh*s,.1356,p,{rad:.0004,cast:false});q+=w}};
   st(-.84,a,[[C('#5b6f63'),.4,.075,.02],[C('#8a4a36'),.36,.06,-.05],[C('#c9b48a'),.38,.07,.03],[C('#3d5266'),.3,.045,-.02]]);
