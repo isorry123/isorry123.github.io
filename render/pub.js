@@ -123,11 +123,12 @@ export async function build(){
   for(const y of[ys[1]-.04,ys[2]-.04,h-.09]){box(w-.14,.01,.012,glow(0xffe0b4,1.6),0,y,d-.07,g,{cast:false});for(const x of[-.7,0,.7])lamps.push({p:V(-2.72+x,y-.012,.05+d-.055),t:V(-2.72+x,y-.5,.05+d-.2),a:1.25,I:.62,c:0xffc27a,j:.3,jx:1,n:1,flux:.35})}
   // boxes. cover art drawn from the games' own screenshots
   await document.fonts.load('60px Goudy');await document.fonts.load('60px AlegB');
-  const pics={};for(const k of['bokuto','kugishi'])pics[k]=await img('/images/'+k+'.webp');
+  const pics={};for(const k of['bokuto','kugishi','katanapult'])pics[k]=await img('/images/'+k+'.webp');
   const cover=(q,s,p,{bg,ink,title,sub,crop=[0,0,1,1],style})=>{q.fillStyle=bg;q.fillRect(0,0,s,s);const im=pics[p];
    const put=(x,y,w,h)=>{let[a,b,c,d]=crop;let sx=a*im.width,sy=b*im.height,sw=c*im.width,sh=d*im.height;const r=w/h;if(sw/sh>r){const n=sh*r;sx+=(sw-n)/2;sw=n}else{const n=sw/r;sy+=(sh-n)/2;sh=n}q.drawImage(im,sx,sy,sw,sh,x,y,w,h)};
    const fit=(t,y,max,sz,f='Goudy')=>{do{q.font=`${sz}px ${f}`;sz-=2}while(q.measureText(t).width>max);q.textAlign='center';q.fillText(t,s/2,y);return sz};
    if(style==='full'){put(0,0,s,s);const gr=q.createLinearGradient(0,s*.55,0,s);gr.addColorStop(0,bg+'00');gr.addColorStop(.55,bg+'f2');gr.addColorStop(1,bg);q.fillStyle=gr;q.fillRect(0,s*.5,s,s*.5);q.fillStyle=ink;fit(title,s*.86,s*.86,s*.2);q.font=`${s*.052}px AlegB`;q.fillText(sub,s/2,s*.94)}
+   else if(style==='foot'){put(0,0,s,s*.7);q.fillStyle=ink;q.fillRect(0,s*.7,s,s*.012);fit(title,s*.86,s*.88,s*.2);q.font=`${s*.052}px AlegB`;q.fillText(sub,s/2,s*.94)}
    else if(style==='band'){put(0,s*.27,s,s*.73);q.fillStyle=bg;q.fillRect(0,0,s,s*.3);q.fillStyle=ink;q.fillRect(0,s*.3,s,s*.012);fit(title,s*.19,s*.88,s*.17);q.font=`${s*.05}px AlegB`;q.fillText(sub,s/2,s*.265)}
    else{put(s*.09,s*.09,s*.82,s*.6);q.strokeStyle=ink;q.lineWidth=s*.008;q.strokeRect(s*.045,s*.045,s*.91,s*.91);q.strokeRect(s*.09,s*.09,s*.82,s*.6);q.fillStyle=ink;fit(title,s*.83,s*.8,s*.13);q.font=`${s*.048}px AlegB`;q.fillText(sub,s/2,s*.905)}};
   const spine=(q,w,h,o)=>{q.fillStyle=o.bg;q.fillRect(0,0,w,h);q.fillStyle=o.ink;let z=h*.62;do{q.font=`${z}px Goudy`;z-=2}while(q.measureText(o.title).width>w*.8);q.textAlign='center';q.textBaseline='middle';q.fillText(o.title,w/2,h/2)};
@@ -137,6 +138,7 @@ export async function build(){
   const flat=(o,w,hh,dd,x,y,z,ry=0,par=g)=>{const p=group(x,y,z,ry,par);add(new RoundedBoxGeometry(w,hh,dd,3,.005),S({color:new THREE.Color(o.bg),roughness:.5}),0,hh/2,0,p);if(o.title){const t=T.canvasTex(1024,Math.round(1024*hh/w),(q,a,b)=>spine(q,a,b,o));add(new THREE.PlaneGeometry(w*.985,hh*.9),S({map:t,roughness:.4}),0,hh/2,dd/2+.0006,p,{cast:false})}else{for(const s of[.32,-.32])box(w*.985,.004,.001,M.gilt,0,hh/2+s*hh,dd/2+.0006,p,{rad:.0004,cast:false})}box(w+.003,.0025,dd+.003,S({color:0x140b07}),0,hh*.42,0,p,{rad:.001});return p};
   const A={bok:{p:'bokuto',bg:'#a8221a',ink:'#fff0d0',title:'BOKUTO',sub:'JAPAN, 1987',style:'full',crop:[.575,0,.425,1]},
    kug:{p:'kugishi',bg:'#5c0f14',ink:'#ffd98a',title:'KUGISHI',sub:'YAKUZA TYCOON',style:'full',crop:[.17,0,.66,1]},
+   kat:{p:'katanapult',bg:'#124a8c',ink:'#ffe7a6',title:'KATANAPULT',sub:'BRING YOUR OWN TRAPS',style:'foot',crop:[.42,.22,.5,.78]},
    lem:{p:'lemonade',bg:'#f3c62d',ink:'#3a2408',title:'Lemonade',sub:'A STAND TO CALL YOUR OWN',style:'band',crop:[.05,.2,.8,.75]},
    high:{p:'highland',bg:'#1f4a5e',ink:'#f1e7c6',title:'Highland Coin Hunt',sub:'CLIMB. GRAB. REROLL.',style:'frame',crop:[0,.1,.75,.9]},
    crown:{p:'crown',bg:'#20140c',ink:'#e8b64a',title:'Crown & Dragon',sub:'A GAME OF CHANCE',style:'band',crop:[.1,.28,.78,.72]},
@@ -144,15 +146,15 @@ export async function build(){
    star:{p:'star',bg:'#0a1030',ink:'#7fe0ff',title:'Starsector',sub:'FRONTIER',style:'stars'},
    sub:{p:'sub',bg:'#0b2a3a',ink:'#d7ecd9',title:'Submarine',sub:'NORTH ATLANTIC',style:'full',crop:[0,.05,.7,.95]}};
   const [a,b,c]=ys,zf=.27;const C=bg=>({bg});
-  for(const[o,x,I]of[[A.bok,-.16,1.1],[A.kug,.37,1.8]]){game(o,.475,x,b,zf+.03,0,-.09,.085);lamps.push({p:V(-2.72+x,2.02,.62),t:V(-2.72+x,1.55,.3),a:.62,I,c:0xffead0,j:.03,n:2,flux:.3})}
+  for(const[o,x,I]of[[A.bok,-.53,1.1],[A.kug,0,1.8],[A.kat,.53,.7]]){game(o,.475,x,b,zf+.03,0,-.09,.085);lamps.push({p:V(-2.72+x,2.02,.62),t:V(-2.72+x,1.55,.3),a:.62,I,c:0xffead0,j:.03,n:2,flux:.3})}
   const st=(x,y,L)=>{let q=y;for(const[o,w,hh,r]of L){flat(o,w,hh,.28,x,q,.19,r||0);q+=hh+.001}return q};
   const spn=(x,y,L)=>{let q=x;for(const[bg,w,hh]of L){const p=group(q+w/2,y,.2,0,g);add(new RoundedBoxGeometry(w*.96,hh,.27,3,.005),S({color:new THREE.Color(bg),roughness:.65}),0,hh/2,0,p);for(const s of[.12,.84])box(w*.9,.006,.001,M.cream,0,hh*s,.1356,p,{rad:.0004,cast:false});q+=w}};
   st(-.84,a,[[C('#5b6f63'),.4,.075,.02],[C('#8a4a36'),.36,.06,-.05],[C('#c9b48a'),.38,.07,.03],[C('#3d5266'),.3,.045,-.02]]);
   st(.8,a,[[C('#7d6a4c'),.4,.08],[C('#40584a'),.38,.07,.06],[C('#8f3f33'),.33,.05,-.04]]);
   spn(-.5,a,[['#8a4a36',.06,.32],['#d0c19c',.07,.34],['#3f5a4c',.05,.3],['#4a5d78',.065,.33],['#a8803f',.05,.29]]);
-  spn(-1.08,c,[['#7c3b30',.05,.3],['#3f5a4c',.065,.33],['#b88f45',.045,.29],['#44566e',.06,.31],['#8a6a4a',.05,.27]]);st(.78,c,[[C('#44566e'),.36,.07,.02],[C('#c9b48a'),.35,.065,-.05],[C('#8a4a36'),.3,.05,.04]]);
+  spn(-1.08,c,[['#7c3b30',.05,.3],['#3f5a4c',.065,.33],['#b88f45',.045,.29],['#44566e',.06,.31],['#8a6a4a',.05,.27]]);st(-.3,c,[[C('#44566e'),.36,.07,.02],[C('#c9b48a'),.35,.065,-.05],[C('#8a4a36'),.3,.05,.04]]);
   // a trailing plant and a biscuit tin
-  {const p=group(-.52,c,.2,0,g);lathe([[0,0],[.06,0],[.075,.1],[.082,.105],[.082,.12],[.07,.12],[.065,.1],[0,.1]],S({color:0xa8674a,roughness:.85}),0,0,0,p);const lf=S({color:0x4f7a44,roughness:.55,side:THREE.DoubleSide}),lg=new THREE.SphereGeometry(.022,10,6);lg.scale(1,.18,.7);for(let k=0;k<9;k++){const a0=k/9*2*PI,pts=[];for(let i=0;i<=8;i++){const t=i/8,rad=.03+t*.13,front=Math.sin(a0)>.1;pts.push([Math.cos(a0)*rad*1.5,.12+Math.sin(t*2.6)*.07-(front?t*t*.3:t*t*.03),Math.max(-.12,Math.sin(a0)*rad+(front?t*.07:0))])}tube(pts,.0025,lf,p,{n:20,rs:5});for(let i=1;i<=8;i++)for(const s of[-1,1])add(lg,lf,pts[i][0]+s*.014,pts[i][1]+rr(-.006,.006),pts[i][2]+rr(-.01,.01),p,{r:[rr(-.6,.6),rr(0,6),s*.5]})}}
+  {const p=group(.9,c,.2,0,g);lathe([[0,0],[.06,0],[.075,.1],[.082,.105],[.082,.12],[.07,.12],[.065,.1],[0,.1]],S({color:0xa8674a,roughness:.85}),0,0,0,p);const lf=S({color:0x4f7a44,roughness:.55,side:THREE.DoubleSide}),lg=new THREE.SphereGeometry(.022,10,6);lg.scale(1,.18,.7);for(let k=0;k<9;k++){const a0=k/9*2*PI,pts=[];for(let i=0;i<=8;i++){const t=i/8,rad=.03+t*.13,front=Math.sin(a0)>.1;pts.push([Math.cos(a0)*rad*1.5,.12+Math.sin(t*2.6)*.07-(front?t*t*.3:t*t*.03),Math.max(-.12,Math.sin(a0)*rad+(front?t*.07:0))])}tube(pts,.0025,lf,p,{n:20,rs:5});for(let i=1;i<=8;i++)for(const s of[-1,1])add(lg,lf,pts[i][0]+s*.014,pts[i][1]+rr(-.006,.006),pts[i][2]+rr(-.01,.01),p,{r:[rr(-.6,.6),rr(0,6),s*.5]})}}
   cyl(.075,.075,.12,S({color:0x3a5f78,roughness:.35,metalness:.3}),.2,c+.06,.2,g);cyl(.078,.078,.025,S({color:0xd8c79c,roughness:.35,metalness:.3}),.2,c+.13,.2,g);
   // chess pieces on the middle shelf ends
   const pc=(k,m,x,y,z)=>{const prof=[[0,0],[.017,0],[.018,.006],[.013,.012],[.009,.022],[.0075,.045],[.012,.05],[.008,.054]];const top={p:[[.012,.062],[.011,.07],[0,.076]],k:[[.012,.075],[.014,.085],[.007,.092],[.006,.1],[0,.104]],b:[[.011,.066],[.01,.078],[.003,.09],[0,.094]]}[k];lathe([...prof,...top],m,x,y,z,g,{seg:20})};
